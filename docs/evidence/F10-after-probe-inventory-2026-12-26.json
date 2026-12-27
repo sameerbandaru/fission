@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "at": "2026-12-26T14:02:18.242Z",
+  "cluster": {
+    "leader": "ctl-0",
+    "build": "8c7846ee18fee6db",
+    "differing": [],
+    "totals": {
+      "workers": 1,
+      "machines": 0,
+      "cpus": 16,
+      "memory": 33677037568,
+      "memoryUsed": 2106765312,
+      "pool": 51539607552,
+      "poolUsed": 0,
+      "byArchitecture": [
+        {
+          "architecture": "x86-64",
+          "workers": 1,
+          "machines": 0,
+          "cpus": 16,
+          "memory": 33677037568,
+          "memoryUsed": 2106765312
+        }
+      ]
+    }
+  },
+  "nodes": [
+    {
+      "kind": "control",
+      "name": "ctl-0",
+      "build": "8c7846ee18fee6db",
+      "architecture": "x86-64"
+    },
+    {
+      "kind": "ingress",
+      "name": "ingress-0",
+      "health": "alive",
+      "membership": "serving",
+      "build": "8c7846ee18fee6db",
+      "architecture": "x86-64"
+    },
+    {
+      "kind": "worker",
+      "name": "worker-0",
+      "health": "alive",
+      "membership": "serving",
+      "placement": "included",
+      "build": "8c7846ee18fee6db",
+      "architecture": "x86-64",
+      "cpus": 16,
+      "memoryTotal": 33677037568,
+      "pool": 51539607552,
+      "poolFree": 51539607552
+    }
+  ],
+  "resources": {
+    "machines": [],
+    "disks": [],
+    "networks": [],
+    "points": []
+  }
+}

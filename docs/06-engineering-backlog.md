@@ -1,0 +1,96 @@
+# 06 / Engineering backlog
+
+**36 planned tasks · 7 owner hours · 47 Codex work hours.** Estimates are planning allowances. Dates use IST. ☐ Open · ◉ Active · ⊘ Blocked · ☑ Done. [Handoff](handoff.md) · [Importable CSV](tasks.csv) · [Requirements](05-prd.md) · [Operating plan](../PLANS.md)
+
+## How to select and close tasks
+
+The [PRD evidence table](05-prd.md#judging-criteria-and-release-evidence) defines V for Virtax use, D for problem difficulty and Q for build quality. Combined letters indicate coverage. Support marks logistics and hand-in. These labels carry no weights. Prefer work that resolves a blocked technical claim before cosmetic changes.
+
+Keep the Review column and Acceptance text aligned with [tasks.csv](tasks.csv). For each technical task, identify the baseline and the failure that would invalidate the result. At closure, record the command, observed result and sanitized evidence location in the handoff. For support tasks, record the decision or prerequisite delivered. Run `python scripts/check_plan.py` from the repository root after edits.
+
+Use the ID in commits and evidence filenames. Move a task from open to active when its dependencies are verified. Mark blocked with the failing check, cost to date and next diagnostic. Close only with a reproducible test, report or owner decision. Keep one implementation task active at a time. The owner can review or prepare credentials in parallel. Never commit secrets, raw sessions or unredacted provider output.
+
+**Scheduling rule** — Prepare locally before starting a paid block. Keep 06–11 together even if it means starting on 27 Dec. Run 28–32 in a bounded integration window. Restore the environment from the runbook whenever the host has been released. Do not carry an idle machine overnight by default. Task 34 should use local setup and saved reports unless live capacity remains.
+
+
+## 26 Dec · Baseline and host readiness
+
+| Open | Owner | Hours | Needs | PRD | Review | Engineering change | Acceptance evidence |
+|---|---|---:|---|---|---|---|---|
+| ☑ F01 | You | 0.5 | — | R1 | Support | Confirm rate, billing increment, storage charges, registry path and release procedure | Record limits for $8 / $16 / $6 phases and alarm times before spending. |
+| ☑ F02 | Codex | 1 | — | R1 | Q | Create reproducible baseline and preflight script | Clean npm install and all three existing suites pass. Missing env names reported without values. |
+| ☑ F03 | Codex | 1.5 | F02 | R1 | VQ | Build guest image and test start.sh for each role | DB initializes once and listens locally. Both ping correctly. Record image digest and CPU architecture. |
+| ☑ F04 | You | 0.5 | F03 | R1 | Support | Authorize image publication and configure registry access | Worker-readable image reference exists. No tokens in repo or terminal capture. |
+| ☑ F05 | Codex | 2 | F02 | R5 | VDQ | Add four-VM probe mode to demo.mjs with structured proof and bounded cleanup | Fake server counts four VMs and two networks. Check full child proof before commit, source proof afterward and recorded lineage before cleanup. |
+| ☑ F06 | You | 0.5 | F01, F04, F05 | R1 | Support | Provision one machine and provide local SSH profile | Confirm host identity and alarm. Start billing ledger. No second machine. |
+| ☑ F07 | Codex | 1.5 | F06 | R1 | VQ | Check KVM create, disk space and host requirements. Install single-server Virtax within approved host scope | API responds. Worker, storage and guest exec healthy. Record versions and baseline inventory. |
+
+## 27 Dec · Prove or narrow the claim
+
+| Open | Owner | Hours | Needs | PRD | Review | Engineering change | Acceptance evidence |
+|---|---|---:|---|---|---|---|---|
+| ☑ F08 | Codex | 1 | F07 | R5 | VQ | Prove native memory restore on one guest | Fresh VM ID and boot disk, same process nonce, generation observed. Cold boot changes nonce. |
+| ☑ F09 | Codex | 1.5 | F08 | R5 | VD | Run app and PostgreSQL in one test guest with an open transaction | Fork preserves XID, temp UUID and backend. Rollback child leaves original open. Save proof. |
+| ☑ F10 | Codex | 2 | F09, F05 | R5 R6 | VDQ | Run cross-guest four-VM test with real Virtax | Trace both points, four distinct writable disks and two networks. Match drain receipts and full child proof before commit. Child observer 900, original proof unchanged and observer 1,000. Inventory returns to baseline. |
+| ☑ F11 | You | 0.5 | F10 | R5 | Support | Review raw evidence and feasibility spend | Review V, D and Q evidence from F10. Record scope decision or fallback, close idle paid session and verify charges. |
+| ☑ F12 | Codex | 1 | F02 | R7 | Q | Define run, proof, command and event schemas with fixtures | Valid sample round-trips. Reject missing proof, unknown versions and malformed amounts. |
+| ☑ F13 | You | 0.5 | — | R7 | Q | Walk through six screens and review decision confirmation | Confirm a reviewer can trace point lineage, compare drain receipts and inspect failed capture recovery. Review irreversible actions and stale status. |
+
+## 28 Dec · Journal and guest protocol
+
+| Open | Owner | Hours | Needs | PRD | Review | Engineering change | Acceptance evidence |
+|---|---|---:|---|---|---|---|---|
+| ☑ F14 | Codex | 2 | F11, F12 | R1 R4 | VQ | Extract SDK adapter and coordinator domain from demo.mjs | Inject fake client and clock. CLI prototype still passes. Inventory and readiness retain provider IDs on errors. |
+| ☑ F15 | Codex | 2.5 | F14 | R4 R8 | Q | Implement SQLite migrations, writer lock, revision checks and transactional outbox | Kill process around commit. Snapshot and events agree on restart. Second writer cannot dispatch. |
+| ☑ F16 | Codex | 1.5 | F12 | R2 R6 | Q | Parameterize debit and replace positional proof arrays with named fields | Real PostgreSQL tests for 100 and 125. Reject 0, 801, fractional and malformed input before allocation. |
+| ☑ F17 | Codex | 2 | F16 | R3 | DQ | Add guest status, arm, seal, disarm and role checks to guest.py and relay.py | Two captures across successive generations pass. Unarmed EOF, extra bytes, wrong peer and duplicate epoch fail safely. |
+
+## 29 Dec · Capture, restore and recovery
+
+| Open | Owner | Hours | Needs | PRD | Review | Engineering change | Acceptance evidence |
+|---|---|---:|---|---|---|---|---|
+| ☑ F18 | Codex | 2.5 | F15, F17 | R3 R4 | VDQ | Implement capture scope before first arm and atomic ready publication | Inject failure before and after each seal and each point. No partial ready group. Verified source resumes or remains explicitly blocked. |
+| ☑ F19 | Codex | 2 | F18 | R5 | VDQ | Restore child with independent boot copies, network readback and fresh ticket | Wrong network, reused disk, doubtful point or changed nonce prevents decisions. Siblings remain intact. |
+| ☑ F20 | Codex | 2 | F19 | R6 R8 | DQ | Persist decision intent and guest receipt. Verify observer and sibling outcomes | Drop reply after extra debit. No second SQL dispatch. Competing request rejected. Unknown receipt remains blocked. |
+| ☑ F21 | Codex | 2 | F18 | R8 R9 | VQ | Implement restart reconciliation, inventory preview and reverse-order teardown | Kill after point allocation and midway through deletion. Second reconcile converges or identifies unknowns. Foreign resource survives. |
+
+## 30 Dec · CLI and interactive console
+
+| Open | Owner | Hours | Needs | PRD | Review | Engineering change | Acceptance evidence |
+|---|---|---:|---|---|---|---|---|
+| ☑ F22 | Codex | 2 | F20, F21 | R7 | Q | Serve local API, authenticated mutations, operation status and resumable SSE | Foreign origin and unauthenticated writes rejected. Duplicate ID returns original operation. Gap triggers resync. |
+| ☑ F23 | Codex | 1.5 | F22 | R7 R9 | Q | Build CLI commands from the flow with JSON output and exit codes | Script init through destroy against test server. Stale revision exits nonzero. Report contains no ticket or secret. |
+| ☑ F24 | Codex | 2 | F13, F22 | R2 R7 | VD | Implement source form, preflight, capture receipts and fork controls | Browser test traces both VM and disk mappings and reciprocal counters. Pending or inconsistent capture disables fork. Refresh resumes state. |
+| ☑ F25 | Codex | 2 | F24 | R6 R7 R8 | DQ | Implement decisions, comparison, evidence, recovery and teardown review | Show observed proof, unknowns and failure details on desktop and mobile. Unknown outcome stops sequence. Typed run ID required to destroy. |
+
+## 31 Dec · Integration and failure drills
+
+| Open | Owner | Hours | Needs | PRD | Review | Engineering change | Acceptance evidence |
+|---|---|---:|---|---|---|---|---|
+| ☑ F26 | Codex | 1.5 | F23, F25 | R7 R8 | Q | Exercise CLI and web concurrently against one test coordinator | Double-click and competing CLI decision dispatch once. SSE reconnect preserves order and blocks stale actions. |
+| ☑ F27 | Codex | 1.5 | F20, F21 | R9 R12 | VDQ | Export redacted report and monotonic timing samples | Export run and revision, evidence source, VM lineage, receipts, proof, observed outcomes, cold and restored query timings and inventory diff. Fixture includes failed attempts and missing values. |
+| ☑ F28 | You | 0.5 | F26, F27 | R1 | Support | Open integration session within remaining allowance | Verify billing, host identity and available pool space. Record baseline. Set stop alarm. |
+| ☑ F29 | Codex | 2.5 | F28 | R1 R2 R3 R4 R5 R6 R7 R12 | VDQ | Run eight-guest end-to-end acceptance from both clients | Run 100 and 125 trials. Match all child proofs before decisions. Verify independent balances, source, network controls and no public routes. Collect paired cold and restore times. |
+| ☑ F30 | Codex | 2 | F29 | R8 R9 | VDQ | Run partial capture, coordinator restart and cleanup fault drills | Reject bad receipts and failure after DB point. Verify source before destroy, no partial publication or duplicate decision after restart. Record inventory diff and block on unexplained resources. |
+
+## 1 Jan · Repeatability and release candidate
+
+| Open | Owner | Hours | Needs | PRD | Review | Engineering change | Acceptance evidence |
+|---|---|---:|---|---|---|---|---|
+| ☑ F31 | Codex | 2 | F30 | R6 R9 R12 | VDQ | Repeat live trials and compare cold and restored readiness | Three consecutive live successes across both amounts. Report every attempt, failures, cleanup, pause and paired cold and restore samples with medians and conditions. |
+| ☑ F32 | You | 0.5 | F31 | R3 R4 R5 R6 R8 R9 R12 | VDQ | Close integration session and approve evidence claims | Review each V, D and Q claim against a reproducible artifact. Record gaps and narrow unsupported claims. Verify charges and recording allowance. |
+| ☑ F33 | Codex | 2 | F31 | R10 | VDQ | Prepare public README, architecture, setup, attribution and demo script | Explain the single-VM SDK baseline, FISSION contribution, failure cases and measured results. Include pinned setup, reset, attribution and reproduction commands. Scan for secrets. |
+| ☑ F34 | You | 1 | F32, F33 | R10 | Q | Rehearse clean checkout and authorize public release | Rehearse CLI from fresh checkout without the console. Trace each claim to its evidence and command. Verify links, revision and sanitized release contents. |
+
+## 2 Jan · Recording and hand-in
+
+| Open | Owner | Hours | Needs | PRD | Review | Engineering change | Acceptance evidence |
+|---|---|---:|---|---|---|---|---|
+| ☐ F35 | You | 2 | F34 | R10 | Support | Record live run, publish repository and video, release host | Video ≤180 seconds. Both URLs work signed out. Verify final charges and resource inventory. |
+| ☐ F36 | You | 0.5 | F35 | R10 | Support | Submit through official form and save confirmation | Verify team, URLs and final revision. Save timestamp and receipt. Last submission counts. |
+
+## Conditional work
+
+- If F07–F10 fails, mark F11 as a scope decision with the failure evidence, record the highest verified capability and re-scope dependent tasks before continuing. A fallback does not satisfy the original distributed release criteria.
+- A failed F29 or F30 takes priority over polish. Keep both interfaces usable with a plain table if necessary. Preserve the final recording allowance.
+- R11 and R13 are unallocated stretch work. Only schedule after F31 passes with budget and recording time intact. Start R11 from an undecided verified child. For R13 measure physical memory and storage separately. R12 is part of the required live trials.

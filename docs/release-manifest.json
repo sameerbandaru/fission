@@ -1,0 +1,504 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-26T16:07:27Z",
+  "note": "Pinned revision for the FISSION release (workspace is not a git repository). Tree hash covers every file except node_modules, __pycache__, .venv, *.pyc and this manifest.",
+  "fileCount": 99,
+  "treeHash": "e98c9cfc2f89059ddf50f9ec84417485a8054070c11acee5d37045d691e62e8b",
+  "files": [
+    {
+      "path": ".dockerignore",
+      "size": 32,
+      "sha256": "167670d7bbe570a9fa1ac1ca672f9ad08f72bc3e930adf88befdf6c94474202f"
+    },
+    {
+      "path": ".gitattributes",
+      "size": 17,
+      "sha256": "1d5d71dcc6ccd28ab46a335349ecc74742ca4b81f4fcad212f8d134f70f1f13e"
+    },
+    {
+      "path": ".gitignore",
+      "size": 52,
+      "sha256": "bfe3864217f3483105bc5ab89d71af1b906b6d54aca4011c1eaab2475d87d0ae"
+    },
+    {
+      "path": "AGENTS.md",
+      "size": 6472,
+      "sha256": "e2f7eab55417d7dd07af3ae2574a2ef7376c1f87f8a1b012b21746eee8b0ddd4"
+    },
+    {
+      "path": "demo.mjs",
+      "size": 9686,
+      "sha256": "6a3cd7739f231e7daf323e4a4c779625a84ba301100d9888b39a47088373fd32"
+    },
+    {
+      "path": "demo.test.mjs",
+      "size": 8302,
+      "sha256": "69c2b22e67fce57e48664d0db4e1aeacb66c1799d620df57ccee83863965e6d4"
+    },
+    {
+      "path": "Dockerfile",
+      "size": 270,
+      "sha256": "6d6e438efc520126b1c3af53aefd411a141bd582adfa430418dda51b3de5a03e"
+    },
+    {
+      "path": "docs/01-system-design.md",
+      "size": 7287,
+      "sha256": "768b5a182d4bebcbb5ba724082f29489b339de10041499567256cf7d2769aff6"
+    },
+    {
+      "path": "docs/02-architecture.md",
+      "size": 14527,
+      "sha256": "b26416896fd8ab36fe785952e6b895b7d205f914edb67002e8161bca06d34283"
+    },
+    {
+      "path": "docs/03-wireframes.html",
+      "size": 9233,
+      "sha256": "01580ef4d18d5e67934979db67c41740ba8a44645a167897f0619cbbe473bb32"
+    },
+    {
+      "path": "docs/04-application-flow.md",
+      "size": 6352,
+      "sha256": "5572f2938d086ad7a89e14005a11e59c1062017af70306a2978d48bd3d6a1d24"
+    },
+    {
+      "path": "docs/05-prd.md",
+      "size": 6837,
+      "sha256": "09d0f1f77a86fea53eedf5d68ab0445950444b1a2cb8c75a682c6d23693f1235"
+    },
+    {
+      "path": "docs/06-engineering-backlog.md",
+      "size": 12556,
+      "sha256": "cd3073aeff2b4612773dc53f4c1bc7650324dc6b1f8424950843f0dbff7dd5e5"
+    },
+    {
+      "path": "docs/07-demo-script.md",
+      "size": 11260,
+      "sha256": "6516bc87a552b9e067d34e807d6ae7d1d5e35e72cdfef38462cdf0abb25869fa"
+    },
+    {
+      "path": "docs/08-release-review.md",
+      "size": 13025,
+      "sha256": "b15773477e190f6a503bd584d59477f540d94904375ad1c5cf9fa1eb5260da72"
+    },
+    {
+      "path": "docs/concept.png",
+      "size": 1129776,
+      "sha256": "4093c809892f5795f0f64407e2fb4217d108e35078b7e3c8b9cc9e002a14197b"
+    },
+    {
+      "path": "docs/evidence/F07-baseline-inventory-2026-12-26.json",
+      "size": 1387,
+      "sha256": "3a5f0025c04028ddc64c371a11637a63026a188fe34f2eadc1e0e97b636fd03d"
+    },
+    {
+      "path": "docs/evidence/F10-after-full-inventory-check-2026-12-26.json",
+      "size": 466,
+      "sha256": "f26bf8ac215f60afa49fd25c0ec7ef84616b3c59518b190f9186eb21c38dee43"
+    },
+    {
+      "path": "docs/evidence/F10-after-probe-inventory-2026-12-26.json",
+      "size": 1387,
+      "sha256": "4c3e14c36a6cb1e91f4ee9e870f8af81fce95990449d83eaf9b302233d6301f7"
+    },
+    {
+      "path": "docs/evidence/F10-live-probe-2026-12-26.json",
+      "size": 2070,
+      "sha256": "f7f463b5239b38be6976c5927cf12015c968c0da09fd59a21e06a5a95126ec6f"
+    },
+    {
+      "path": "docs/evidence/F10-live-probe-2026-12-26.log",
+      "size": 2380,
+      "sha256": "816608e4aa006e96b1f070fad7baa4ccdd1f1906d285a26516bfa198699f986f"
+    },
+    {
+      "path": "docs/evidence/F10-live-three-branch-2026-12-26.log",
+      "size": 1295,
+      "sha256": "60de9ae781f5826854f7bb593249976dda6809057a878f254a1d118d9ccb8ccd"
+    },
+    {
+      "path": "docs/evidence/F29-after-100-inventory-check.json",
+      "size": 437,
+      "sha256": "3fc35eca6b16db97555952ba3d8f3168b34a2da0a45a14823eaa8d07cbd7bf08"
+    },
+    {
+      "path": "docs/evidence/F29-after-125-inventory-check.json",
+      "size": 437,
+      "sha256": "3fc35eca6b16db97555952ba3d8f3168b34a2da0a45a14823eaa8d07cbd7bf08"
+    },
+    {
+      "path": "docs/evidence/F29-live-cli-debit100-report.json",
+      "size": 32954,
+      "sha256": "bdb7d8c7cb7420cd8a850f089e4424a79a31f87ce24dabc5a0b9ae39428b1cd2"
+    },
+    {
+      "path": "docs/evidence/F29-live-web-debit125-report.json",
+      "size": 39512,
+      "sha256": "ffc89e24f15e129d7a6058399d5bd912e3e135a27c49ec8f099423ee628987ca"
+    },
+    {
+      "path": "docs/evidence/F29-web-payments125-desktop.png",
+      "size": 849573,
+      "sha256": "d8ddcbbaeb9380f65c60305257e8a15ba807d644e9555a3a4e266c21227b4538"
+    },
+    {
+      "path": "docs/evidence/F29-web-payments125-mobile.png",
+      "size": 835768,
+      "sha256": "8bb1f0225f87eaac8b6f901f9c21fab489dba87ac1f9b12c2274ba6288b2d3a7"
+    },
+    {
+      "path": "docs/evidence/F29-web-trial-125.log",
+      "size": 3032,
+      "sha256": "d3cd9f70a52d70675636b7d6acf314fe2146a3690d7e8ae05eb17941159ba746"
+    },
+    {
+      "path": "docs/evidence/F30-drill-duplicate-decision-report.json",
+      "size": 41686,
+      "sha256": "9d77ac5d5b9fa655f59d60d9cb8354373a36b0d427bad5cf8e1ad82e057ea4ba"
+    },
+    {
+      "path": "docs/evidence/F30-drill-foreign-cleaned-inventory.json",
+      "size": 437,
+      "sha256": "3fc35eca6b16db97555952ba3d8f3168b34a2da0a45a14823eaa8d07cbd7bf08"
+    },
+    {
+      "path": "docs/evidence/F30-drill-foreign-inventory-diff.json",
+      "size": 481,
+      "sha256": "6b31bdb7a70c94af9141ff32ba3c275bc72927163a55e7aa9d12ab5ebd618f8b"
+    },
+    {
+      "path": "docs/evidence/F30-drill-partial-capture-inventory.json",
+      "size": 437,
+      "sha256": "3fc35eca6b16db97555952ba3d8f3168b34a2da0a45a14823eaa8d07cbd7bf08"
+    },
+    {
+      "path": "docs/evidence/F30-drill-partial-capture-report.json",
+      "size": 23780,
+      "sha256": "f7a306ea9fd82aba46c6c6099c2912f7a0495e1b2e4afa0e4734e809daccf98d"
+    },
+    {
+      "path": "docs/evidence/F30-drill-reconcile-inventory.json",
+      "size": 437,
+      "sha256": "3fc35eca6b16db97555952ba3d8f3168b34a2da0a45a14823eaa8d07cbd7bf08"
+    },
+    {
+      "path": "docs/evidence/F30-drill-restart-reconcile-report.json",
+      "size": 26619,
+      "sha256": "54bf9ab314f787ac580f5997d36f1d3930ddbf1dd4f1a09c007ac2af3fa64aec"
+    },
+    {
+      "path": "docs/evidence/F31-summary.json",
+      "size": 13060,
+      "sha256": "3c3569842a9bd3eeac2810fd35e4ef6be5ac75fee14f8f62847327bc9a5edf79"
+    },
+    {
+      "path": "docs/evidence/F31-trial-f31-100-a-report.json",
+      "size": 54673,
+      "sha256": "8764d463d6438fdb06a88d5b30bf4182b91eb5dba9da512be0018731cf2727e6"
+    },
+    {
+      "path": "docs/evidence/F31-trial-f31-100-b-report.json",
+      "size": 61130,
+      "sha256": "760ce6c83048c1d1dc22b75c9fb0aca856b2287b0e8917d7b6a9fdf0c943da3d"
+    },
+    {
+      "path": "docs/evidence/F31-trial-f31-125-a-report.json",
+      "size": 67530,
+      "sha256": "dbd77f29899dfc5cfdad66aa347ba88bd7c097f5a7a07df9293d6b209442afb6"
+    },
+    {
+      "path": "docs/evidence/F31-trial-f31-125-b-report.json",
+      "size": 73918,
+      "sha256": "f2edb853d8be21ab28a73e93ab37f34fc41cb413134d1140b517e97af4125e10"
+    },
+    {
+      "path": "docs/evidence/F31-trial-payments-debit100-report.json",
+      "size": 32954,
+      "sha256": "bdb7d8c7cb7420cd8a850f089e4424a79a31f87ce24dabc5a0b9ae39428b1cd2"
+    },
+    {
+      "path": "docs/evidence/F31-trial-payments125-debit125-report.json",
+      "size": 39512,
+      "sha256": "ffc89e24f15e129d7a6058399d5bd912e3e135a27c49ec8f099423ee628987ca"
+    },
+    {
+      "path": "docs/evidence/F34-rehearsal-inventory-check.json",
+      "size": 437,
+      "sha256": "3fc35eca6b16db97555952ba3d8f3168b34a2da0a45a14823eaa8d07cbd7bf08"
+    },
+    {
+      "path": "docs/evidence/F34-rehearsal-report.json",
+      "size": 33047,
+      "sha256": "819407d553c5d0690aa0626c5db48c80d3651993f2e43d4ad4dfbcedd5369c6f"
+    },
+    {
+      "path": "docs/handoff.md",
+      "size": 11915,
+      "sha256": "62972572efd373666a9a3026c502aa4f8491c069dd8c100442c89463a7cc2dab"
+    },
+    {
+      "path": "docs/preview-1440.png",
+      "size": 68646,
+      "sha256": "0eeadf78fcbffed9e1fad01d8c73d1090397edd9e68ab3289f5dddbdbe559eba"
+    },
+    {
+      "path": "docs/preview-390.png",
+      "size": 42973,
+      "sha256": "b5f6b62bbe4422ff5cb240667d24fcfd641e9e5cceea38397a394467944ee92a"
+    },
+    {
+      "path": "docs/tasks.csv",
+      "size": 9154,
+      "sha256": "fa96529fb36a81f3f96ff5f2c36892428c1019b437863fb588c6835d9b1737a4"
+    },
+    {
+      "path": "guest.py",
+      "size": 7210,
+      "sha256": "383e0dfe69cc51d6f27898c79b30d3006eb72122476be1b47ae093779f323892"
+    },
+    {
+      "path": "MASTER_PROMPT.md",
+      "size": 2414,
+      "sha256": "1cf640ba98a5c92c0ab78da3848e2d573606c6f814a68ca2d45e6379ae5d092c"
+    },
+    {
+      "path": "package-lock.json",
+      "size": 14072,
+      "sha256": "779a1e48e93ce95a87a0bb24eb8bb8abf4cd3e015a97f5cc54c7f31203a9e8a8"
+    },
+    {
+      "path": "package.json",
+      "size": 637,
+      "sha256": "eff260bcac3d65ba1a65f374a645e7ff63f31ffbad4843b499bbb718323735cc"
+    },
+    {
+      "path": "PLANS.md",
+      "size": 4968,
+      "sha256": "cb74ec878069ba4c70c043cf6ba64cc6430e4e2307fa581cac5e84dbd07a20aa"
+    },
+    {
+      "path": "probe.py",
+      "size": 4745,
+      "sha256": "850c392d8e6b1df3dc7e9113725780eb6901e56370757c30d4950c46c8135a53"
+    },
+    {
+      "path": "README.md",
+      "size": 26087,
+      "sha256": "333abcf738aa5cc8c1bcc32740e2a303eaa7a49a78ebfe0ae8788b96f5004ca2"
+    },
+    {
+      "path": "relay.py",
+      "size": 9341,
+      "sha256": "efbb192c5860317caa66d97aee846b939f4b31c71102e105a876b3896816c48a"
+    },
+    {
+      "path": "requirements.txt",
+      "size": 24,
+      "sha256": "ea62b658bbff995d5e2543402c38d37f064433e6f3b17fdcfbe0b29dee6b2693"
+    },
+    {
+      "path": "scripts/check_image.py",
+      "size": 4593,
+      "sha256": "29c6c61ac883df03daf155992ff87986b9f262548465415be77c93c2123b95f6"
+    },
+    {
+      "path": "scripts/check_plan.py",
+      "size": 2862,
+      "sha256": "c02abb4656e513a05582ca380bcb33a8a88b977fe8467a3be2baa01f0e60a324"
+    },
+    {
+      "path": "scripts/console_test_server.mjs",
+      "size": 9407,
+      "sha256": "76ffa6c45fb744b5f3e10b35ae46bdd236bbd8ef6386d7823c1fdaf7c02fc0ec"
+    },
+    {
+      "path": "scripts/inventory.mjs",
+      "size": 11093,
+      "sha256": "edab8594f934d9100a343caef3cb9c991fab39a484f2b5c0dcafdada2311acd8"
+    },
+    {
+      "path": "scripts/inventory.test.mjs",
+      "size": 19480,
+      "sha256": "3c21c6765b936560bb4428dfaf59d801a04d324652287c9cef294ac6a2dde3e2"
+    },
+    {
+      "path": "scripts/preflight.py",
+      "size": 6372,
+      "sha256": "81feec9da64a5e20a99b9f62800f52a2ec0705c62377bd22415b855a18709e63"
+    },
+    {
+      "path": "scripts/run_service.mjs",
+      "size": 3537,
+      "sha256": "5c7527d77add4df20a0d102c44c555891d6f52b159e92cdf5894c9a90e520c12"
+    },
+    {
+      "path": "scripts/test_concurrent.py",
+      "size": 34268,
+      "sha256": "f7322eb5e9048ba28f266f2840cd6e4b1a810ca75889442c6157fac8168246c7"
+    },
+    {
+      "path": "scripts/test_console.py",
+      "size": 59480,
+      "sha256": "0d7b9bb02b9423370f320c400fc1e41e740a11032e28bd9f102e1eb1957fc18b"
+    },
+    {
+      "path": "scripts/test_preflight.py",
+      "size": 4635,
+      "sha256": "823ca52d4d698a138b184c8a73d811e74851cf525b3c30cc484537fa9b9901b2"
+    },
+    {
+      "path": "server/api/server.mjs",
+      "size": 30767,
+      "sha256": "980c29b0cf683c6bbd90a1661149f08d0816c3fef66409250959a233fa8bbe6d"
+    },
+    {
+      "path": "server/api/server.test.mjs",
+      "size": 62604,
+      "sha256": "aadfcd605bbfb52e404db9d066b1d9fdf4e690075f2f8b0c75dd296493d6eaef"
+    },
+    {
+      "path": "server/cli/cli.mjs",
+      "size": 26538,
+      "sha256": "0d361fcf147460584d825065d69a6e4470346258fce6cc4703f12fea294dcd76"
+    },
+    {
+      "path": "server/cli/cli.test.mjs",
+      "size": 17092,
+      "sha256": "594f6ef2a87ef5eed75f06ff6c7bb6a4f1415cc7fa1ae7e8a9d764522c81efef"
+    },
+    {
+      "path": "server/console/app.js",
+      "size": 76425,
+      "sha256": "5542e91f2f6b2f3801bb1646030e328bc014ee313999aa12df43a464c4a9f4ba"
+    },
+    {
+      "path": "server/console/index.html",
+      "size": 14229,
+      "sha256": "10777ee701623b73f70647a3b69c0f99463c3ce0e627f3e7a931c160154e2a50"
+    },
+    {
+      "path": "server/console/style.css",
+      "size": 18687,
+      "sha256": "9435f702a15d2c98da5f46ac4285bdeae5ba4874232b7efbf27d8fc2ec147cba"
+    },
+    {
+      "path": "server/coordinator.mjs",
+      "size": 14400,
+      "sha256": "8688ce75a4374b5cbcbd5ed1f0b41bf3dbe0049b143906b307e22d6fb0f5eadc"
+    },
+    {
+      "path": "server/coordinator.test.mjs",
+      "size": 21750,
+      "sha256": "88fdc94ed2d7d1775b1e64b5996c223e880faec0bc9c237b25e0668aaa8d0297"
+    },
+    {
+      "path": "server/domain/contracts.mjs",
+      "size": 6304,
+      "sha256": "1d245d884ca0e2b298a0d578aa498c26782338ae1cf61aa2db4f8efc2431ac4b"
+    },
+    {
+      "path": "server/domain/contracts.test.mjs",
+      "size": 4040,
+      "sha256": "49ace51bad9f2f2159ba04bb04042807cb928fce9fb274ae05f41bc4b19fe4e1"
+    },
+    {
+      "path": "server/domain/coordinator.mjs",
+      "size": 4541,
+      "sha256": "0a9cdcca5d66cb3e809fc38b1c716fb1cfc87692363e12e8763241caef02ffb1"
+    },
+    {
+      "path": "server/domain/coordinator.test.mjs",
+      "size": 8959,
+      "sha256": "d292a3478509f5d8a0e42e65bf89b3cbc2e0490a1c2019d99faa8d6a396dddb7"
+    },
+    {
+      "path": "server/evidence/report.mjs",
+      "size": 20691,
+      "sha256": "bb2c16ac4376f7bfc53dbc11972072e3b047f4a1797c0cb96e089c357863884f"
+    },
+    {
+      "path": "server/evidence/report.test.mjs",
+      "size": 39763,
+      "sha256": "4df0976ef39507ecf9202f27e69217b309af57219f70aaef85802ba57d1f9af7"
+    },
+    {
+      "path": "server/operations/capture.mjs",
+      "size": 14159,
+      "sha256": "c28e543d9813df2b69488b8878906304edf6b26b37f16f09530dbcc37fdcb923"
+    },
+    {
+      "path": "server/operations/capture.test.mjs",
+      "size": 26378,
+      "sha256": "c0a5a11c233e84fd50ed89c1e7a32240d96662aa8e6d046de6eaff97ba7f18c4"
+    },
+    {
+      "path": "server/operations/decide.mjs",
+      "size": 10209,
+      "sha256": "7a7556b7f515d774bd7497bd757e6a15f399c0403e1530dee943826547abbd9d"
+    },
+    {
+      "path": "server/operations/decide.test.mjs",
+      "size": 26467,
+      "sha256": "34d7bbd06e43438a333a1140ec306636f0fbc21dd25e1f225116871a114a89c3"
+    },
+    {
+      "path": "server/operations/destroy.mjs",
+      "size": 8549,
+      "sha256": "6ec3590419e40cb83316b51d3430ea39d782ed4e44e3a5d31ae83ba258cb1ea9"
+    },
+    {
+      "path": "server/operations/reconcile.mjs",
+      "size": 24222,
+      "sha256": "2c65eb145703096b558fdd115ddddc4ed4d40b45ac17f380497ceb818eef3390"
+    },
+    {
+      "path": "server/operations/reconcile.test.mjs",
+      "size": 49239,
+      "sha256": "a6ddf05f4fc8e212977f007c0b94326321f1a3db2800f2a478a53337b72723cb"
+    },
+    {
+      "path": "server/operations/restore.mjs",
+      "size": 16971,
+      "sha256": "75c150b823d4830225fe1e99660ddf10cfb7699c487c6c2b269642c1091611ed"
+    },
+    {
+      "path": "server/operations/restore.test.mjs",
+      "size": 43283,
+      "sha256": "da6840f5485972ef65dfcf790a22cb9f157e6f8090c7750b0e94651793bf0e65"
+    },
+    {
+      "path": "server/store/store.mjs",
+      "size": 47813,
+      "sha256": "bc04e51a37b1cadacbf73339e0a4c4bf4f1326101577320da19178e769fc2b95"
+    },
+    {
+      "path": "server/store/store.test.mjs",
+      "size": 58628,
+      "sha256": "4bcb4cba724f0a1b6ace5b07402d589fa5df7d9b7db27713ff4cf760bced430f"
+    },
+    {
+      "path": "server/virtax/adapter.mjs",
+      "size": 17397,
+      "sha256": "b2522bf0c959525e25f6079786b5621833e84cd48c798550c114aa1b7c3c5cc1"
+    },
+    {
+      "path": "server/virtax/adapter.test.mjs",
+      "size": 22346,
+      "sha256": "3bec49584867ab25d30e268a54812cede004f14fefc322fdf0b1dc0c5b97e14c"
+    },
+    {
+      "path": "smoke.py",
+      "size": 2955,
+      "sha256": "26f2c86f8ec652545890219068430f854558dd9b0043bff2fa28887d41d230fe"
+    },
+    {
+      "path": "start.sh",
+      "size": 399,
+      "sha256": "3b54b0a385d1c3930f817bf95bcd27efbb373056a239ece931cb258be849b1fb"
+    },
+    {
+      "path": "test_relay.py",
+      "size": 19557,
+      "sha256": "64b932f85653b294c95550c8e0879270d461cd3246efe1e782b4e9ca4806856c"
+    }
+  ]
+}

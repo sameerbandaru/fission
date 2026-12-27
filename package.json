@@ -1,0 +1,13 @@
+{
+  "name": "fission-virtax",
+  "version": "0.1.0",
+  "scripts": {
+    "test": "node --test demo.test.mjs server/domain/contracts.test.mjs server/domain/coordinator.test.mjs server/virtax/adapter.test.mjs scripts/inventory.test.mjs server/store/store.test.mjs server/operations/capture.test.mjs server/operations/restore.test.mjs server/operations/decide.test.mjs server/operations/reconcile.test.mjs server/evidence/report.test.mjs server/api/server.test.mjs server/cli/cli.test.mjs server/coordinator.test.mjs",
+    "demo": "node demo.mjs"
+  },
+  "type": "commonjs",
+  "dependencies": {
+    "virtax": "0.1.21"
+  },
+  "private": true
+}

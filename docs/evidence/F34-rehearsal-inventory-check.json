@@ -1,0 +1,29 @@
+{
+  "match": true,
+  "cluster": {
+    "match": true,
+    "differences": []
+  },
+  "resources": {
+    "machines": {
+      "added": [],
+      "removed": [],
+      "match": true
+    },
+    "disks": {
+      "added": [],
+      "removed": [],
+      "match": true
+    },
+    "networks": {
+      "added": [],
+      "removed": [],
+      "match": true
+    },
+    "points": {
+      "added": [],
+      "removed": [],
+      "match": true
+    }
+  }
+}

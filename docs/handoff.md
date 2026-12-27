@@ -1,0 +1,195 @@
+# FISSION · Engineering handoff
+
+Last updated: 2026-12-26 (IST)
+
+## Current state
+
+**Completed (34 of 36):** F01–F34.
+**Open (owner only):** F35 (record ≤3-minute video, publish repository and video, release
+host), F36 (submit through the official form).
+
+All Codex implementation, live-evidence, review and rehearsal work is complete. F32 and F34
+were completed by the orchestrator on the owner's instruction; see
+`docs/08-release-review.md` for the claim-by-claim V/D/Q review, narrowed claims, charge
+verification and the clean-checkout rehearsal results. Revision is pinned by
+`docs/release-manifest.json`.
+
+## Live environment
+
+- **Host:** boxd cloud org `TBDS` (region `fra`), machine `fission-host`,
+  id `785c2fa3-5db7-420f-90a2-48240994c9b4`, 16 vCPU / 32 GiB, Ubuntu 24.04.5, kernel
+  `6.18.0-boxd6` (gcc-built), `/dev/kvm`, systemd, Docker, Node v24.24.0, Python 3.12.
+- **Virtax:** 0.1.21 (cluster build `8c7846ee18fee6db`), nodes `ctl-0`, `worker-0`,
+  `ingress-0`; API `10.45.225.97:7400`; installer state and operator API key in
+  `~/virtax-one/.virtax-state/` (private, not in repo); 48 GiB pool file.
+- **Guest image:** `10.45.225.97:5000/fission-guest:f17` in a local TLS registry on the host
+  (CA trusted on host), pushed digest
+  `sha256:c51c033a4726bcec9e18fae9c8b033f987fc4599eb9e43bb745d41ee2096420a`; Virtax registry
+  credential `rgc_65fca5720f46e9ddcbf5` (`fission-local`).
+- **Coordinator service on host:** `node scripts/run_service.mjs` with store
+  `/home/boxd/fission/live.db`, API `http://127.0.0.1:7800`; session secret and URL are in
+  `/home/boxd/fission/service.json` (chmod 600, never committed). Repo copy at
+  `/home/boxd/fission`. **Services are stopped and the boxd host is hibernated** (disk-only
+  billing) after F32/F34; wake it and restart the service for the F35 recording.
+- **Spend at F32 review:** boxd cloud usage **$0.249390** of the $30.00 org credit (all probe
+  machines deleted; only `fission-host` remains, hibernated). Feasibility cap $8 (used
+  $0.25); $6 recording allowance untouched.
+- **Host release:** delete boxd machine `fission-host` (removing Virtax guests does not stop
+  host billing). No other boxd machines exist. Wake for recording: `boxd machines.wake
+  fission-host` (or `b.machines.wake(...)`), then restart the coordinator service.
+
+## F32/F34 review and rehearsal (completed 2026-12-26)
+
+- Claim-by-claim V/D/Q matrix, narrowed claims, charges and rehearsal results are in
+  `docs/08-release-review.md`.
+- Local fresh-checkout rehearsal (Windows, no `node_modules`): `npm ci`, `npm test` 236 pass,
+  30 Python tests OK, preflight passed, `probe.py`/`smoke.py` PASS, 18 browser tests, 6
+  concurrent tests, Docker build + `check_image.py` PASS (timeouts hardened after slow Windows
+  Docker Desktop responses).
+- Live CLI rehearsal from a fresh checkout on the host (no console), debit 100: init → inspect
+  → capture → fork 3 → commit 900 / rollback 1000 / extra 700 → verify consistent → report →
+  destroy → inventory match true. Evidence: `docs/evidence/F34-rehearsal-report.json`,
+  `F34-rehearsal-inventory-check.json`.
+- Documentation/evidence checks: 46 local links valid, 29 evidence files valid and sanitized,
+  secret scan clean, stray local `ca.key` removed.
+- Integration session closed: services stopped, Virtax inventory at baseline, host hibernated
+  (hibernate→wake tested: cluster healthy and inventory match true after wake).
+
+## Live results (2026-12-26)
+
+### F10 — four-VM proof (first live milestone)
+
+Probe run `fission-fdb29827`, debit 100: four distinct VMs, four disks, two private networks;
+reciprocal receipts 333/696; identical proof before/after (appPid 1, nonce
+`2be4d9829ce9c9096b92b6de8208896f`, backendPid 45, xid 727, tempUuid
+`f6ff6e01-15c8-4e4c-a3b5-3c0a97739f9a`, balance 900); source observer 1000, child 900 after
+commit; source resumed 3318 ms; cleanup ok; inventory match true. Full three-branch run:
+900 / 1000 / 700; source resumed 2802 ms; inventory match true.
+
+### F29 — eight-guest acceptance from both clients
+
+- Trial 1 (`payments`, debit 100) driven by the **CLI**: capture → fork 3 → commit 900 /
+  rollback 1000 / extra 700 → verify consistent → report → destroy; inventory baseline true.
+- Trial 2 (`payments125`, debit 125) driven by the **web console** (Playwright on host):
+  capture receipts 453/910 MATCH, refresh resumed state, 3 branches (875 / 1000 / 675),
+  destroy succeeded, mobile 390 px no overflow; inventory baseline true.
+- No public ports, networks or hosts remained after teardown (`vx port/network/host list`
+  empty). Network readback verified `egress: false` and child network IDs on every child.
+
+### F30 — fault drills (live)
+
+- **Partial capture after DB point** (`FISSION_CAPTURE_FAIL_AT=after-point-db`): operation
+  failed `injected failure: after-point-db`; checkpoint epoch 1 `aborted` (never ready); source
+  resumed and verified; orphan point removed (`vx point list` empty); destroy ok; inventory
+  baseline true. Report lists the failed attempt and honest unknowns.
+- **Coordinator killed mid-capture, restart, reconcile**: after SIGTERM during capture the
+  operation stayed `running`. **Bug found and fixed:** the API busy guard rejected `reconcile`
+  with 409 while a stale operation remained, blocking recovery; now the API tracks in-process
+  active dispatches and allows `reconcile` for stale operations (other mutations stay busy
+  until reconciled), and the console keeps Reconcile enabled. Reconcile then verified source
+  resume, removed the orphan point, aborted epoch 1, marked the capture failed; destroy ok;
+  inventory baseline true.
+- **Restart + duplicate decision**: after restart the verified branch resumed; first decide A
+  commit succeeded (900); a second decide with a new requestId was rejected at dispatch
+  (`branch ... is decided and cannot decide`), recorded as a failed attempt; a replay with the
+  same requestId returned 200 duplicate; one `branch.decision.intent` event; source 1000;
+  inventory baseline true.
+- **Foreign resource survives cleanup**: a foreign network created outside the run survived
+  destroy; inventory check reported `match: false` with that network in `added`; removing it
+  manually restored `match: true`.
+- **Bad-receipt rejection** is evidenced by the local relay/capture suites (`test_relay.py`,
+  `server/operations/capture.test.mjs`), not by a live tamper drill.
+
+### F31 — repeatability and timings
+
+Six consecutive live successes (3 × debit 100, 3 × debit 125), 8 guests per trial, same host
+and image; every trial `consistent: true`, `failures: 0`, `inventory match: true`.
+
+| Metric | Median | Min | Max | Samples |
+|---|---:|---:|---:|---:|
+| Pause (admission close to verified source resume) | 3.25 s | 3.12 s | 3.60 s | 6 |
+| Cold query (fresh source pair) | 25.33 s | 23.78 s | 26.37 s | 6 |
+| Restored query (child pair) | 2.43 s | 2.23 s | 2.58 s | 6 |
+| Branch latency (accepted fork to matched proof) | 4.89 s | 4.46 s | 5.19 s | 6 |
+
+p95 is omitted because each kind has fewer than 20 samples (per PRD policy). Restored
+readiness was faster in these samples; the claim is session continuity (same nonce, PIDs, XID,
+temp UUID), not speedup. Conditions: boxd 16 vCPU / 32 GiB, Virtax 0.1.21 build
+`8c7846ee18fee6db`, guest image `10.45.225.97:5000/fission-guest:f17`, 8 guests per trial.
+
+## Implemented architecture
+
+- `server/domain/` — contracts + pure coordinator helpers (receipts, proof comparison,
+  expected outcomes, barrier recovery planning, clock).
+- `server/virtax/adapter.mjs` — SDK adapter with injected client/clock, provider-ID retention
+  on errors, inventory snapshot, removal helpers.
+- `server/store/store.mjs` — SQLite journal (`node:sqlite`): migrations, writer lock,
+  revision checks, transactional outbox, resources, checkpoints (immutable once ready; terminal
+  epochs cannot become ready), branches (one decision), events.
+- `server/operations/` — capture (18 failure-injection points, recovery scope, atomic ready
+  publication), restore (isolation checks, quarantine, fresh tickets), decide (two-phase
+  intent/receipt, observer reconciliation, unknown blocking, sibling/source checks), reconcile
+  (restart classification, orphan cleanup), destroy (reverse-dependency teardown, foreign
+  preservation).
+- `server/evidence/report.mjs` — redacted report, timing recorder/summary, inventory diff.
+- `server/api/server.mjs` — loopback HTTP API, session-secret auth, Host/Origin checks,
+  operation status, resumable SSE with gap/ahead resync, console static serving, report
+  endpoint.
+- `server/cli/cli.mjs` — init/inspect/capture/fork/decide/verify/reconcile/report/destroy with
+  JSON output and exit codes.
+- `server/console/` — same-origin vanilla JS console (source form, preflight, receipts and
+  mappings, fork gating, decisions with confirmation, comparison, evidence, recovery, typed
+  teardown).
+- `server/coordinator.mjs`, `scripts/run_service.mjs` — live wiring: source provisioning,
+  operation dispatch, timing/inventory events, service entry point.
+- `guest.py`, `relay.py` — guarded guest protocol (role-aware barrier, reciprocal receipts).
+- Tests: `npm test` (236 Node tests), `python -m unittest test_relay scripts.test_preflight`
+  (30), `python probe.py`, `python smoke.py`, `python -m unittest scripts.test_console -v`
+  (18 Playwright), `python -m unittest scripts.test_concurrent -v` (6 Playwright+CLI).
+
+## Evidence files (docs/evidence)
+
+- F07 baseline inventory; F10 live probe log/json, three-branch log, after-probe and
+  after-full inventory checks.
+- F29 live CLI (debit 100) and web (debit 125) reports, web trial log, desktop/mobile
+  screenshots, inventory checks.
+- F30 drill reports (partial capture, restart reconcile, duplicate decision) and inventory
+  diffs (including foreign network).
+- F31 summary with medians and all trial reports.
+All sanitized: no API keys, session secrets, relay tickets or private keys.
+
+## Verification executed this session (summary)
+
+| Suite | Result |
+|---|---|
+| `npm test` | 236 pass |
+| `python -m unittest test_relay scripts.test_preflight` | 30 OK |
+| `python probe.py` / `python smoke.py` | PASS |
+| `python -m unittest scripts.test_console -v` | 18 OK |
+| `python -m unittest scripts.test_concurrent -v` | 6 OK |
+| `python scripts/check_plan.py` | 36 tasks, 11 requirements |
+| Live Virtax F10/F29/F30/F31 | PASS (see above) |
+
+## Remaining risks / notes
+
+- The repository is not a git repository; the owner will publish it (F34/F35).
+- The boxd API key was pasted in chat earlier; rotate it before/after publication. The
+  coordinator session secret lives only in `/home/boxd/fission/service.json` on the host.
+- The host and coordinator service are still running for the owner's rehearsal/recording;
+  delete boxd machine `fission-host` when done to stop billing.
+- Single-host limits: one worker/pool file, no migration/failover, synchronous single-session
+  workload only, relay ticket is not encryption, local loopback trust model.
+- The live report's `outcomes.source.observer` uses the opening amount (the store does not
+  persist a separate source-observer reading); source continuity is proven by the inspected
+  source proof and reconcile/decide checks.
+- F33 secret scan is clean after removing a stray local `ca.key` left by a mis-executed local
+  command (never used on the host).
+
+## Next recommended action (owner)
+
+1. **F35** — wake `fission-host`, restart `node scripts/run_service.mjs` from
+   `/home/boxd/fission` (store `live.db`, local registry and image are intact), record the
+   ≤3-minute video using `docs/07-demo-script.md`, publish the repository and video, then
+   delete boxd machine `fission-host` and verify final charges.
+2. **F36** — submit through the official form before the deadline (target 2 Jan 2027, 20:00
+   IST). Rotate the boxd API key that was shared in chat.

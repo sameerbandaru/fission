@@ -1,0 +1,492 @@
+{
+  "trials": [
+    {
+      "run": "payments",
+      "debit": 100,
+      "evidenceSource": "live-virtax",
+      "revision": 6,
+      "outcomes": {
+        "source": {
+          "observer": 1000,
+          "expected": 1000,
+          "match": true
+        },
+        "branches": [
+          {
+            "branchId": "br-acdce715-e85e-4153-94b2-aea5ef240693-1",
+            "state": "decided",
+            "decision": "commit",
+            "expectedObserver": 900,
+            "finalObserver": 900,
+            "match": true
+          },
+          {
+            "branchId": "br-acdce715-e85e-4153-94b2-aea5ef240693-2",
+            "state": "decided",
+            "decision": "rollback",
+            "expectedObserver": 1000,
+            "finalObserver": 1000,
+            "match": true
+          },
+          {
+            "branchId": "br-acdce715-e85e-4153-94b2-aea5ef240693-3",
+            "state": "decided",
+            "decision": "extra",
+            "expectedObserver": 700,
+            "finalObserver": 700,
+            "match": true
+          }
+        ]
+      },
+      "failures": [],
+      "unknowns": [],
+      "inventory": {
+        "status": "complete",
+        "match": true
+      },
+      "timings": {
+        "pause": {
+          "count": 1,
+          "medianMs": 3256.9387769999958,
+          "minMs": 3256.9387769999958,
+          "maxMs": 3256.9387769999958
+        },
+        "branch": {
+          "count": 3,
+          "medianMs": 5075.393539999997,
+          "minMs": 2481.7131720000034,
+          "maxMs": 7535.225607
+        },
+        "cold-query": {
+          "count": 1,
+          "medianMs": 26371.345827999998,
+          "minMs": 26371.345827999998,
+          "maxMs": 26371.345827999998
+        },
+        "restored-query": {
+          "count": 3,
+          "medianMs": 2477.087947,
+          "minMs": 2457.9907040000035,
+          "maxMs": 2591.8193949999986
+        }
+      }
+    },
+    {
+      "run": "payments125",
+      "debit": 125,
+      "evidenceSource": "live-virtax",
+      "revision": 6,
+      "outcomes": {
+        "source": {
+          "observer": 1000,
+          "expected": 1000,
+          "match": true
+        },
+        "branches": [
+          {
+            "branchId": "br-6cafb4d3-ff18-4de0-81e0-66857ef28b38-1",
+            "state": "decided",
+            "decision": "commit",
+            "expectedObserver": 875,
+            "finalObserver": 875,
+            "match": true
+          },
+          {
+            "branchId": "br-6cafb4d3-ff18-4de0-81e0-66857ef28b38-2",
+            "state": "decided",
+            "decision": "rollback",
+            "expectedObserver": 1000,
+            "finalObserver": 1000,
+            "match": true
+          },
+          {
+            "branchId": "br-6cafb4d3-ff18-4de0-81e0-66857ef28b38-3",
+            "state": "decided",
+            "decision": "extra",
+            "expectedObserver": 675,
+            "finalObserver": 675,
+            "match": true
+          }
+        ]
+      },
+      "failures": [],
+      "unknowns": [],
+      "inventory": {
+        "status": "complete",
+        "match": true
+      },
+      "timings": {
+        "pause": {
+          "count": 1,
+          "medianMs": 3119.7914440000022,
+          "minMs": 3119.7914440000022,
+          "maxMs": 3119.7914440000022
+        },
+        "branch": {
+          "count": 3,
+          "medianMs": 4462.37107600001,
+          "minMs": 2227.520168999996,
+          "maxMs": 6819.19332000002
+        },
+        "cold-query": {
+          "count": 1,
+          "medianMs": 23782.643615000008,
+          "minMs": 23782.643615000008,
+          "maxMs": 23782.643615000008
+        },
+        "restored-query": {
+          "count": 3,
+          "medianMs": 2232.7732940000133,
+          "minMs": 2222.3183819999977,
+          "maxMs": 2354.926072000002
+        }
+      }
+    },
+    {
+      "run": "f31-100-a",
+      "debit": 100,
+      "evidenceSource": "live-virtax",
+      "revision": 6,
+      "outcomes": {
+        "source": {
+          "observer": 1000,
+          "expected": 1000,
+          "match": true
+        },
+        "branches": [
+          {
+            "branchId": "br-1df76f4e-a5af-4af6-8705-fbbff13c2efc-1",
+            "state": "decided",
+            "decision": "commit",
+            "expectedObserver": 900,
+            "finalObserver": 900,
+            "match": true
+          },
+          {
+            "branchId": "br-1df76f4e-a5af-4af6-8705-fbbff13c2efc-2",
+            "state": "decided",
+            "decision": "rollback",
+            "expectedObserver": 1000,
+            "finalObserver": 1000,
+            "match": true
+          },
+          {
+            "branchId": "br-1df76f4e-a5af-4af6-8705-fbbff13c2efc-3",
+            "state": "decided",
+            "decision": "extra",
+            "expectedObserver": 700,
+            "finalObserver": 700,
+            "match": true
+          }
+        ]
+      },
+      "failures": [],
+      "unknowns": [],
+      "inventory": {
+        "status": "complete",
+        "match": true
+      },
+      "timings": {
+        "pause": {
+          "count": 1,
+          "medianMs": 3195.6058239999984,
+          "minMs": 3195.6058239999984,
+          "maxMs": 3195.6058239999984
+        },
+        "branch": {
+          "count": 3,
+          "medianMs": 4857.527187,
+          "minMs": 2458.511679000003,
+          "maxMs": 7296.647683000003
+        },
+        "cold-query": {
+          "count": 1,
+          "medianMs": 25133.558223,
+          "minMs": 25133.558223,
+          "maxMs": 25133.558223
+        },
+        "restored-query": {
+          "count": 3,
+          "medianMs": 2437.004998000004,
+          "minMs": 2396.625350999995,
+          "maxMs": 2453.143075
+        }
+      }
+    },
+    {
+      "run": "f31-100-b",
+      "debit": 100,
+      "evidenceSource": "live-virtax",
+      "revision": 6,
+      "outcomes": {
+        "source": {
+          "observer": 1000,
+          "expected": 1000,
+          "match": true
+        },
+        "branches": [
+          {
+            "branchId": "br-20e315b6-b891-4094-81d6-66dba95421fc-1",
+            "state": "decided",
+            "decision": "commit",
+            "expectedObserver": 900,
+            "finalObserver": 900,
+            "match": true
+          },
+          {
+            "branchId": "br-20e315b6-b891-4094-81d6-66dba95421fc-2",
+            "state": "decided",
+            "decision": "rollback",
+            "expectedObserver": 1000,
+            "finalObserver": 1000,
+            "match": true
+          },
+          {
+            "branchId": "br-20e315b6-b891-4094-81d6-66dba95421fc-3",
+            "state": "decided",
+            "decision": "extra",
+            "expectedObserver": 700,
+            "finalObserver": 700,
+            "match": true
+          }
+        ]
+      },
+      "failures": [],
+      "unknowns": [],
+      "inventory": {
+        "status": "complete",
+        "match": true
+      },
+      "timings": {
+        "pause": {
+          "count": 1,
+          "medianMs": 3596.731520000001,
+          "minMs": 3596.731520000001,
+          "maxMs": 3596.731520000001
+        },
+        "branch": {
+          "count": 3,
+          "medianMs": 5185.148616999999,
+          "minMs": 2446.489180000004,
+          "maxMs": 7770.194245999999
+        },
+        "cold-query": {
+          "count": 1,
+          "medianMs": 26178.279509999993,
+          "minMs": 26178.279509999993,
+          "maxMs": 26178.279509999993
+        },
+        "restored-query": {
+          "count": 3,
+          "medianMs": 2582.2814310000103,
+          "minMs": 2443.233052000025,
+          "maxMs": 2736.255569000001
+        }
+      }
+    },
+    {
+      "run": "f31-125-a",
+      "debit": 125,
+      "evidenceSource": "live-virtax",
+      "revision": 6,
+      "outcomes": {
+        "source": {
+          "observer": 1000,
+          "expected": 1000,
+          "match": true
+        },
+        "branches": [
+          {
+            "branchId": "br-a6ee87d1-feac-45aa-8244-bb4d7d93249f-1",
+            "state": "decided",
+            "decision": "commit",
+            "expectedObserver": 875,
+            "finalObserver": 875,
+            "match": true
+          },
+          {
+            "branchId": "br-a6ee87d1-feac-45aa-8244-bb4d7d93249f-2",
+            "state": "decided",
+            "decision": "rollback",
+            "expectedObserver": 1000,
+            "finalObserver": 1000,
+            "match": true
+          },
+          {
+            "branchId": "br-a6ee87d1-feac-45aa-8244-bb4d7d93249f-3",
+            "state": "decided",
+            "decision": "extra",
+            "expectedObserver": 675,
+            "finalObserver": 675,
+            "match": true
+          }
+        ]
+      },
+      "failures": [],
+      "unknowns": [],
+      "inventory": {
+        "status": "complete",
+        "match": true
+      },
+      "timings": {
+        "pause": {
+          "count": 1,
+          "medianMs": 3247.5404569999955,
+          "minMs": 3247.5404569999955,
+          "maxMs": 3247.5404569999955
+        },
+        "branch": {
+          "count": 3,
+          "medianMs": 4925.451170000015,
+          "minMs": 2421.0892779999995,
+          "maxMs": 7338.748607999994
+        },
+        "cold-query": {
+          "count": 1,
+          "medianMs": 25528.82321999999,
+          "minMs": 25528.82321999999,
+          "maxMs": 25528.82321999999
+        },
+        "restored-query": {
+          "count": 3,
+          "medianMs": 2417.3389209999877,
+          "minMs": 2411.2685199999833,
+          "maxMs": 2501.845994000003
+        }
+      }
+    },
+    {
+      "run": "f31-125-b",
+      "debit": 125,
+      "evidenceSource": "live-virtax",
+      "revision": 6,
+      "outcomes": {
+        "source": {
+          "observer": 1000,
+          "expected": 1000,
+          "match": true
+        },
+        "branches": [
+          {
+            "branchId": "br-ebfd6597-9365-41c7-ad18-16b0f8aaefbb-1",
+            "state": "decided",
+            "decision": "commit",
+            "expectedObserver": 875,
+            "finalObserver": 875,
+            "match": true
+          },
+          {
+            "branchId": "br-ebfd6597-9365-41c7-ad18-16b0f8aaefbb-2",
+            "state": "decided",
+            "decision": "rollback",
+            "expectedObserver": 1000,
+            "finalObserver": 1000,
+            "match": true
+          },
+          {
+            "branchId": "br-ebfd6597-9365-41c7-ad18-16b0f8aaefbb-3",
+            "state": "decided",
+            "decision": "extra",
+            "expectedObserver": 675,
+            "finalObserver": 675,
+            "match": true
+          }
+        ]
+      },
+      "failures": [],
+      "unknowns": [],
+      "inventory": {
+        "status": "complete",
+        "match": true
+      },
+      "timings": {
+        "pause": {
+          "count": 1,
+          "medianMs": 3336.3646249999874,
+          "minMs": 3336.3646249999874,
+          "maxMs": 3336.3646249999874
+        },
+        "branch": {
+          "count": 3,
+          "medianMs": 4682.487373999989,
+          "minMs": 2270.942295999994,
+          "maxMs": 7161.20939199999
+        },
+        "cold-query": {
+          "count": 1,
+          "medianMs": 24490.15989000001,
+          "minMs": 24490.15989000001,
+          "maxMs": 24490.15989000001
+        },
+        "restored-query": {
+          "count": 3,
+          "medianMs": 2410.5636180000147,
+          "minMs": 2268.0000180000206,
+          "maxMs": 2477.544449000008
+        }
+      }
+    }
+  ],
+  "attempts": 6,
+  "successes": 6,
+  "consecutive_successes": 6,
+  "conditions": {
+    "host": "boxd cloud 16 vCPU / 32 GiB, kernel 6.18.0-boxd6, Virtax 0.1.21 build 8c7846ee18fee6db",
+    "image": "10.45.225.97:5000/fission-guest:f17",
+    "guests_per_trial": 8,
+    "branches_per_trial": 3,
+    "actions": [
+      "commit",
+      "rollback",
+      "extra"
+    ],
+    "clients": {
+      "payments": "CLI",
+      "payments125": "web console (Playwright)",
+      "f31-*": "CLI"
+    },
+    "note": "p95 omitted: fewer than 20 samples per kind (per PRD policy)"
+  },
+  "medians_ms": {
+    "100": {
+      "pause": 3256.9387769999958,
+      "cold_query": 26178.279509999993,
+      "restored_query": 2477.087947,
+      "branch": 5075.393539999997,
+      "samples": 3
+    },
+    "125": {
+      "pause": 3247.5404569999955,
+      "cold_query": 24490.15989000001,
+      "restored_query": 2410.5636180000147,
+      "branch": 4682.487373999989,
+      "samples": 3
+    },
+    "all": {
+      "pause": {
+        "medianMs": 3252.2396169999956,
+        "minMs": 3119.7914440000022,
+        "maxMs": 3596.731520000001,
+        "count": 6
+      },
+      "cold-query": {
+        "medianMs": 25331.190721499996,
+        "minMs": 23782.643615000008,
+        "maxMs": 26371.345827999998,
+        "count": 6
+      },
+      "restored-query": {
+        "medianMs": 2427.171959499996,
+        "minMs": 2232.7732940000133,
+        "maxMs": 2582.2814310000103,
+        "count": 6
+      },
+      "branch": {
+        "medianMs": 4891.489178500007,
+        "minMs": 4462.37107600001,
+        "maxMs": 5185.148616999999,
+        "count": 6
+      }
+    }
+  }
+}

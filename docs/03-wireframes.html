@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FISSION · Wireframe walkthrough</title>
+<style>
+*{box-sizing:border-box}body{--ink:#1c1a17;--accent:#d7470a;--rule:#c8c2b9;margin:0 auto;max-width:1120px;padding:0 5vw 44px;background:#fcfaf5;color:var(--ink);font:18px/1.45 Georgia,serif}
+header,nav,footer,.row,.actions{display:flex;align-items:center;gap:18px;flex-wrap:wrap}header,footer,.row{justify-content:space-between}header{padding:16px 0 10px;border-bottom:1px solid;font-size:25px}header b{letter-spacing:1px}small,code,footer,button,.btn,caption{font:14px/1.5 Consolas,monospace}nav{border-bottom:1px solid;gap:26px}a{color:inherit;text-underline-offset:4px}nav a{text-decoration:none;padding:10px 0;border-bottom:3px solid transparent}nav a[aria-current]{border-color:var(--accent);font-weight:bold}h1{font-size:clamp(35px,5vw,56px);line-height:1.08;margin:36px 0 5px;letter-spacing:-1.5px}h2{font-size:27px;border-top:1px solid;padding-top:15px;margin:26px 0 6px}p{margin:6px 0 20px;max-width:68ch}code{overflow-wrap:anywhere}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:left;border-bottom:1px solid var(--rule);padding:10px 6px}th{border-color:var(--ink)}td:last-child,th:last-child{text-align:right}.yes{color:#16673d}.warn{color:#973007}.actions{margin:26px 0}.btn,button{display:inline-block;background:var(--ink);color:white;padding:11px 17px;text-decoration:none;border:1px solid var(--ink)}button:disabled{background:none;color:#716960;border-color:var(--rule)}footer{margin-top:36px;border-top:1px solid;padding:12px 0;color:#58524a}section[hidden]{display:none}.tree{display:grid;grid-template-columns:26% auto;align-items:center;margin:24px 0}.root,.leaf{display:flex;align-items:center;gap:12px;font-weight:bold;font-size:22px}.root:after,.leaf:after{content:"";height:1px;background:currentColor;flex:1}.leaf{position:relative;padding-left:48px;height:64px}.leaf:before{content:"";background:var(--accent);width:13px;height:13px;border-radius:50%;position:absolute;left:23px}.leaf span:before{content:"";position:absolute;left:0;width:23px;top:50%;border-top:1px solid}.leaf span:after{position:absolute;content:"";left:0;top:0;bottom:0;border-left:1px solid}.leaf:first-child span:after{top:50%}.leaf:last-child span:after{bottom:50%}.leaf strong{order:2;font-size:34px;min-width:90px;text-align:right}.row strong{font-size:36px}.row{border-bottom:1px solid var(--rule);padding:12px 0}summary{cursor:pointer}a:focus-visible,summary:focus-visible{outline:3px solid var(--accent)}@media(max-width:700px){header{font-size:20px}header small,small,footer,code{font-size:12px}nav{gap:12px;font-size:16px}body{font-size:16px}.tree{display:block}.root{font-size:18px}.root:after{display:none}.leaf{padding-left:25px;height:52px;font-size:16px;gap:5px}.leaf:before{left:10px;width:9px;height:9px}.leaf span:before{width:10px}.leaf strong{font-size:24px;min-width:54px}td,th{padding:9px 3px;font-size:14px}h1{margin-top:22px}.actions{gap:12px}}
+</style>
+<header><b>⑂ FISSION</b><small>WIREFRAME / SAMPLE DATA</small></header>
+<nav aria-label="Screens"><a href="#source">Source</a><a href="#capture">Capture</a><a href="#fork">Fork</a><a href="#compare">Compare</a><a href="#recovery">Recovery</a></nav>
+<main>
+<section id="source"><h1>One open transaction</h1><p>payments &nbsp;/&nbsp; Debit 100 from an opening balance of 1,000.</p>
+<div class="row">Application · inside transaction <strong>900</strong></div><div class="row">Independent observer · committed <strong>1,000</strong></div>
+<h2>Source pair</h2><table><tr><th>Guest</th><th>Machine</th><th>Process</th></tr><tr><td>App</td><td>mch_21</td><td>7028</td></tr><tr><td>PostgreSQL</td><td>mch_22</td><td>6224</td></tr></table>
+<p><code>net_01 · Egress off · XID 756</code></p><div class="actions"><a class="btn" href="#capture">Capture before-commit →</a><a href="#recovery">Explore a failure</a></div></section>
+<section id="capture" hidden><h1>Checkpoint ready</h1><p>before-commit &nbsp;/&nbsp; Epoch 1 · Source resumed and verified</p>
+<table><tr><th>Relay</th><th>Sent</th><th>Received</th><th>Point</th></tr><tr><td>App</td><td>477 B</td><td>892 B</td><td>pnt_32</td></tr><tr><td>DB</td><td>892 B</td><td>477 B</td><td>pnt_31</td></tr></table>
+<details><summary>Why this checkpoint can be used</summary><p>App sent 477 B and DB received 477 B. DB sent 892 B and app received 892 B. Both acknowledged epoch 1 after the query completed. A stale receipt or late byte would block publication.</p></details>
+<h2>Capture log</h2><ol><li>Both guests stopped accepting work.</li><li>Both directions drained. Offsets matched.</li><li>Database and application points became ready.</li><li>Source reconnected with transaction 756 still open.</li><li class="yes">Group published. Forking enabled.</li></ol>
+<div class="actions"><a class="btn" href="#fork">Fork three pairs →</a><a href="#recovery">View failed capture</a></div></section>
+<section id="fork" hidden><h1>Choose three outcomes</h1><p>Each restored session matched the source before any decision. The source stays open.</p>
+<table><tr><th>Child</th><th>Network</th><th>Planned decision</th></tr><tr><td>A</td><td>net_02</td><td>Commit</td></tr><tr><td>B</td><td>net_03</td><td>Rollback</td></tr><tr><td>C</td><td>net_04</td><td>Debit 200 + commit</td></tr></table>
+<details><summary>Trace branch A through Virtax</summary><p>Source VM → point → copied boot disk → restored VM</p>
+<p>App <code>mch_21 → pnt_32 → dsk_41 → mch_51</code><br>DB <code>mch_22 → pnt_31 → dsk_42 → mch_52</code></p>
+<p>Both guests use net_02 with egress off. The app reached its own DB listener. A connection from the source network failed.</p></details>
+<h2>Review decisions</h2><p>Three separate operations will run in sequence. A completed decision cannot be reversed. Stop on any unknown outcome.</p><div class="actions"><a class="btn" href="#compare">Preview results →</a><a href="#capture">Back to checkpoint</a></div></section>
+<section id="compare" hidden><h1>Transaction 756</h1><p>payments / before-commit &nbsp;·&nbsp; Committed balances from independent observers</p>
+<div class="tree"><div class="root">Open transaction</div><div>
+<div class="leaf"><span>Source · Open</span><strong>1,000</strong></div><div class="leaf"><span>A · Commit</span><strong>900</strong></div><div class="leaf"><span>B · Rollback</span><strong>1,000</strong></div><div class="leaf"><span>C · Debit 200 + commit</span><strong>700</strong></div></div></div>
+<h2>Session evidence</h2><p>Captured before the decisions. All three children matched.</p>
+<table><tr><th>Field</th><th>Source</th><th>Children</th></tr><tr><td>App PID</td><td>7028</td><td class="yes">3/3 matched</td></tr><tr><td>Backend PID</td><td>6224</td><td class="yes">3/3 matched</td></tr><tr><td>Transaction ID</td><td>756</td><td class="yes">3/3 matched</td></tr></table>
+<details><summary>Memory and session values</summary><p>Nonce <code>57574bda…ff8c</code> · Temp UUID <code>8cf5b212…7dc7</code> · Inside balance 900 · All matched.</p></details><div class="actions"><a href="#cleanup">Review teardown →</a></div></section>
+<section id="recovery" hidden><h1>Capture rejected</h1><p class="warn">Alternate run · The app capture failed after the database point became ready. No checkpoint was published.</p>
+<details><summary>Inspect the recovery checks</summary><p>The source reconnected and matched its original session proof. Inside the transaction it read 900. The independent observer still read 1,000. A second inventory check found no orphan point.</p></details>
+<div class="row">Source transaction 756 <b class="yes">Resumed</b></div><div class="row">Orphan database point <b>Removed</b></div><div class="row">Unresolved resources <b>0</b></div>
+<div class="actions"><button disabled>Fork unavailable</button><a class="btn" href="#source">Inspect source →</a></div><details><summary>What if the source cannot resume?</summary><p>Block capture and fork. Show the last guest phases and owned resources. Reconcile before further actions. Preserve the source.</p></details></section>
+<section id="cleanup" hidden><h1>Review teardown</h1><p>payments / r7 · This removes the source and all three branches. Export evidence first.</p><div class="row">Machines and writable disks <b>8 + 8</b></div><div class="row">Points and networks <b>2 + 4</b></div><p>Removing guests leaves the boxd host allocated.</p><div class="actions"><button disabled>Destroy r7 · mock only</button><a href="#compare">Cancel</a></div></section>
+</main><footer>Offline walkthrough · No infrastructure calls<a href="#source">Start over</a></footer>
+<script>
+function show(){
+const selected=document.getElementById(location.hash.slice(1))||document.querySelector('section')
+for(const section of document.querySelectorAll('section')) section.hidden=section!==selected
+for(const a of document.querySelectorAll('nav a')) {
+if(a.hash==='#'+selected.id)a.setAttribute('aria-current','page')
+else a.removeAttribute('aria-current')
+}
+window.scrollTo(0,0)
+}
+window.addEventListener('hashchange',show);show()
+</script></html>

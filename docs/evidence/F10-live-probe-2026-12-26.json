@@ -1,0 +1,90 @@
+{
+  "mode": "probe",
+  "run": "fission-fdb29827",
+  "debit": 100,
+  "source": {
+    "network": "net_f28cc120c93a83d4122f",
+    "vms": {
+      "db": "mch_6bb8d66d27e2d8d2c780",
+      "app": "mch_c2400f3f51f462a55196"
+    },
+    "disks": {
+      "db": "dsk_9b35766f5f8a7d814cc4",
+      "app": "dsk_6502b31cf097f396f702"
+    }
+  },
+  "child": {
+    "network": "net_9e84540672812e37b707",
+    "vms": {
+      "db": "mch_20b288097369b8ad9d1f",
+      "app": "mch_2139d269c5dff6e3c685"
+    },
+    "disks": {
+      "db": "dsk_722643491e7192ea5696",
+      "app": "dsk_a49ce186c2be20518c43"
+    }
+  },
+  "pointMapping": {
+    "app": {
+      "point": "pnt_59bc321fbaf8ca4d4c68",
+      "sourceVm": "mch_c2400f3f51f462a55196"
+    },
+    "db": {
+      "point": "pnt_6f6234d8d332e50ce29e",
+      "sourceVm": "mch_6bb8d66d27e2d8d2c780"
+    }
+  },
+  "receipts": {
+    "app": {
+      "role": "app",
+      "epoch": 1,
+      "generation": 1,
+      "sent": 333,
+      "received": 696
+    },
+    "db": {
+      "role": "db",
+      "epoch": 1,
+      "generation": 1,
+      "sent": 696,
+      "received": 333
+    }
+  },
+  "proofs": {
+    "sourceBeforeCommit": {
+      "version": 1,
+      "appPid": 1,
+      "nonce": "2be4d9829ce9c9096b92b6de8208896f",
+      "backendPid": 45,
+      "xid": "727",
+      "tempUuid": "f6ff6e01-15c8-4e4c-a3b5-3c0a97739f9a",
+      "balance": 900
+    },
+    "childBeforeCommit": {
+      "version": 1,
+      "appPid": 1,
+      "nonce": "2be4d9829ce9c9096b92b6de8208896f",
+      "backendPid": 45,
+      "xid": "727",
+      "tempUuid": "f6ff6e01-15c8-4e4c-a3b5-3c0a97739f9a",
+      "balance": 900
+    },
+    "sourceAfterCommit": {
+      "version": 1,
+      "appPid": 1,
+      "nonce": "2be4d9829ce9c9096b92b6de8208896f",
+      "backendPid": 45,
+      "xid": "727",
+      "tempUuid": "f6ff6e01-15c8-4e4c-a3b5-3c0a97739f9a",
+      "balance": 900
+    }
+  },
+  "balances": {
+    "source": 1000,
+    "child": 900
+  },
+  "decision": {
+    "action": "commit",
+    "committed": true
+  }
+}

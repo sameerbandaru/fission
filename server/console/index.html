@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="fission-secret" content="__FISSION_SECRET__">
+<link rel="icon" href="data:,">
+<title>FISSION · Coordinator console</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="masthead">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true">⑂</span>
+    <div class="brand-text">
+      <b>FISSION</b>
+      <span class="brand-sub">Live coordinator console · loopback only</span>
+    </div>
+  </div>
+  <div class="masthead-meta">
+    <span id="connection-status" class="status-pill" data-state="connecting" role="status" aria-live="polite">Connecting…</span>
+    <span class="api-base">API <code id="api-base">—</code></span>
+  </div>
+</header>
+
+<div id="global-error" class="banner-error" role="alert" hidden></div>
+<div id="unknown-banner" class="banner-stop" role="alert" data-testid="unknown-banner" hidden></div>
+<div id="stale-notice" class="banner-stale" role="status" data-testid="stale-notice" hidden></div>
+
+<main class="layout">
+  <div class="column">
+    <section class="panel" id="preflight" aria-labelledby="preflight-title">
+      <div class="panel-head"><span class="step" aria-hidden="true">00</span><h2 id="preflight-title">Preflight</h2></div>
+      <p class="lede">Health and the selected run before any capture.</p>
+      <dl class="facts" id="preflight-facts">
+        <div class="fact"><dt>API health</dt><dd id="health-status" data-state="checking">Checking…</dd></div>
+        <div class="fact"><dt>Run</dt><dd><code id="pf-run">none</code></dd></div>
+        <div class="fact"><dt>Image digest</dt><dd><code id="pf-image">unknown</code></dd></div>
+        <div class="fact"><dt>Cluster id</dt><dd><code id="pf-cluster">unknown</code></dd></div>
+        <div class="fact"><dt>Debit</dt><dd id="pf-debit">unknown</dd></div>
+        <div class="fact"><dt>Opening amount</dt><dd id="pf-opening">1000</dd></div>
+        <div class="fact"><dt>Expected inside (1000 − debit)</dt><dd id="pf-inside">unknown</dd></div>
+        <div class="fact"><dt>Source proof</dt><dd id="pf-proof" data-state="none">no</dd></div>
+      </dl>
+    </section>
+
+    <section class="panel" id="source" aria-labelledby="source-title">
+      <div class="panel-head"><span class="step" aria-hidden="true">01</span><h2 id="source-title">Source</h2></div>
+      <p class="lede">One cooperative application and PostgreSQL pair. Enter the run to initialize or resume.</p>
+      <form id="source-form" novalidate>
+        <div class="field-row">
+          <label class="field">
+            <span>Run id</span>
+            <input id="run-id" name="runId" type="text" value="payments" autocomplete="off" spellcheck="false" autocapitalize="off">
+          </label>
+          <label class="field">
+            <span>Debit (1–800)</span>
+            <input id="debit" name="debit" type="number" min="1" max="800" step="1" value="100" inputmode="numeric">
+          </label>
+        </div>
+        <div class="actions">
+          <button id="init-btn" class="btn primary" type="submit">Init run</button>
+          <span id="init-error" class="inline-error" role="alert" hidden></span>
+        </div>
+      </form>
+      <p class="hint">Run phase <b id="run-phase" class="mono">none</b> · revision <b id="run-revision" class="mono">—</b></p>
+    </section>
+
+    <section class="panel" id="evidence" aria-labelledby="evidence-title">
+      <div class="panel-head"><span class="step" aria-hidden="true">02</span><h2 id="evidence-title">Source evidence</h2></div>
+      <p class="lede">Observed proof captured before the cut. Missing readings stay unknown.</p>
+      <div class="balances">
+        <div class="balance">
+          <span>Application · inside transaction</span>
+          <strong id="proof-balance-big">unknown</strong>
+        </div>
+        <div class="balance">
+          <span>Independent observer · opening</span>
+          <strong id="observer-opening">1000</strong>
+        </div>
+      </div>
+      <p class="hint">Evidence source: <span id="proof-source">none</span></p>
+      <table class="ruled" aria-label="Source proof" data-testid="evidence-proof">
+        <thead><tr><th scope="col">Field</th><th scope="col">Value</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Version</th><td><code id="proof-version">unknown</code></td></tr>
+          <tr><th scope="row">App PID</th><td><code id="proof-appPid">unknown</code></td></tr>
+          <tr><th scope="row">Memory nonce</th><td><code id="proof-nonce">unknown</code></td></tr>
+          <tr><th scope="row">Backend PID</th><td><code id="proof-backendPid">unknown</code></td></tr>
+          <tr><th scope="row">XID</th><td><code id="proof-xid">unknown</code></td></tr>
+          <tr><th scope="row">Temporary UUID</th><td><code id="proof-tempUuid">unknown</code></td></tr>
+          <tr><th scope="row">Inside balance</th><td><code id="proof-balance">unknown</code></td></tr>
+        </tbody>
+      </table>
+
+      <h3>Unknowns</h3>
+      <ul id="evidence-unknowns" class="issues" data-testid="evidence-unknowns">
+        <li>none</li>
+      </ul>
+      <h3>Operation failures</h3>
+      <ul id="operation-errors" class="issues" data-testid="operation-errors">
+        <li>none</li>
+      </ul>
+      <h3>Branch failures</h3>
+      <ul id="branch-failures" class="issues" data-testid="branch-failures">
+        <li>none</li>
+      </ul>
+    </section>
+  </div>
+
+  <div class="column">
+    <section class="panel" id="capture" aria-labelledby="capture-title">
+      <div class="panel-head"><span class="step" aria-hidden="true">03</span><h2 id="capture-title">Capture</h2></div>
+      <p class="lede">Seal both guests, match drain receipts, then publish the checkpoint.</p>
+      <form id="capture-form" novalidate>
+        <div class="field-row">
+          <label class="field grow">
+            <span>Checkpoint name</span>
+            <input id="capture-name" name="name" type="text" value="before-commit" autocomplete="off" spellcheck="false" autocapitalize="off">
+          </label>
+        </div>
+        <div class="actions">
+          <button id="capture-btn" class="btn primary" type="submit">Capture</button>
+          <span id="capture-error" class="inline-error" role="alert" hidden></span>
+        </div>
+      </form>
+
+      <dl class="facts compact">
+        <div class="fact"><dt>Capture operation</dt><dd id="capture-state" data-state="idle">idle</dd></div>
+        <div class="fact"><dt>Checkpoint status</dt><dd id="checkpoint-status" data-state="none">none</dd></div>
+        <div class="fact"><dt>Epoch</dt><dd id="checkpoint-epoch">unknown</dd></div>
+        <div class="fact"><dt>Network</dt><dd><code id="topology-network">unknown</code></dd></div>
+      </dl>
+
+      <h3>Relay receipts</h3>
+      <table class="ruled receipts" aria-label="Relay receipts">
+        <thead><tr><th scope="col">Role</th><th scope="col">Epoch</th><th scope="col">Gen</th><th scope="col">Sent</th><th scope="col">Received</th></tr></thead>
+        <tbody>
+          <tr id="receipt-app"><td>app</td><td data-col="epoch">unknown</td><td data-col="generation">unknown</td><td data-col="sent">unknown</td><td data-col="received">unknown</td></tr>
+          <tr id="receipt-db"><td>db</td><td data-col="epoch">unknown</td><td data-col="generation">unknown</td><td data-col="sent">unknown</td><td data-col="received">unknown</td></tr>
+        </tbody>
+      </table>
+      <p class="reciprocal" id="reciprocal-box" data-verdict="unknown">
+        <span id="reciprocal-line">Receipts unknown — waiting for both roles.</span>
+        <b id="reciprocal-verdict" class="verdict">UNKNOWN</b>
+      </p>
+
+      <h3>Point lineage</h3>
+      <ul class="lineage" id="mapping-list">
+        <li id="mapping-app" data-complete="false"><span class="role-tag">app</span><span class="trace">point unknown → source VM unknown → boot disk unknown (of unknown)</span></li>
+        <li id="mapping-db" data-complete="false"><span class="role-tag">db</span><span class="trace">point unknown → source VM unknown → boot disk unknown (of unknown)</span></li>
+      </ul>
+    </section>
+
+    <section class="panel" id="fork" aria-labelledby="fork-title">
+      <div class="panel-head"><span class="step" aria-hidden="true">04</span><h2 id="fork-title">Fork</h2></div>
+      <p class="lede">Only a ready checkpoint with reciprocal receipts and a complete VM and disk mapping can be forked.</p>
+      <form id="fork-form" novalidate>
+        <div class="field-row">
+          <label class="field narrow">
+            <span>Copies (1–3)</span>
+            <input id="copies" name="copies" type="number" min="1" max="3" step="1" value="1" inputmode="numeric">
+          </label>
+        </div>
+        <div class="actions">
+          <button id="fork-btn" class="btn primary" type="submit" disabled>Fork</button>
+          <span id="fork-error" class="inline-error" role="alert" hidden></span>
+        </div>
+        <p class="fork-reason" id="fork-reason" role="status">No run loaded.</p>
+      </form>
+
+      <h3>Branches</h3>
+      <ul id="branches" class="branches" aria-live="polite"></ul>
+      <p id="branches-empty" class="hint">No branches yet.</p>
+    </section>
+  </div>
+
+  <div class="wide">
+    <section class="panel" id="decisions" aria-labelledby="decisions-title">
+      <div class="panel-head"><span class="step" aria-hidden="true">05</span><h2 id="decisions-title">Decisions</h2></div>
+      <p class="lede">One action per verified child, confirmed before dispatch. Any unknown or blocked outcome stops the sequence.</p>
+      <div id="decision-confirm" class="confirm-box" data-testid="decision-confirm" hidden>
+        <p id="confirm-summary" role="status"></p>
+        <div class="actions">
+          <button id="confirm-decide" class="btn primary" type="button" data-testid="confirm-decide">Confirm decision</button>
+          <button id="cancel-decide" class="btn" type="button" data-testid="cancel-decide">Cancel</button>
+        </div>
+      </div>
+      <div class="actions">
+        <span id="decision-error" class="inline-error" role="alert" hidden></span>
+      </div>
+      <p id="decisions-empty" class="hint">No branches yet.</p>
+      <div id="decisions-list" class="decision-list"></div>
+    </section>
+
+    <section class="panel" id="comparison" aria-labelledby="comparison-title">
+      <div class="panel-head"><span class="step" aria-hidden="true">06</span><h2 id="comparison-title">Comparison</h2></div>
+      <p class="lede">Expected versus observed outcomes from the server snapshot. Missing readings stay unknown.</p>
+      <div class="table-wrap">
+        <table class="ruled comparison" aria-label="Outcome comparison">
+          <thead>
+            <tr>
+              <th scope="col">Node</th>
+              <th scope="col">State</th>
+              <th scope="col">Action</th>
+              <th scope="col">Expected</th>
+              <th scope="col">Observed</th>
+              <th scope="col">Match</th>
+              <th scope="col">Lineage</th>
+            </tr>
+          </thead>
+          <tbody id="comparison-body" data-testid="comparison-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel" id="recovery" aria-labelledby="recovery-title">
+      <div class="panel-head"><span class="step" aria-hidden="true">07</span><h2 id="recovery-title">Recovery</h2></div>
+      <p class="lede">Blocked and unknown operations stay visible with their errors until reconcile classifies them.</p>
+      <dl class="facts compact">
+        <div class="fact"><dt>Run phase</dt><dd id="recovery-phase" data-state="none">none</dd></div>
+        <div class="fact"><dt>Reconcile result</dt><dd id="recovery-result" data-state="none">none</dd></div>
+        <div class="fact"><dt>Reconcile error</dt><dd id="recovery-error">none</dd></div>
+      </dl>
+      <div class="actions">
+        <button id="reconcile-button" class="btn primary" type="button" data-testid="reconcile-button" disabled>Reconcile</button>
+        <span id="reconcile-inline-error" class="inline-error" role="alert" hidden></span>
+      </div>
+      <h3>Operations needing attention</h3>
+      <ul id="recovery-issues" class="issues" data-testid="recovery-issues">
+        <li>none</li>
+      </ul>
+    </section>
+
+    <section class="panel" id="teardown" aria-labelledby="teardown-title">
+      <div class="panel-head"><span class="step" aria-hidden="true">08</span><h2 id="teardown-title">Teardown review</h2></div>
+      <p class="lede">Preview the cleanup scope derived from the snapshot, then type the exact run id to destroy.</p>
+      <h3>Cleanup scope</h3>
+      <ul id="teardown-scope" class="issues teardown-scope" data-testid="teardown-scope">
+        <li>unknown — no run loaded</li>
+      </ul>
+      <form id="destroy-form" novalidate>
+        <div class="field-row">
+          <label class="field grow">
+            <span>Type the run id to confirm destroy</span>
+            <input id="destroy-confirm-input" data-testid="destroy-confirm-input" name="confirm" type="text" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="exact run id">
+          </label>
+        </div>
+        <div class="actions">
+          <button id="destroy-button" class="btn danger" type="submit" data-testid="destroy-button" disabled>Destroy run</button>
+          <span id="destroy-error" class="inline-error" role="alert" hidden></span>
+        </div>
+      </form>
+      <p class="hint">Destroy operation: <b id="destroy-status" data-testid="destroy-status" class="mono">none</b></p>
+      <p class="hint">Destroy error: <span id="destroy-op-error">none</span></p>
+    </section>
+  </div>
+</main>
+
+<footer class="footer">
+  <span>Same-origin console · the session secret stays in the page header meta and the <code>X-Fission-Secret</code> request header.</span>
+  <span>Evidence is read from the coordinator snapshot; missing values render as unknown.</span>
+</footer>
+<noscript><p class="noscript">This console needs JavaScript to talk to the local coordinator.</p></noscript>
+<script src="/app.js"></script>
+</body>
+</html>
