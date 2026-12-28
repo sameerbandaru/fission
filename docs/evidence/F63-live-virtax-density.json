@@ -1,0 +1,200 @@
+{
+  "version": 1,
+  "runId": "f63-a22ef7",
+  "evidenceSource": "live-virtax",
+  "image": "10.45.225.97:5000/fission-guest:f43-phase2",
+  "logicalPerVmMemoryBytes": 268435456,
+  "targetRestoredVms": 64,
+  "waveSize": 4,
+  "restoredVmsVerified": 64,
+  "maxSimultaneousVms": 65,
+  "stopReason": "reached-target",
+  "captureMs": 656.82,
+  "totalBootMs": 60615.51,
+  "baseline": {
+    "label": "baseline",
+    "vmCount": 0,
+    "poolUsedBytes": 0,
+    "poolFreeBytes": 51539607552,
+    "poolTotalBytes": 51539607552,
+    "linuxMemAvailableBytes": 29823664128,
+    "linuxMemTotalBytes": 33677037568
+  },
+  "latencySummary": {
+    "count": 64,
+    "minMs": 1461.76,
+    "p50Ms": 4090.09,
+    "p95Ms": 5532.15,
+    "p99Ms": 5994.96,
+    "maxMs": 5994.96
+  },
+  "waves": [
+    {
+      "wave": 1,
+      "added": 4,
+      "totalLiveVms": 5,
+      "waveWallMs": 1851.61,
+      "poolUsedBytes": 1342177280,
+      "linuxMemDeltaBytes": 558133248,
+      "logicalMemBytes": 1342177280,
+      "avgVmMs": 1728.05
+    },
+    {
+      "wave": 2,
+      "added": 4,
+      "totalLiveVms": 9,
+      "waveWallMs": 1772.58,
+      "poolUsedBytes": 1610612736,
+      "linuxMemDeltaBytes": 726577152,
+      "logicalMemBytes": 2415919104,
+      "avgVmMs": 1662.95
+    },
+    {
+      "wave": 3,
+      "added": 4,
+      "totalLiveVms": 13,
+      "waveWallMs": 2177.68,
+      "poolUsedBytes": 1946157056,
+      "linuxMemDeltaBytes": 879493120,
+      "logicalMemBytes": 3489660928,
+      "avgVmMs": 2015.39
+    },
+    {
+      "wave": 4,
+      "added": 4,
+      "totalLiveVms": 17,
+      "waveWallMs": 1984.11,
+      "poolUsedBytes": 2214592512,
+      "linuxMemDeltaBytes": 1043443712,
+      "logicalMemBytes": 4563402752,
+      "avgVmMs": 1873.37
+    },
+    {
+      "wave": 5,
+      "added": 4,
+      "totalLiveVms": 21,
+      "waveWallMs": 1981.93,
+      "poolUsedBytes": 2483027968,
+      "linuxMemDeltaBytes": 1212596224,
+      "logicalMemBytes": 5637144576,
+      "avgVmMs": 1909.28
+    },
+    {
+      "wave": 6,
+      "added": 4,
+      "totalLiveVms": 25,
+      "waveWallMs": 2205.8,
+      "poolUsedBytes": 2751463424,
+      "linuxMemDeltaBytes": 1374920704,
+      "logicalMemBytes": 6710886400,
+      "avgVmMs": 2093.49
+    },
+    {
+      "wave": 7,
+      "added": 4,
+      "totalLiveVms": 29,
+      "waveWallMs": 5995.02,
+      "poolUsedBytes": 3019898880,
+      "linuxMemDeltaBytes": 1779351552,
+      "logicalMemBytes": 7784628224,
+      "avgVmMs": 5072.58
+    },
+    {
+      "wave": 8,
+      "added": 4,
+      "totalLiveVms": 33,
+      "waveWallMs": 4983.53,
+      "poolUsedBytes": 3288334336,
+      "linuxMemDeltaBytes": 2052808704,
+      "logicalMemBytes": 8858370048,
+      "avgVmMs": 4825.53
+    },
+    {
+      "wave": 9,
+      "added": 4,
+      "totalLiveVms": 37,
+      "waveWallMs": 4948.03,
+      "poolUsedBytes": 3556769792,
+      "linuxMemDeltaBytes": 2330542080,
+      "logicalMemBytes": 9932111872,
+      "avgVmMs": 4736.91
+    },
+    {
+      "wave": 10,
+      "added": 4,
+      "totalLiveVms": 41,
+      "waveWallMs": 4192.54,
+      "poolUsedBytes": 3825205248,
+      "linuxMemDeltaBytes": 2569076736,
+      "logicalMemBytes": 11005853696,
+      "avgVmMs": 3507.42
+    },
+    {
+      "wave": 11,
+      "added": 4,
+      "totalLiveVms": 45,
+      "waveWallMs": 4277.62,
+      "poolUsedBytes": 4093640704,
+      "linuxMemDeltaBytes": 2838605824,
+      "logicalMemBytes": 12079595520,
+      "avgVmMs": 3979.3
+    },
+    {
+      "wave": 12,
+      "added": 4,
+      "totalLiveVms": 49,
+      "waveWallMs": 4690.8,
+      "poolUsedBytes": 4362076160,
+      "linuxMemDeltaBytes": 3084394496,
+      "logicalMemBytes": 13153337344,
+      "avgVmMs": 4494.86
+    },
+    {
+      "wave": 13,
+      "added": 4,
+      "totalLiveVms": 53,
+      "waveWallMs": 4612.71,
+      "poolUsedBytes": 4630511616,
+      "linuxMemDeltaBytes": 3362533376,
+      "logicalMemBytes": 14227079168,
+      "avgVmMs": 4381.19
+    },
+    {
+      "wave": 14,
+      "added": 4,
+      "totalLiveVms": 57,
+      "waveWallMs": 4454.55,
+      "poolUsedBytes": 4898947072,
+      "linuxMemDeltaBytes": 3640156160,
+      "logicalMemBytes": 15300820992,
+      "avgVmMs": 4287.79
+    },
+    {
+      "wave": 15,
+      "added": 4,
+      "totalLiveVms": 61,
+      "waveWallMs": 4297.52,
+      "poolUsedBytes": 5167382528,
+      "linuxMemDeltaBytes": 3876155392,
+      "logicalMemBytes": 16374562816,
+      "avgVmMs": 3780.02
+    },
+    {
+      "wave": 16,
+      "added": 4,
+      "totalLiveVms": 65,
+      "waveWallMs": 5850.94,
+      "poolUsedBytes": 5435817984,
+      "linuxMemDeltaBytes": 4183846912,
+      "logicalMemBytes": 17448304640,
+      "avgVmMs": 5417.91
+    }
+  ],
+  "allPassed": true,
+  "cleanup": {
+    "ok": true,
+    "errors": [],
+    "cleanupMs": 9456.92,
+    "afterPoolUsedBytes": 0
+  }
+}

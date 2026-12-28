@@ -7,6 +7,9 @@ import { join } from 'node:path'
 
 const DIR = join(process.cwd(), 'docs', 'evidence')
 const FILES = [
+  ['F63 Density (65 VMs)', 'F63-live-virtax-density.json'],
+  ['F61 Unmodified psql', 'F61-live-virtax-psql.json'],
+  ['F62 fission.yaml (21 VMs)', 'F62-live-virtax-spec-run.json'],
   ['F43 Contention (12 VMs)', 'F43-live-virtax-contention.json'],
   ['F57 Deadlock (16 VMs)', 'F57-live-virtax-deadlock.json'],
   ['F45 Recursive Tree', 'F45-live-virtax-recursive.json'],
