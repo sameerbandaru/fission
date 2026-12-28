@@ -1,0 +1,163 @@
+{
+  "version": 1,
+  "runId": "f43-bff905",
+  "evidenceSource": "live-virtax",
+  "image": "10.45.225.97:5000/fission-guest:f43-phase2",
+  "startedAt": "2026-12-28T09:47:40.055Z",
+  "completedAt": "2026-12-28T09:48:42.946Z",
+  "maxSimultaneousVms": 12,
+  "pauseMs": 7294.76,
+  "source": {
+    "network": "net_188541c39a91c236a76e",
+    "vms": {
+      "db": "mch_c3059481766e51cc03e7",
+      "app-a": "mch_e9e10c05b9af16fbd76a",
+      "app-b": "mch_c057c4ad08bfffca9d41"
+    },
+    "disks": {
+      "db": "dsk_d77f27ff4e9e3d3556b5",
+      "app-a": "dsk_4e32d17b9ede48b39a8f",
+      "app-b": "dsk_2458cf93443f177857a3"
+    },
+    "points": {
+      "db": "pnt_cc2000017c96467257d3",
+      "app-a": "pnt_339cfc5fa405bdf7580a",
+      "app-b": "pnt_0032df61c04cc7df4d26"
+    },
+    "pointBootDisks": {
+      "db": "dsk_48502dcc6738dadd681f",
+      "app-a": "dsk_678b2f16385fd94197e2",
+      "app-b": "dsk_cd318d2b8f25c48824a7"
+    },
+    "createMs": 35121.87,
+    "receipts": {
+      "app-a": {
+        "epoch": 1,
+        "generation": 1,
+        "appToDb": 447,
+        "dbToApp": 762
+      },
+      "app-b": {
+        "epoch": 1,
+        "generation": 1,
+        "appToDb": 447,
+        "dbToApp": 685
+      }
+    },
+    "appA": {
+      "appPid": 1,
+      "nonce": "7b0a56dd5fac722eca229bbfbb691094",
+      "backendPid": 47,
+      "xid": "726",
+      "tempUuid": "27f7c9c6-2474-4bb6-93ba-9fdb545e78f8"
+    },
+    "appB": {
+      "appPid": 1,
+      "nonce": "e00c6da0124e085fba655d0fd90a3114",
+      "backendPid": 58,
+      "xid": "727",
+      "tempUuid": "1b52dcd2-705c-4e3a-ae97-ee293c78e15e"
+    },
+    "preCaptureLockEdge": [
+      {
+        "blocker": 47,
+        "waiter": 58
+      }
+    ],
+    "postAllBranchesObserver": 1000,
+    "postAllBranchesEdgeCount": 1,
+    "postAllBranchesAppBState": "running"
+  },
+  "branches": [
+    {
+      "ending": "a-commit-b-commit",
+      "label": "br-1",
+      "network": "net_085ccfb8c67acc95172a",
+      "vms": {
+        "db": "mch_f0c1eeed6df745f9e84b",
+        "app-a": "mch_e099f042cb12cf9590cd",
+        "app-b": "mch_c509afa847b48d2be5c7"
+      },
+      "disks": {
+        "db": "dsk_128f43c730d9e9ae75b3",
+        "app-a": "dsk_574b90aaadf4bd223473",
+        "app-b": "dsk_183ef6d712dc5495bd65"
+      },
+      "points": {
+        "db": "pnt_cc2000017c96467257d3",
+        "app-a": "pnt_339cfc5fa405bdf7580a",
+        "app-b": "pnt_0032df61c04cc7df4d26"
+      },
+      "createMs": 2821.15,
+      "identitiesPreserved": true,
+      "lockGraphPreservedBeforeDecision": true,
+      "preDecisionObserver": 1000,
+      "expectedBalance": 600,
+      "finalBalance": 600,
+      "appBOutcome": "done",
+      "finalEdgeCount": 0
+    },
+    {
+      "ending": "a-rollback-b-commit",
+      "label": "br-2",
+      "network": "net_65e154a3412ca472cba3",
+      "vms": {
+        "db": "mch_1193974c07b0fdaf8b51",
+        "app-a": "mch_d68575946d76d5bdd1f7",
+        "app-b": "mch_dc03477f67188638ef7d"
+      },
+      "disks": {
+        "db": "dsk_d31ec8e985d36faa7ab1",
+        "app-a": "dsk_19b7b243b828e12de8a8",
+        "app-b": "dsk_3ea75c1e5bedd00be97e"
+      },
+      "points": {
+        "db": "pnt_cc2000017c96467257d3",
+        "app-a": "pnt_339cfc5fa405bdf7580a",
+        "app-b": "pnt_0032df61c04cc7df4d26"
+      },
+      "createMs": 2709.39,
+      "identitiesPreserved": true,
+      "lockGraphPreservedBeforeDecision": true,
+      "preDecisionObserver": 1000,
+      "expectedBalance": 700,
+      "finalBalance": 700,
+      "appBOutcome": "done",
+      "finalEdgeCount": 0
+    },
+    {
+      "ending": "cancel-b-a-commit",
+      "label": "br-3",
+      "network": "net_59d209d07890a4702e76",
+      "vms": {
+        "db": "mch_9c5cae0e69928b612f15",
+        "app-a": "mch_1412e4770806d997e80f",
+        "app-b": "mch_e28ef2e27296dee5245d"
+      },
+      "disks": {
+        "db": "dsk_6e5194cf5adf053ea7ba",
+        "app-a": "dsk_9f07f6dac881bc45ae7f",
+        "app-b": "dsk_65d080e7a37f8f1ba5db"
+      },
+      "points": {
+        "db": "pnt_cc2000017c96467257d3",
+        "app-a": "pnt_339cfc5fa405bdf7580a",
+        "app-b": "pnt_0032df61c04cc7df4d26"
+      },
+      "createMs": 2934.64,
+      "identitiesPreserved": true,
+      "lockGraphPreservedBeforeDecision": true,
+      "preDecisionObserver": 1000,
+      "expectedBalance": 900,
+      "finalBalance": 900,
+      "appBOutcome": "cancelled",
+      "finalEdgeCount": 0
+    }
+  ],
+  "allPassed": true,
+  "cleanup": {
+    "ok": true,
+    "errors": [],
+    "cleanupMs": 3009.14
+  }
+}

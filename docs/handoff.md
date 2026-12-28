@@ -185,20 +185,24 @@ All sanitized: no API keys, session secrets, relay tickets or private keys.
 - F33 secret scan is clean after removing a stray local `ca.key` left by a mis-executed local
   command (never used on the host).
 
-## Phase 2 progress (2026-12-28, local zero-cost build)
+## Phase 2 progress (2026-12-28, local + live Virtax verified)
 
-Baseline preserved on local git tag `v1-f34-baseline` (`88f1953`). Zero cloud spend during
-Phase 2 local implementation (`fission-host` remained hibernated; `$29.75` credit intact).
+Baseline preserved on local git tag `v1-f34-baseline` (`88f1953`). Phase 2 guest image pushed
+separately as `10.45.225.97:5000/fission-guest:f43-phase2`
+(`sha256:16d92c3afd95c5803077aa619e517c846e482a8cf3ebe62506264be10c9ee8a1`); v1 `f17` image
+and `/home/boxd/fission` were untouched. Boxd usage before final hibernate: **`$0.305517`** of
+`$30.00` credit (`fission-host` suspended/hibernated after clean teardown).
 
 | Tasks | Status | Evidence |
 |---|---|---|
-| F37 (Source observer evidence) | Done | `server/operations/decide.mjs`, `server/coordinator.mjs`, `server/evidence/report.mjs`, `server/evidence/report.test.mjs` |
+| F37 (Source observer evidence) | Done | `server/operations/decide.mjs`, `server/coordinator.mjs`, `server/evidence/report.mjs`, `server/evidence/report.test.mjs`, `server/api/server.test.mjs` |
 | F38–F42 (Multi-session contention stack) | Done | `server/domain/topology.mjs`, `multi_relay.py`, `contention_guest.py`, `lock_graph.py`, `test_contention.py` |
-| F43 (Three-VM contention restoration) | Blocked (awaiting live Virtax auth) | Local real-PG probe PASSED (`docs/evidence/F43-F44-local-pg-contention.json`); live 3-VM Virtax verification awaits owner wake/authorization |
-| F44 (Divergent lock resolution) | Done (local real PG) | `contention_probe.py`: 600 (A+B commit), 700 (A rollback, B commit), 900 (cancel B, A commit); final edge count 0 |
-| F45–F46 (Recursive tree & GC) | Done | `server/phase2/tree.mjs`, `server/phase2/cli.mjs`, `server/phase2/phase2.test.mjs` |
+| F43 (Three-VM contention restoration) | Done (**Live Virtax 0.1.21**) | `docs/evidence/F43-live-virtax-contention.json` (12 simultaneous VMs, pause 7.29 s, source stayed blocked at 1000 with edgeCount=1, inventory `match: true`) + local PG `docs/evidence/F43-F44-local-pg-contention.json` |
+| F44 (Divergent lock resolution) | Done (**Live Virtax 0.1.21** + local PG) | Live Virtax branches: `a-commit-b-commit` = **600**, `a-rollback-b-commit` = **700**, `cancel-b-a-commit` = **900** (all edgeCount=0) |
+| F45 (Recursive branch checkpoints) | Done (**Live Virtax 0.1.21** + SQLite) | `docs/evidence/F45-live-virtax-recursive.json` (depth 2: `source -> cp-1(ep1) -> universe-A -> cp-2(ep2) -> A1(600) / A2(900)`, both ancestors stayed blocked at 1000, inventory `match: true`) |
+| F46 (Lineage-aware GC) | Done | `server/phase2/tree.mjs`, `server/phase2/cli.mjs`, `server/phase2/phase2.test.mjs` |
 | F47–F48 (Invariants & failure explorer) | Done | `server/phase2/invariants.mjs`, `server/phase2/explore.mjs`, `scenarios/payment-failures.yaml`, `explore_pg.py`, `docs/evidence/F48-local-pg-exploration.json`, `docs/evidence/F48-simulated-exploration.json` |
-| F49 (Resource benchmark engine) | Done | `server/phase2/benchmark.mjs`, `docs/evidence/F49-local-benchmark.json` (honest nulls for hypervisor physical metrics on Windows) |
+| F49 (Resource benchmarks) | Done (**Live Virtax 0.1.21** + local) | `docs/evidence/F49-live-virtax-cow.json`: +3-VM branch deltas = **+192 MiB** pool (64 MiB/disk) and **~104–122 MiB** Linux `MemAvailable` (~35–41 MiB/VM vs 512 MiB logical); note `virtaxMemUsed` reported static 3.27 GiB |
 | F50–F52 (Framed in-flight relay, Research) | Done | `framed_relay.py`, `test_framed_relay.py` |
 
 ## Next recommended action (owner)

@@ -1,0 +1,118 @@
+{
+  "version": 1,
+  "runId": "f45-76a00f",
+  "evidenceSource": "live-virtax",
+  "image": "10.45.225.97:5000/fission-guest:f43-phase2",
+  "maxDepth": 2,
+  "maxSimultaneousVms": 12,
+  "identitiesPreservedAcrossAllGenerations": true,
+  "lineage": {
+    "source": {
+      "vms": {
+        "db": "mch_dede84f46a6fea722da2",
+        "app-a": "mch_6f5f1132fef361b588a0",
+        "app-b": "mch_10932c3775b50d7b7e83"
+      },
+      "observer": 1000,
+      "edgeCount": 1
+    },
+    "cp1": {
+      "epoch": 1,
+      "points": {
+        "db": "pnt_0e659ec77fbfe29fe264",
+        "app-a": "pnt_3f5ade5ddf0c930f073d",
+        "app-b": "pnt_b80d5cdf6d25cdcf71b9"
+      },
+      "receipts": {
+        "app-a": {
+          "epoch": 1,
+          "generation": 1,
+          "appToDb": 447,
+          "dbToApp": 762
+        },
+        "app-b": {
+          "epoch": 1,
+          "generation": 1,
+          "appToDb": 447,
+          "dbToApp": 685
+        }
+      }
+    },
+    "universeA": {
+      "vms": {
+        "db": "mch_c2bfbcc8081a16a93bfb",
+        "app-a": "mch_235da822960a966e5ff6",
+        "app-b": "mch_131136745ddd54a196cf"
+      },
+      "createMs": 2252.65,
+      "observer": 1000,
+      "edgeCount": 1
+    },
+    "cp2": {
+      "epoch": 2,
+      "points": {
+        "db": "pnt_e055cb8480a0233b180d",
+        "app-a": "pnt_aa35ef120ff04a8796d8",
+        "app-b": "pnt_a61042f87a8fdc250053"
+      },
+      "receipts": {
+        "app-a": {
+          "epoch": 2,
+          "generation": 2,
+          "appToDb": 0,
+          "dbToApp": 0
+        },
+        "app-b": {
+          "epoch": 2,
+          "generation": 2,
+          "appToDb": 0,
+          "dbToApp": 0
+        }
+      }
+    },
+    "universeA1": {
+      "vms": {
+        "db": "mch_22115b895dbaba17d652",
+        "app-a": "mch_da4a18f79043c31a5936",
+        "app-b": "mch_59f20096f9796fb1d7f5"
+      },
+      "createMs": 2733.56,
+      "ending": "a-commit-b-commit",
+      "finalBalance": 600
+    },
+    "universeA2": {
+      "vms": {
+        "db": "mch_db193428e8b073b76b10",
+        "app-a": "mch_a5780924789299ce0b43",
+        "app-b": "mch_b0f6df31a84858d7a4fa"
+      },
+      "createMs": 2739.84,
+      "ending": "cancel-b-a-commit",
+      "finalBalance": 900
+    }
+  },
+  "allPassed": true,
+  "cleanup": {
+    "ok": true,
+    "errors": [],
+    "afterTotals": {
+      "workers": 1,
+      "machines": 0,
+      "cpus": 16,
+      "memory": 33677037568,
+      "memoryUsed": 3513630720,
+      "pool": 51539607552,
+      "poolUsed": 0,
+      "byArchitecture": [
+        {
+          "architecture": "x86-64",
+          "workers": 1,
+          "machines": 0,
+          "cpus": 16,
+          "memory": 33677037568,
+          "memoryUsed": 3513630720
+        }
+      ]
+    }
+  }
+}

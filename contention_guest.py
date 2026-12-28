@@ -410,3 +410,44 @@ def reconnect_multi(db_guest, app_guests, host=HOME):
         app_guests[sid].call("join_session", host, port, tickets[sid])
         db_guest.call("wait_attached", sid)
     return {sid: db_guest.call("status", sid) for sid in session_ids}
+
+
+CONTROL_PORT = 7820
+
+
+if __name__ == "__main__":
+    if len(sys.argv) >= 2 and sys.argv[1] == "rpc":
+        op = sys.argv[2]
+        raw_args = sys.argv[3:]
+        parsed_args = []
+        for item in raw_args:
+            try:
+                parsed_args.append(json.loads(item))
+            except Exception:
+                parsed_args.append(item)
+        with socket.create_connection((HOME, CONTROL_PORT), timeout=30) as sock:
+            sock.sendall(json.dumps([op, *parsed_args]).encode() + b"\n")
+            line = sock.makefile().readline()
+            print(line, end="")
+    else:
+        role = sys.argv[1]
+        session_id = os.environ.get("SESSION_ID") or role
+        guest = ContentionGuest(
+            role,
+            port=5432,
+            bind="0.0.0.0",
+            session_id=session_id,
+            init_schema=(role == "db"),
+            dbname="postgres",
+            user="postgres",
+        )
+        # Pre-start listener on db so the port is ready before any session joins.
+        if role == "db":
+            guest.hub._listen_port = 7811
+            guest.hub.start_listener()
+        server = make_control_server(guest, bind=HOME, port=CONTROL_PORT)
+        try:
+            server.serve_forever()
+        finally:
+            server.server_close()
+            guest.close()

@@ -1,0 +1,215 @@
+{
+  "version": 1,
+  "runId": "f43-bff905",
+  "evidenceSource": "live-virtax",
+  "image": "10.45.225.97:5000/fission-guest:f43-phase2",
+  "logicalPerVmMemoryBytes": 536870912,
+  "cleanupMs": 3009.14,
+  "samples": [
+    {
+      "label": "baseline",
+      "at": "2026-12-28T09:47:40.072Z",
+      "vmCount": 0,
+      "pointCount": 0,
+      "virtax": {
+        "machines": 0,
+        "memoryTotalBytes": 33677037568,
+        "memoryUsedBytes": 3513630720,
+        "poolTotalBytes": 51539607552,
+        "poolUsedBytes": 0
+      },
+      "linuxProc": {
+        "memTotalBytes": 33677037568,
+        "memAvailableBytes": 30852427776,
+        "memFreeBytes": 26306605056
+      }
+    },
+    {
+      "label": "source-ready",
+      "at": "2026-12-28T09:48:16.530Z",
+      "vmCount": 3,
+      "pointCount": 0,
+      "virtax": {
+        "machines": 3,
+        "memoryTotalBytes": 33677037568,
+        "memoryUsedBytes": 3513630720,
+        "poolTotalBytes": 51539607552,
+        "poolUsedBytes": 805306368
+      },
+      "linuxProc": {
+        "memTotalBytes": 33677037568,
+        "memAvailableBytes": 30009737216,
+        "memFreeBytes": 25073676288
+      }
+    },
+    {
+      "label": "after-capture",
+      "at": "2026-12-28T09:48:25.133Z",
+      "vmCount": 3,
+      "pointCount": 3,
+      "virtax": {
+        "machines": 3,
+        "memoryTotalBytes": 33677037568,
+        "memoryUsedBytes": 3513630720,
+        "poolTotalBytes": 51539607552,
+        "poolUsedBytes": 2080374784
+      },
+      "linuxProc": {
+        "memTotalBytes": 33677037568,
+        "memAvailableBytes": 29911617536,
+        "memFreeBytes": 24745787392
+      }
+    },
+    {
+      "label": "branch-1-restored",
+      "at": "2026-12-28T09:48:29.096Z",
+      "vmCount": 6,
+      "pointCount": 3,
+      "virtax": {
+        "machines": 6,
+        "memoryTotalBytes": 33677037568,
+        "memoryUsedBytes": 3513630720,
+        "poolTotalBytes": 51539607552,
+        "poolUsedBytes": 2281701376
+      },
+      "linuxProc": {
+        "memTotalBytes": 33677037568,
+        "memAvailableBytes": 29783764992,
+        "memFreeBytes": 24611958784
+      }
+    },
+    {
+      "label": "branch-2-restored",
+      "at": "2026-12-28T09:48:34.575Z",
+      "vmCount": 9,
+      "pointCount": 3,
+      "virtax": {
+        "machines": 9,
+        "memoryTotalBytes": 33677037568,
+        "memoryUsedBytes": 3513630720,
+        "poolTotalBytes": 51539607552,
+        "poolUsedBytes": 2483027968
+      },
+      "linuxProc": {
+        "memTotalBytes": 33677037568,
+        "memAvailableBytes": 29674389504,
+        "memFreeBytes": 24500092928
+      }
+    },
+    {
+      "label": "branch-3-restored",
+      "at": "2026-12-28T09:48:40.382Z",
+      "vmCount": 12,
+      "pointCount": 3,
+      "virtax": {
+        "machines": 12,
+        "memoryTotalBytes": 33677037568,
+        "memoryUsedBytes": 3513630720,
+        "poolTotalBytes": 51539607552,
+        "poolUsedBytes": 2684354560
+      },
+      "linuxProc": {
+        "memTotalBytes": 33677037568,
+        "memAvailableBytes": 29553061888,
+        "memFreeBytes": 24375402496
+      }
+    },
+    {
+      "label": "after-cleanup",
+      "at": "2026-12-28T09:48:45.960Z",
+      "vmCount": 0,
+      "pointCount": 0,
+      "virtax": {
+        "machines": 0,
+        "memoryTotalBytes": 33677037568,
+        "memoryUsedBytes": 3513630720,
+        "poolTotalBytes": 51539607552,
+        "poolUsedBytes": 0
+      },
+      "linuxProc": {
+        "memTotalBytes": 33677037568,
+        "memAvailableBytes": 30757220352,
+        "memFreeBytes": 25966850048
+      }
+    }
+  ],
+  "deltas": [
+    {
+      "label": "baseline",
+      "vmCount": 0,
+      "pointCount": 0,
+      "virtaxMemoryUsedBytes": 3513630720,
+      "virtaxMemoryDeltaBytes": 0,
+      "virtaxPoolUsedBytes": 0,
+      "virtaxPoolDeltaBytes": 0,
+      "linuxMemAvailableBytes": 30852427776,
+      "linuxMemConsumedDeltaBytes": 0
+    },
+    {
+      "label": "source-ready",
+      "vmCount": 3,
+      "pointCount": 0,
+      "virtaxMemoryUsedBytes": 3513630720,
+      "virtaxMemoryDeltaBytes": 0,
+      "virtaxPoolUsedBytes": 805306368,
+      "virtaxPoolDeltaBytes": 805306368,
+      "linuxMemAvailableBytes": 30009737216,
+      "linuxMemConsumedDeltaBytes": 842690560
+    },
+    {
+      "label": "after-capture",
+      "vmCount": 3,
+      "pointCount": 3,
+      "virtaxMemoryUsedBytes": 3513630720,
+      "virtaxMemoryDeltaBytes": 0,
+      "virtaxPoolUsedBytes": 2080374784,
+      "virtaxPoolDeltaBytes": 2080374784,
+      "linuxMemAvailableBytes": 29911617536,
+      "linuxMemConsumedDeltaBytes": 940810240
+    },
+    {
+      "label": "branch-1-restored",
+      "vmCount": 6,
+      "pointCount": 3,
+      "virtaxMemoryUsedBytes": 3513630720,
+      "virtaxMemoryDeltaBytes": 0,
+      "virtaxPoolUsedBytes": 2281701376,
+      "virtaxPoolDeltaBytes": 2281701376,
+      "linuxMemAvailableBytes": 29783764992,
+      "linuxMemConsumedDeltaBytes": 1068662784
+    },
+    {
+      "label": "branch-2-restored",
+      "vmCount": 9,
+      "pointCount": 3,
+      "virtaxMemoryUsedBytes": 3513630720,
+      "virtaxMemoryDeltaBytes": 0,
+      "virtaxPoolUsedBytes": 2483027968,
+      "virtaxPoolDeltaBytes": 2483027968,
+      "linuxMemAvailableBytes": 29674389504,
+      "linuxMemConsumedDeltaBytes": 1178038272
+    },
+    {
+      "label": "branch-3-restored",
+      "vmCount": 12,
+      "pointCount": 3,
+      "virtaxMemoryUsedBytes": 3513630720,
+      "virtaxMemoryDeltaBytes": 0,
+      "virtaxPoolUsedBytes": 2684354560,
+      "virtaxPoolDeltaBytes": 2684354560,
+      "linuxMemAvailableBytes": 29553061888,
+      "linuxMemConsumedDeltaBytes": 1299365888
+    },
+    {
+      "label": "after-cleanup",
+      "vmCount": 0,
+      "pointCount": 0,
+      "virtaxMemoryUsedBytes": 3513630720,
+      "virtaxMemoryDeltaBytes": 0,
+      "virtaxPoolUsedBytes": 0,
+      "virtaxPoolDeltaBytes": 0,
+      "linuxMemAvailableBytes": 30757220352,
+      "linuxMemConsumedDeltaBytes": 95207424
+    }
+  ]
+}
