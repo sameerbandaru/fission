@@ -111,6 +111,10 @@ Planned after the F34 v1 baseline (`v1-f34-baseline` tag). Local PostgreSQL, sim
 | ☑ F50 | Codex | 2 | F39 | R18 | DQ | Implement framed relay protocol | Length-prefixed frames with monotonic sequence numbers, per-direction ACKs, bounded retransmission buffer, checksums and duplicate suppression. |
 | ☑ F51 | Codex | 2 | F50 | R18 | DQ | Implement in-flight channel checkpointing | Capture `ChannelState` (sent/received/acked offsets and undelivered frames) across checkpoint markers with backpressure enforcement. |
 | ☑ F52 | Codex | 2 | F51 | R18 | DQ | Verify channel restoration under concurrent traffic | TCP tests prove ordered, duplicate-free delivery across mid-stream cutover, dropped frame retransmission, duplicate injection and corrupt-frame rejection. |
+| ☑ F53 | Codex | 2.5 | F52 | R18 | VDQ | Run live Virtax in-flight framed stream checkpointing | Two Virtax VMs capture mid-stream with in-flight/buffered frames; two restored branches handle dropped ACK and duplicate injection with ordered duplicate-free delivery and clean inventory. |
+| ☑ F54 | Codex | 2 | F48 | R17 | VDQ | Run live Virtax automated failure exploration | Five live Virtax branches execute normal-commit, client-disconnect, terminate-backend, response-loss-naive-retry (catches 800 violation) and idempotent-recovery (900); source stays 1,000 and inventory matches baseline. |
+| ☑ F55 | Codex | 1.5 | F43 | R3 R5 | VDQ | Run live Virtax negative and tamper rejection proofs | Demonstrate live uncoordinated-capture breakage and live tampered-receipt rejection failing closed with zero orphan points, resumed source and clean inventory. |
+| ☑ F56 | Codex | 1.5 | F49 | R13 | VQ | Run live Virtax CoW scaling and dirty-memory benchmark | Measure 1–8 restored branch scaling and post-write dirty-memory/pool deltas on one mutated branch vs untouched sibling; document Virtax `memoryUsed` telemetry finding, emit sanitized JSON and SVG chart, and clean inventory. |
 
 ## Conditional work
 

@@ -1,0 +1,217 @@
+{
+  "version": 1,
+  "runId": "f54-e4ed3c",
+  "evidenceSource": "live-virtax",
+  "image": "10.45.225.97:5000/fission-guest:f43-phase2",
+  "maxSimultaneousVms": 12,
+  "total": 5,
+  "passedCount": 4,
+  "violatedCount": 1,
+  "sourceFinalObserver": 1000,
+  "experiments": [
+    {
+      "name": "normal-commit",
+      "vms": {
+        "db": "mch_290296c6b124f0f8e05b",
+        "app-a": "mch_f46f274e2f91592dfe77"
+      },
+      "createMs": 1728.18,
+      "committed": true,
+      "observerBalance": 900,
+      "sourceObserverBalance": 1000,
+      "invariants": [
+        {
+          "name": "balance_non_negative",
+          "status": "pass",
+          "detail": "balance=900"
+        },
+        {
+          "name": "debit_applied_at_most_once",
+          "status": "pass",
+          "detail": "applied=1 (observer=900)"
+        },
+        {
+          "name": "committed_transaction_visible",
+          "status": "pass",
+          "detail": "observer=900, expected<=900"
+        },
+        {
+          "name": "source_unchanged",
+          "status": "pass",
+          "detail": "source=1000"
+        }
+      ],
+      "passed": true,
+      "violations": []
+    },
+    {
+      "name": "client-disconnect",
+      "vms": {
+        "db": "mch_b8597fc007fe64cfecc5",
+        "app-a": "mch_ba5ab74f648f88ca753f"
+      },
+      "createMs": 1871.25,
+      "committed": false,
+      "observerBalance": 1000,
+      "sourceObserverBalance": 1000,
+      "invariants": [
+        {
+          "name": "balance_non_negative",
+          "status": "pass",
+          "detail": "balance=1000"
+        },
+        {
+          "name": "debit_applied_at_most_once",
+          "status": "pass",
+          "detail": "applied=0 (observer=1000)"
+        },
+        {
+          "name": "committed_transaction_visible",
+          "status": "pass",
+          "detail": "aborted; visibility not required"
+        },
+        {
+          "name": "source_unchanged",
+          "status": "pass",
+          "detail": "source=1000"
+        }
+      ],
+      "passed": true,
+      "violations": []
+    },
+    {
+      "name": "database-session-loss",
+      "vms": {
+        "db": "mch_d764933e6513a69f1d53",
+        "app-a": "mch_fc745f98f526b8e2648b"
+      },
+      "createMs": 1830.49,
+      "committed": false,
+      "observerBalance": 1000,
+      "sourceObserverBalance": 1000,
+      "invariants": [
+        {
+          "name": "balance_non_negative",
+          "status": "pass",
+          "detail": "balance=1000"
+        },
+        {
+          "name": "debit_applied_at_most_once",
+          "status": "pass",
+          "detail": "applied=0 (observer=1000)"
+        },
+        {
+          "name": "committed_transaction_visible",
+          "status": "pass",
+          "detail": "aborted; visibility not required"
+        },
+        {
+          "name": "source_unchanged",
+          "status": "pass",
+          "detail": "source=1000"
+        }
+      ],
+      "passed": true,
+      "violations": []
+    },
+    {
+      "name": "response-loss-naive-retry",
+      "vms": {
+        "db": "mch_00c14dc09f3255f93ab6",
+        "app-a": "mch_ca9733f908e2c39d1a48"
+      },
+      "createMs": 1859.35,
+      "committed": true,
+      "observerBalance": 800,
+      "sourceObserverBalance": 1000,
+      "invariants": [
+        {
+          "name": "balance_non_negative",
+          "status": "pass",
+          "detail": "balance=800"
+        },
+        {
+          "name": "debit_applied_at_most_once",
+          "status": "fail",
+          "detail": "applied=2 (observer=800)"
+        },
+        {
+          "name": "committed_transaction_visible",
+          "status": "pass",
+          "detail": "observer=800, expected<=900"
+        },
+        {
+          "name": "source_unchanged",
+          "status": "pass",
+          "detail": "source=1000"
+        }
+      ],
+      "passed": false,
+      "violations": [
+        {
+          "name": "debit_applied_at_most_once",
+          "status": "fail",
+          "detail": "applied=2 (observer=800)"
+        }
+      ]
+    },
+    {
+      "name": "response-loss-idempotent-recovery",
+      "vms": {
+        "db": "mch_f83ab076bd5672f60330",
+        "app-a": "mch_5eea527706896a421e18"
+      },
+      "createMs": 1863.59,
+      "committed": true,
+      "observerBalance": 900,
+      "sourceObserverBalance": 1000,
+      "invariants": [
+        {
+          "name": "balance_non_negative",
+          "status": "pass",
+          "detail": "balance=900"
+        },
+        {
+          "name": "debit_applied_at_most_once",
+          "status": "pass",
+          "detail": "applied=1 (observer=900)"
+        },
+        {
+          "name": "committed_transaction_visible",
+          "status": "pass",
+          "detail": "observer=900, expected<=900"
+        },
+        {
+          "name": "source_unchanged",
+          "status": "pass",
+          "detail": "source=1000"
+        }
+      ],
+      "passed": true,
+      "violations": []
+    }
+  ],
+  "cleanup": {
+    "ok": true,
+    "errors": [],
+    "afterTotals": {
+      "workers": 1,
+      "machines": 0,
+      "cpus": 16,
+      "memory": 33677037568,
+      "memoryUsed": 3513630720,
+      "pool": 51539607552,
+      "poolUsed": 0,
+      "byArchitecture": [
+        {
+          "architecture": "x86-64",
+          "workers": 1,
+          "machines": 0,
+          "cpus": 16,
+          "memory": 33677037568,
+          "memoryUsed": 3513630720
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "runId": "f55-6710b6",
+  "evidenceSource": "live-virtax",
+  "image": "10.45.225.97:5000/fission-guest:f43-phase2",
+  "uncoordinatedCapture": {
+    "sourceNetwork": "net_31ee6883af1ba7463775",
+    "childNetwork": "net_f64d0750c499eaf6cadf",
+    "preObserver": 1000,
+    "postChildObserver": 1000,
+    "inspectFailed": true,
+    "inspectError": "rpc inspect exit=128: ",
+    "commitFailed": true,
+    "commitError": "rpc commit exit=128: ",
+    "note": "Without FISSION relay rebind, restored child cannot complete SQL over the stranded inter-VM TCP socket."
+  },
+  "tamperedReceiptRejection": {
+    "originalReceipts": {
+      "app": {
+        "role": "app",
+        "epoch": 1,
+        "generation": 1,
+        "sent": 447,
+        "received": 762
+      },
+      "db": {
+        "role": "db",
+        "epoch": 1,
+        "generation": 1,
+        "sent": 762,
+        "received": 447
+      }
+    },
+    "tamperedAppReceipt": {
+      "role": "app",
+      "epoch": 1,
+      "generation": 1,
+      "sent": 448,
+      "received": 762
+    },
+    "rejected": true,
+    "error": "unmatched stream offsets: app(448/762) vs db(762/447)",
+    "pointsCreated": 0,
+    "checkpointPublished": false,
+    "sourceResumedIntact": true,
+    "sourceObserver": 1000
+  },
+  "allPassed": true,
+  "cleanup": {
+    "ok": true,
+    "errors": [],
+    "afterTotals": {
+      "workers": 1,
+      "machines": 0,
+      "cpus": 16,
+      "memory": 33677037568,
+      "memoryUsed": 3513630720,
+      "pool": 51539607552,
+      "poolUsed": 0,
+      "byArchitecture": [
+        {
+          "architecture": "x86-64",
+          "workers": 1,
+          "machines": 0,
+          "cpus": 16,
+          "memory": 33677037568,
+          "memoryUsed": 3513630720
+        }
+      ]
+    }
+  }
+}

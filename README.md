@@ -17,6 +17,10 @@ Live results were achieved on **Virtax 0.1.21 (2026-12-26)** on one boxd cloud h
 | **Live Virtax (Phase 2 · F43–F44)** | **Active PostgreSQL lock contention:** 3-VM source (`app-a` holds row lock on debit 100, `app-b` blocked on debit 300) captured mid-wait and forked into 3 simultaneous 3-VM child universes (**12 VMs live**). All PIDs, XIDs, temp UUIDs and lock graphs matched; divergent endings gave **`600`** (A+B commit), **`700`** (A rollback, B commit) and **`900`** (cancel B, A commit); source remained blocked at `1,000` with `edgeCount=1`. | [`F43-live-virtax-contention.json`](docs/evidence/F43-live-virtax-contention.json), [`F43-F44-local-pg-contention.json`](docs/evidence/F43-F44-local-pg-contention.json), [`live_contention_f43.mjs`](scripts/live_contention_f43.mjs) |
 | **Live Virtax (Phase 2 · F45)** | **Recursive depth-2 contention branching:** `source (ep1) → universe-A (still blocked!) → cp-2 (ep2) → universe-A1 (600) / universe-A2 (900)`. Both depth-0 and depth-1 ancestors remained blocked at `1,000` with `edgeCount=1`; inventory returned to exact baseline. | [`F45-live-virtax-recursive.json`](docs/evidence/F45-live-virtax-recursive.json), [`live_recursive_f45.mjs`](scripts/live_recursive_f45.mjs) |
 | **Live Virtax (Phase 2 · F49)** | **Copy-on-write deltas (3 → 12 VMs):** each added 3-VM branch (1,536 MiB logical RAM) used **+192 MiB** Virtax `poolUsed` (64 MiB/disk) and **~104–122 MiB** real Linux `MemAvailable` (~35–41 MiB/VM); `virtaxMemUsed` reported a static 3.27 GiB. | [`F49-live-virtax-cow.json`](docs/evidence/F49-live-virtax-cow.json), [`F49-local-benchmark.json`](docs/evidence/F49-local-benchmark.json) |
+| **Live Virtax (Phase 3 · F53)** | **In-flight framed stream checkpointing:** 2 Virtax VMs captured mid-stream (`775 ms`) with `msg-3` ACK dropped and `msg-4,5` buffered/in-flight. Two restored branches rejected stale `epoch=1`, suppressed duplicate `msg-3` (`duplicatesSuppressed=1`), and delivered exact ordered **`msg-1..msg-7`** and divergent **`msg-1..msg-5,branch2-6,branch2-7`**; source kept cut state untouched. | [`F53-live-virtax-inflight.json`](docs/evidence/F53-live-virtax-inflight.json), [`live_framed_f53.mjs`](scripts/live_framed_f53.mjs) |
+| **Live Virtax (Phase 3 · F54)** | **Automated failure exploration (5 child branches):** forked from one live open payment tx (`debit 100`). Passed `normal-commit` (`900`), `client-disconnect` (`1000`), `database-session-loss` (`1000`), and `response-loss-idempotent-recovery` (`900`); **caught `response-loss-naive-retry` double-debiting to `800`** (`debit_applied_at_most_once`); source stayed `1000`. | [`F54-live-virtax-explore.json`](docs/evidence/F54-live-virtax-explore.json), [`live_explore_f54.mjs`](scripts/live_explore_f54.mjs) |
+| **Live Virtax (Phase 3 · F55)** | **Negative & tamper proofs:** uncoordinated capture without barrier failed (`inspectFailed=true`, `commitFailed=true`, `exit=128`); live tampered receipt `app(448/762)` vs `db(762/447)` failed closed with `0` points created and source resumed intact (`1000`). | [`F55-live-virtax-negative.json`](docs/evidence/F55-live-virtax-negative.json), [`live_negative_f55.mjs`](scripts/live_negative_f55.mjs) |
+| **Live Virtax (Phase 3 · F56)** | **CoW scaling & dirty-memory divergence (18 simultaneous VMs):** flat **1.50–1.83 s** restore latency (vs **26.37 s** cold), exact **+128 MiB/branch** Virtax `poolUsed`, **~70–87 MiB/branch** real Linux `MemAvailable`, 64 MiB dirty PG write isolated to `br-1` (`br-2` clean at `1000`), `poolUsed` back to `0`. Documents static `cluster.totals.memoryUsed` telemetry finding. | [`F56-live-virtax-cow-scaling.json`](docs/evidence/F56-live-virtax-cow-scaling.json), [`F56-cow-scaling.svg`](docs/evidence/F56-cow-scaling.svg), [`live_cow_f56.mjs`](scripts/live_cow_f56.mjs) |
 | **Phase 2 (Local / Research · F46–F52)** | Recursive SQLite execution tree & refcounted GC (`server/phase2/tree.mjs`), invariant & failure scenario explorer catching naive lost-ACK double-debit (`800`) vs idempotent recovery (`900`), and framed in-flight relay protocol (`framed_relay.py`). | [`F48-local-pg-exploration.json`](docs/evidence/F48-local-pg-exploration.json), [`F48-simulated-exploration.json`](docs/evidence/F48-simulated-exploration.json), `python -m unittest test_framed_relay` |
 | **Local PostgreSQL** | Transport continuity across three separate transactions on one real PostgreSQL session, with link replacement. | `python probe.py`, `python smoke.py` |
 | **Local Docker** | Guest image packaging: both roles start, replace the relay link mid-transaction, commit and check the observer without VM snapshots. | `python scripts/check_image.py <tag>` |
@@ -257,6 +261,18 @@ node scripts/live_recursive_f45.mjs    # F45: depth-2 recursive contention branc
 ```
 
 Both scripts track exact run-owned resource IDs and clean up in reverse dependency order (`machines → disks → networks → points`).
+
+### Phase 3 live Virtax runs (in-flight streams, failure explorer, negative/tamper proofs, 18-VM CoW)
+
+```sh
+docker build -f Dockerfile.phase3 -t "$FISSION_FRAMED_IMAGE" . && docker push "$FISSION_FRAMED_IMAGE"
+node scripts/live_framed_f53.mjs     # F53: live mid-stream capture + duplicate/stale rejection
+node scripts/live_explore_f54.mjs    # F54: 5 live Virtax failure branches (catches 800 double-debit)
+node scripts/live_negative_f55.mjs   # F55: uncoordinated breakage + live tampered-receipt rejection
+node scripts/live_cow_f56.mjs        # F56: 1->8 branches (18 VMs) + 64 MiB dirty-write isolation
+```
+
+![FISSION Live Virtax 0.1.21 CoW Scaling](docs/evidence/F56-cow-scaling.svg)
 
 ## Measured live results
 

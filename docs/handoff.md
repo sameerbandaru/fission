@@ -204,6 +204,10 @@ and `/home/boxd/fission` were untouched. Boxd usage before final hibernate: **`$
 | F47–F48 (Invariants & failure explorer) | Done | `server/phase2/invariants.mjs`, `server/phase2/explore.mjs`, `scenarios/payment-failures.yaml`, `explore_pg.py`, `docs/evidence/F48-local-pg-exploration.json`, `docs/evidence/F48-simulated-exploration.json` |
 | F49 (Resource benchmarks) | Done (**Live Virtax 0.1.21** + local) | `docs/evidence/F49-live-virtax-cow.json`: +3-VM branch deltas = **+192 MiB** pool (64 MiB/disk) and **~104–122 MiB** Linux `MemAvailable` (~35–41 MiB/VM vs 512 MiB logical); note `virtaxMemUsed` reported static 3.27 GiB |
 | F50–F52 (Framed in-flight relay, Research) | Done | `framed_relay.py`, `test_framed_relay.py` |
+| F53 (Live in-flight framed stream) | Done (**Live Virtax 0.1.21**) | `docs/evidence/F53-live-virtax-inflight.json` (`f53-phase3` digest `sha256:ba7b55784ab1e5f61fdeabcba4d452da7c5d088f8b49f115b4bf282af383a586`, 775 ms cut, `dupsSuppressed=1`, `staleRejected=1`, inventory `match: true`) |
+| F54 (Live failure exploration) | Done (**Live Virtax 0.1.21**) | `docs/evidence/F54-live-virtax-explore.json` (5 live branches; catches `response-loss-naive-retry` = 800 vs idempotent = 900; source stayed 1000; inventory `match: true`) |
+| F55 (Live negative & tamper proofs) | Done (**Live Virtax 0.1.21**) | `docs/evidence/F55-live-virtax-negative.json` (uncoordinated `exit=128`; tampered `app(448/762)` vs `db(762/447)` rejected fail-closed with 0 points created & source resumed at 1000; inventory `match: true`) |
+| F56 (Live 18-VM CoW & dirty write) | Done (**Live Virtax 0.1.21**) | `docs/evidence/F56-live-virtax-cow-scaling.json`, `docs/evidence/F56-cow-scaling.svg` (1→8 branches flat 1.50–1.83 s vs 26.37 s cold; +128 MiB/branch pool; ~70–87 MiB/branch Linux RAM; 64 MiB dirty write isolated; static `memoryUsed` telemetry finding; `poolUsed` back to 0). Final boxd spend before hibernate: **`$0.322722`** (`fission-host` suspended). |
 
 ## Next recommended action (owner)
 

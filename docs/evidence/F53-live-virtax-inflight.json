@@ -1,0 +1,173 @@
+{
+  "version": 1,
+  "runId": "f53-c160b2",
+  "evidenceSource": "live-virtax",
+  "image": "10.45.225.97:5000/fission-guest:f53-phase3",
+  "captureMs": 775.18,
+  "source": {
+    "vms": {
+      "db": "mch_b83c05f59c6575b14d1a",
+      "app": "mch_40a59809686a2afeeed8"
+    },
+    "disks": {
+      "db": "dsk_0a18f533c0d7744d2571",
+      "app": "dsk_bf23526b1a6ae0cc6f9d"
+    },
+    "points": {
+      "db": "pnt_38da91138f1865ac815c",
+      "app": "pnt_9077f972ebfe04390755"
+    },
+    "cutState": {
+      "app": {
+        "role": "app",
+        "epoch": 2,
+        "generation": 0,
+        "sentOffset": 5,
+        "receivedOffset": 0,
+        "ackedOffset": 2,
+        "undeliveredFrames": [
+          {
+            "kind": 1,
+            "epoch": 1,
+            "seq": 3,
+            "flags": 0,
+            "payloadHex": "6d73672d33"
+          },
+          {
+            "kind": 1,
+            "epoch": 1,
+            "seq": 4,
+            "flags": 0,
+            "payloadHex": "6d73672d34"
+          },
+          {
+            "kind": 1,
+            "epoch": 1,
+            "seq": 5,
+            "flags": 0,
+            "payloadHex": "6d73672d35"
+          }
+        ],
+        "duplicatesSuppressed": 0,
+        "retransmittedFrames": 0
+      },
+      "db": {
+        "role": "db",
+        "epoch": 2,
+        "generation": 0,
+        "sentOffset": 0,
+        "receivedOffset": 3,
+        "ackedOffset": 0,
+        "undeliveredFrames": [],
+        "duplicatesSuppressed": 0,
+        "retransmittedFrames": 0
+      }
+    },
+    "afterBranchesDelivered": [
+      "msg-1",
+      "msg-2",
+      "msg-3"
+    ],
+    "afterBranchesAckedOffset": 2
+  },
+  "branches": [
+    {
+      "label": "br1",
+      "vms": {
+        "db": "mch_48b3bfc7ba8ccce9086b",
+        "app": "mch_3529c2884e20ce32c74d"
+      },
+      "createMs": 1505.04,
+      "staleEpochRejected": true,
+      "duplicateSuppressed": 1,
+      "replay": {
+        "peerReceivedAtResume": 3,
+        "retransmittedSeqs": [
+          4,
+          5
+        ],
+        "sentSeqs": [
+          4,
+          5,
+          6,
+          7
+        ],
+        "ackedSeqs": [
+          4,
+          5,
+          6,
+          7
+        ]
+      },
+      "delivered": [
+        "msg-1",
+        "msg-2",
+        "msg-3",
+        "msg-4",
+        "msg-5",
+        "msg-6",
+        "msg-7"
+      ]
+    },
+    {
+      "label": "br2",
+      "vms": {
+        "db": "mch_0393c5cd0890a029d80d",
+        "app": "mch_ce26998f4b23e8f42eb7"
+      },
+      "createMs": 1558.2,
+      "replay": {
+        "peerReceivedAtResume": 3,
+        "retransmittedSeqs": [
+          4,
+          5
+        ],
+        "sentSeqs": [
+          4,
+          5,
+          6,
+          7
+        ],
+        "ackedSeqs": [
+          4,
+          5,
+          6,
+          7
+        ]
+      },
+      "delivered": [
+        "msg-1",
+        "msg-2",
+        "msg-3",
+        "msg-4",
+        "msg-5",
+        "branch2-6",
+        "branch2-7"
+      ]
+    }
+  ],
+  "allPassed": true,
+  "cleanup": {
+    "ok": true,
+    "errors": [],
+    "afterTotals": {
+      "workers": 1,
+      "machines": 0,
+      "cpus": 16,
+      "memory": 33677037568,
+      "memoryUsed": 3513630720,
+      "pool": 51539607552,
+      "poolUsed": 0,
+      "byArchitecture": [
+        {
+          "architecture": "x86-64",
+          "workers": 1,
+          "machines": 0,
+          "cpus": 16,
+          "memory": 33677037568,
+          "memoryUsed": 3513630720
+        }
+      ]
+    }
+  }
+}
