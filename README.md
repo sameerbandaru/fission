@@ -8,7 +8,7 @@ Verified live on **Virtax 0.1.21** across **v1 → Phase 4** (total spend **`$0.
 - **In-flight framed PostgreSQL & failure lab:** real `psycopg` wire protocol over CRC32-checksummed, ACK-tracked frames with stale-epoch rejection and duplicate suppression; 5-branch failure explorer catching a naive lost-ACK double-debit (`800`) vs idempotent recovery (`900`); live uncoordinated failure + tampered-receipt rejection.
 - **Virtax internals & performance (18 VMs):** flat **1.50–1.83 s** restore latency (vs **26.37 s** cold), **4.53×** faster parallel capture (`167 ms`), **2.44×** faster 4-pair fork storm, dirty 73 MiB write isolation, and documented `cluster.totals.memoryUsed` telemetry finding.
 
-**Start here:** [Interactive offline explorer](docs/evidence/explorer.html) · [Why not Neon / raw snapshots?](docs/09-neon-and-alternatives-comparison.md) · [Virtax 0.1.21 observations](docs/virtax-observations.md) · [Post-hackathon roadmap](docs/PRODUCT-ROADMAP.md) · [Draft `fission.yaml`](examples/fission.yaml) · `npm run verify:evidence` (**105/105 checks**)
+**Start here:** [Interactive offline explorer](docs/evidence/explorer.html) · [Virtax 0.1.21 observations](docs/virtax-observations.md) · [Post-hackathon roadmap](docs/PRODUCT-ROADMAP.md) · [Draft `fission.yaml`](examples/fission.yaml) · `npm run verify:evidence` (**105/105 checks**)
 
 ## Status
 
