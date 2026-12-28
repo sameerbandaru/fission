@@ -1363,7 +1363,7 @@ test('GET /v1/runs/:id/report requires auth and returns snapshot-derived data', 
   assert.deepEqual(json.receipts, [])
   assert.deepEqual(json.proofs, { checkpoints: [], branches: [] })
   assert.deepEqual(json.outcomes, {
-    source: { observer: 1000, expected: 1000, match: true },
+    source: { observer: null, expected: 1000, match: null },
     branches: [],
   })
   assert.deepEqual(json.attempts, { operations: [], checkpoints: [], branches: [] })
@@ -1371,6 +1371,7 @@ test('GET /v1/runs/:id/report requires auth and returns snapshot-derived data', 
   assert.ok(Array.isArray(json.unknowns))
   for (const entry of [
     'vmLineage.source',
+    'outcomes.source.observer',
     'timings.pause',
     'timings.branch',
     'timings.cold-query',

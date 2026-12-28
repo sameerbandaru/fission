@@ -89,6 +89,29 @@ Use the ID in commits and evidence filenames. Move a task from open to active wh
 | ☐ F35 | You | 2 | F34 | R10 | Support | Record live run, publish repository and video, release host | Video ≤180 seconds. Both URLs work signed out. Verify final charges and resource inventory. |
 | ☐ F36 | You | 0.5 | F35 | R10 | Support | Submit through official form and save confirmation | Verify team, URLs and final revision. Save timestamp and receipt. Last submission counts. |
 
+## Phase 2 · Distributed systems extensions
+
+Planned after the F34 v1 baseline (`v1-f34-baseline` tag). Local PostgreSQL, simulated and research checks are tracked separately from live Virtax evidence.
+
+| Open | Owner | Hours | Needs | PRD | Review | Engineering change | Acceptance evidence |
+|---|---|---:|---|---|---|---|---|
+| ☑ F37 | Codex | 1 | F34 | R14 | DQ | Persist independently measured source observer evidence | Store and report emit measured `source.observer` events; missing observer reports `null` and enters `unknowns`. |
+| ☑ F38 | Codex | 1.5 | F37 | R15 | VDQ | Generalize participant registration and topology | Multi-app topology validator and session registry accept two app participants and one db while preserving v1 contracts. |
+| ☑ F39 | Codex | 2 | F38 | R15 | DQ | Implement multi-session relay management | Independent relays keyed by participant ID with isolated tickets, epochs and generations; cross-session hijack fails closed. |
+| ☑ F40 | Codex | 2 | F39 | R15 | DQ | Separate guest control from workload execution | Threaded control server keeps status, lock inspection and cancel responsive while a worker thread blocks on PostgreSQL. |
+| ☑ F41 | Codex | 1.5 | F40 | R15 | D | Implement PostgreSQL lock graph inspection | Real PostgreSQL lock graph query reports `pg_blocking_pids`, granted/waiting locks, wait events, backend PIDs and XIDs. |
+| ☑ F42 | Codex | 2 | F41 | R15 | VDQ | Implement coordinated capture of blocked transactions | Confirm DB wait edge before arming; seal all relays at one epoch; verify reciprocal receipts and unchanged lock graph. |
+| ⊘ F43 | Codex | 2 | F42 | R15 | VDQ | Verify three-VM contention restoration | Local real-PG probe replaces both relay links while B is blocked on A; PIDs, XIDs, temp UUIDs and lock graph match. Live 3-VM Virtax run remains pending owner authorization. |
+| ☑ F44 | Codex | 2 | F43 | R15 | VDQ | Implement divergent lock-resolution scenarios | Three independent endings from one blocked state verify observers 600 (A+B commit), 700 (A rollback, B commit) and 900 (cancel B, A commit). |
+| ☑ F45 | Codex | 2 | F44 | R11 R16 | VQ | Implement recursive branch checkpoints | Durable SQLite execution tree captures arbitrary-depth checkpoints with independent epochs and prints lineage tree via CLI. |
+| ☑ F46 | Codex | 1.5 | F45 | R16 | Q | Implement lineage-aware resource management | Reference-counted resources block deletion of active ancestors and safely GC unreferenced artifacts in reverse dependency order. |
+| ☑ F47 | Codex | 1.5 | F45 | R17 | DQ | Implement automated invariant checking | Verify `balance_non_negative`, `debit_applied_at_most_once`, `committed_transaction_visible` and `source_unchanged` with explicit violation details. |
+| ☑ F48 | Codex | 2 | F47 | R17 | VDQ | Implement failure scenario execution | YAML/JSON runner executes normal-commit, client-disconnect, database-session-loss, response-loss and concurrent-debit scenarios on real PostgreSQL and simulated Virtax. |
+| ☑ F49 | Codex | 1.5 | F45 | R13 | VQ | Implement physical resource benchmarks | Benchmark engine separates logical vs measured physical metrics, runs branch/depth sweeps and omits p95 below 20 samples. |
+| ☑ F50 | Codex | 2 | F39 | R18 | DQ | Implement framed relay protocol | Length-prefixed frames with monotonic sequence numbers, per-direction ACKs, bounded retransmission buffer, checksums and duplicate suppression. |
+| ☑ F51 | Codex | 2 | F50 | R18 | DQ | Implement in-flight channel checkpointing | Capture `ChannelState` (sent/received/acked offsets and undelivered frames) across checkpoint markers with backpressure enforcement. |
+| ☑ F52 | Codex | 2 | F51 | R18 | DQ | Verify channel restoration under concurrent traffic | TCP tests prove ordered, duplicate-free delivery across mid-stream cutover, dropped frame retransmission, duplicate injection and corrupt-frame rejection. |
+
 ## Conditional work
 
 - If F07–F10 fails, mark F11 as a scope decision with the failure evidence, record the highest verified capability and re-scope dependent tasks before continuing. A fallback does not satisfy the original distributed release criteria.

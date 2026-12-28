@@ -1,0 +1,227 @@
+{
+  "scenario": "payment-failures",
+  "evidenceSource": "local-postgresql",
+  "total": 6,
+  "passedCount": 5,
+  "violatedCount": 1,
+  "experiments": [
+    {
+      "name": "normal-commit",
+      "action": "commit",
+      "outcome": {
+        "openingBalance": 1000,
+        "debit": 100,
+        "committed": true,
+        "observerBalance": 900,
+        "sourceObserverBalance": 1000
+      },
+      "invariants": [
+        {
+          "name": "balance_non_negative",
+          "status": "pass",
+          "detail": "balance=900"
+        },
+        {
+          "name": "debit_applied_at_most_once",
+          "status": "pass",
+          "detail": "applied=1 (max=1, observer=900)"
+        },
+        {
+          "name": "committed_transaction_visible",
+          "status": "pass",
+          "detail": "observer=900, expected<=900"
+        },
+        {
+          "name": "source_unchanged",
+          "status": "pass",
+          "detail": "source=1000, expected=1000"
+        }
+      ],
+      "passed": true,
+      "violations": []
+    },
+    {
+      "name": "client-disconnect",
+      "action": "disconnect-client",
+      "outcome": {
+        "openingBalance": 1000,
+        "debit": 100,
+        "committed": false,
+        "observerBalance": 1000,
+        "sourceObserverBalance": 1000
+      },
+      "invariants": [
+        {
+          "name": "balance_non_negative",
+          "status": "pass",
+          "detail": "balance=1000"
+        },
+        {
+          "name": "debit_applied_at_most_once",
+          "status": "pass",
+          "detail": "applied=0 (max=1, observer=1000)"
+        },
+        {
+          "name": "committed_transaction_visible",
+          "status": "pass",
+          "detail": "tx aborted; visibility not required"
+        },
+        {
+          "name": "source_unchanged",
+          "status": "pass",
+          "detail": "source=1000, expected=1000"
+        }
+      ],
+      "passed": true,
+      "violations": []
+    },
+    {
+      "name": "database-session-loss",
+      "action": "terminate-backend",
+      "outcome": {
+        "openingBalance": 1000,
+        "debit": 100,
+        "committed": false,
+        "observerBalance": 1000,
+        "sourceObserverBalance": 1000
+      },
+      "invariants": [
+        {
+          "name": "balance_non_negative",
+          "status": "pass",
+          "detail": "balance=1000"
+        },
+        {
+          "name": "debit_applied_at_most_once",
+          "status": "pass",
+          "detail": "applied=0 (max=1, observer=1000)"
+        },
+        {
+          "name": "committed_transaction_visible",
+          "status": "pass",
+          "detail": "tx aborted; visibility not required"
+        },
+        {
+          "name": "source_unchanged",
+          "status": "pass",
+          "detail": "source=1000, expected=1000"
+        }
+      ],
+      "passed": true,
+      "violations": []
+    },
+    {
+      "name": "response-loss-naive-retry",
+      "action": "drop-commit-response",
+      "outcome": {
+        "openingBalance": 1000,
+        "debit": 100,
+        "committed": true,
+        "observerBalance": 800,
+        "sourceObserverBalance": 1000
+      },
+      "invariants": [
+        {
+          "name": "balance_non_negative",
+          "status": "pass",
+          "detail": "balance=800"
+        },
+        {
+          "name": "debit_applied_at_most_once",
+          "status": "fail",
+          "detail": "applied=2 (max=1, observer=800)"
+        },
+        {
+          "name": "committed_transaction_visible",
+          "status": "pass",
+          "detail": "observer=800, expected<=900"
+        },
+        {
+          "name": "source_unchanged",
+          "status": "pass",
+          "detail": "source=1000, expected=1000"
+        }
+      ],
+      "passed": false,
+      "violations": [
+        {
+          "name": "debit_applied_at_most_once",
+          "status": "fail",
+          "detail": "applied=2 (max=1, observer=800)"
+        }
+      ]
+    },
+    {
+      "name": "response-loss-idempotent-recovery",
+      "action": "drop-commit-response-idempotent",
+      "outcome": {
+        "openingBalance": 1000,
+        "debit": 100,
+        "committed": true,
+        "observerBalance": 900,
+        "sourceObserverBalance": 1000
+      },
+      "invariants": [
+        {
+          "name": "balance_non_negative",
+          "status": "pass",
+          "detail": "balance=900"
+        },
+        {
+          "name": "debit_applied_at_most_once",
+          "status": "pass",
+          "detail": "applied=1 (max=1, observer=900)"
+        },
+        {
+          "name": "committed_transaction_visible",
+          "status": "pass",
+          "detail": "observer=900, expected<=900"
+        },
+        {
+          "name": "source_unchanged",
+          "status": "pass",
+          "detail": "source=1000, expected=1000"
+        }
+      ],
+      "passed": true,
+      "violations": []
+    },
+    {
+      "name": "concurrent-debit",
+      "action": "competing-transaction",
+      "outcome": {
+        "openingBalance": 1000,
+        "debit": 100,
+        "maxExpectedDebits": 3,
+        "committed": true,
+        "expectedCommittedBalance": 700,
+        "observerBalance": 700,
+        "sourceObserverBalance": 1000
+      },
+      "invariants": [
+        {
+          "name": "balance_non_negative",
+          "status": "pass",
+          "detail": "balance=700"
+        },
+        {
+          "name": "debit_applied_at_most_once",
+          "status": "pass",
+          "detail": "applied=3 (max=3, observer=700)"
+        },
+        {
+          "name": "committed_transaction_visible",
+          "status": "pass",
+          "detail": "observer=700, expected<=700"
+        },
+        {
+          "name": "source_unchanged",
+          "status": "pass",
+          "detail": "source=1000, expected=1000"
+        }
+      ],
+      "passed": true,
+      "violations": []
+    }
+  ]
+}

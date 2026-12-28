@@ -37,6 +37,11 @@ The [hackathon rules](https://virtax.dev/hackathon/) identify three technical cr
 | R11 | Stretch | Re-capture a still-open child under a fresh epoch and verify its child. A terminal branch cannot demonstrate an unfinished transaction. |
 | R12 | Required | Compare time to a successful query for a cold pair and a restored pair under matching conditions. Record which session state each retained. |
 | R13 | Stretch | Measure physical memory and storage deltas where observable. Separate allocated capacity from measured consumption. |
+| R14 | Stretch | Persist independently measured source observer evidence rather than defaulting to the opening amount. |
+| R15 | Stretch | Support multi-session active PostgreSQL lock contention across two app sessions and one DB session, preserving lock graph and resolving three divergent endings (600, 700, 900). |
+| R16 | Stretch | Support recursive checkpoint-to-branch execution trees with independent epochs, resource reference counting and dependency-aware garbage collection. |
+| R17 | Stretch | Automate failure scenario execution and invariant checking across independent branches, including lost commit acknowledgement. |
+| R18 | Stretch | Research framed relay protocol with monotonic sequence numbers, acknowledgements, bounded retransmission, duplicate suppression and channel-state capture across concurrent traffic. |
 
 ## Measurement and release policy
 

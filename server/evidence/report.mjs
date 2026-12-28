@@ -384,8 +384,26 @@ export function buildReport({
 
   // -- observed outcomes ----------------------------------------------------
   const openingAmount = run.openingAmount
+  let latestSourceObserverEvent = null
+  for (const event of events) {
+    if (event.type !== 'source.observer') continue
+    if (latestSourceObserverEvent === null || Number(event.seq ?? 0) >= Number(latestSourceObserverEvent.seq ?? 0)) {
+      latestSourceObserverEvent = event
+    }
+  }
+  const measuredSourceObserver =
+    latestSourceObserverEvent !== null &&
+    isPlainObject(latestSourceObserverEvent.data) &&
+    typeof latestSourceObserverEvent.data.observer === 'number' &&
+    Number.isFinite(latestSourceObserverEvent.data.observer)
+      ? latestSourceObserverEvent.data.observer
+      : null
   const outcomes = {
-    source: { observer: openingAmount, expected: openingAmount, match: true },
+    source: {
+      observer: measuredSourceObserver,
+      expected: openingAmount,
+      match: measuredSourceObserver === null ? null : measuredSourceObserver === openingAmount,
+    },
     branches: branches.map(branch => {
       const decision = branchDecision(branch)
       const expectedObserver = decision === null ? null : (outcomesByDecision[decision] ?? null)
@@ -492,6 +510,9 @@ export function buildReport({
     if (checkpoint.mapping === null || checkpoint.mapping === undefined) {
       unknowns.push(`checkpoint.${epoch}.mapping`)
     }
+  }
+  if (measuredSourceObserver === null) {
+    unknowns.push('outcomes.source.observer')
   }
   for (const branch of branches) {
     const id = branch.branchId

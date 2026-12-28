@@ -1,0 +1,26 @@
+scenario: payment-failures
+
+experiments:
+  - name: normal-commit
+    action: commit
+
+  - name: client-disconnect
+    action: disconnect-client
+
+  - name: database-session-loss
+    action: terminate-backend
+
+  - name: response-loss-naive-retry
+    action: drop-commit-response
+
+  - name: response-loss-idempotent-recovery
+    action: drop-commit-response-idempotent
+
+  - name: concurrent-debit
+    action: competing-transaction
+
+invariants:
+  - balance_non_negative
+  - debit_applied_at_most_once
+  - committed_transaction_visible
+  - source_unchanged

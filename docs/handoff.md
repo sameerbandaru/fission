@@ -185,6 +185,22 @@ All sanitized: no API keys, session secrets, relay tickets or private keys.
 - F33 secret scan is clean after removing a stray local `ca.key` left by a mis-executed local
   command (never used on the host).
 
+## Phase 2 progress (2026-12-28, local zero-cost build)
+
+Baseline preserved on local git tag `v1-f34-baseline` (`88f1953`). Zero cloud spend during
+Phase 2 local implementation (`fission-host` remained hibernated; `$29.75` credit intact).
+
+| Tasks | Status | Evidence |
+|---|---|---|
+| F37 (Source observer evidence) | Done | `server/operations/decide.mjs`, `server/coordinator.mjs`, `server/evidence/report.mjs`, `server/evidence/report.test.mjs` |
+| F38–F42 (Multi-session contention stack) | Done | `server/domain/topology.mjs`, `multi_relay.py`, `contention_guest.py`, `lock_graph.py`, `test_contention.py` |
+| F43 (Three-VM contention restoration) | Blocked (awaiting live Virtax auth) | Local real-PG probe PASSED (`docs/evidence/F43-F44-local-pg-contention.json`); live 3-VM Virtax verification awaits owner wake/authorization |
+| F44 (Divergent lock resolution) | Done (local real PG) | `contention_probe.py`: 600 (A+B commit), 700 (A rollback, B commit), 900 (cancel B, A commit); final edge count 0 |
+| F45–F46 (Recursive tree & GC) | Done | `server/phase2/tree.mjs`, `server/phase2/cli.mjs`, `server/phase2/phase2.test.mjs` |
+| F47–F48 (Invariants & failure explorer) | Done | `server/phase2/invariants.mjs`, `server/phase2/explore.mjs`, `scenarios/payment-failures.yaml`, `explore_pg.py`, `docs/evidence/F48-local-pg-exploration.json`, `docs/evidence/F48-simulated-exploration.json` |
+| F49 (Resource benchmark engine) | Done | `server/phase2/benchmark.mjs`, `docs/evidence/F49-local-benchmark.json` (honest nulls for hypervisor physical metrics on Windows) |
+| F50–F52 (Framed in-flight relay, Research) | Done | `framed_relay.py`, `test_framed_relay.py` |
+
 ## Next recommended action (owner)
 
 1. **F35** — wake `fission-host`, restart `node scripts/run_service.mjs` from

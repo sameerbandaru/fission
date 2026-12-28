@@ -70,8 +70,27 @@ export async function verifyOutcomes({ store, adapter, runId, inside, decidedBra
     if (readings.source !== 1000) {
       mismatches.push(`source observer is ${String(readings.source)}, expected 1000`)
     }
+    if (typeof store.appendEvent === 'function') {
+      store.appendEvent(runId, 'source.observer', {
+        observer: readings.source,
+        expected: 1000,
+        match: readings.source === 1000,
+        phase: 'post-decision',
+        branchId: decidedBranchId,
+      })
+    }
   } catch (error) {
     mismatches.push(`source observer read failed: ${messageOf(error)}`)
+    if (typeof store.appendEvent === 'function') {
+      store.appendEvent(runId, 'source.observer', {
+        observer: null,
+        expected: 1000,
+        match: false,
+        phase: 'post-decision',
+        branchId: decidedBranchId,
+        error: messageOf(error),
+      })
+    }
   }
 
   const outcomes = expectedOutcomes(run.debit).outcomes

@@ -207,6 +207,7 @@ function completeSnapshot() {
       { run: 'run-7', seq: 5, op: null, at: '2026-12-26T00:03:04.000Z', type: 'branch.quarantined', data: { branchId: 'br-quarantined', reason: 'proof mismatch: nonce' } },
       { run: 'run-7', seq: 6, op: null, at: '2026-12-26T00:03:06.000Z', type: 'branch.decision.unknown', data: { branchId: 'br-unknown', decision: 'rollback', reason: 'decision reply lost' } },
       { run: 'run-7', seq: 7, op: null, at: '2026-12-26T00:02:00.000Z', type: 'checkpoint.ready', data: { epoch: 2 } },
+      { run: 'run-7', seq: 8, op: null, at: '2026-12-26T00:03:07.000Z', type: 'source.observer', data: { observer: 1000, expected: 1000, match: true, phase: 'post-decision', branchId: 'br-commit' } },
     ],
     resources: [
       {
@@ -476,6 +477,44 @@ test('branch outcome match is false when finalObserver differs from expected', (
   assert.equal(commit.match, false)
 })
 
+test('F37: missing source observer reading reports null and enters unknowns', () => {
+  const snapshot = completeSnapshot()
+  snapshot.events = snapshot.events.filter(event => event.type !== 'source.observer')
+  const report = buildReport({ snapshot, evidenceSource: 'simulated' })
+  assert.deepEqual(report.outcomes.source, { observer: null, expected: 1000, match: null })
+  assert.ok(report.unknowns.includes('outcomes.source.observer'))
+})
+
+test('F37: latest source observer reading wins and exposes mismatch', () => {
+  const snapshot = completeSnapshot()
+  snapshot.events.push({
+    run: 'run-7',
+    seq: 99,
+    op: null,
+    at: '2026-12-26T00:04:00.000Z',
+    type: 'source.observer',
+    data: { observer: 900, expected: 1000, match: false, phase: 'post-decision', branchId: 'br-commit' },
+  })
+  const report = buildReport({ snapshot, evidenceSource: 'simulated' })
+  assert.deepEqual(report.outcomes.source, { observer: 900, expected: 1000, match: false })
+  assert.ok(!report.unknowns.includes('outcomes.source.observer'))
+})
+
+test('F37: failed source observer read records null and stays unknown', () => {
+  const snapshot = completeSnapshot()
+  snapshot.events.push({
+    run: 'run-7',
+    seq: 99,
+    op: null,
+    at: '2026-12-26T00:04:00.000Z',
+    type: 'source.observer',
+    data: { observer: null, expected: 1000, match: false, phase: 'post-decision', error: 'rpc timeout' },
+  })
+  const report = buildReport({ snapshot, evidenceSource: 'simulated' })
+  assert.deepEqual(report.outcomes.source, { observer: null, expected: 1000, match: null })
+  assert.ok(report.unknowns.includes('outcomes.source.observer'))
+})
+
 // ---------------------------------------------------------------------------
 // 2. Missing values
 // ---------------------------------------------------------------------------
@@ -533,6 +572,7 @@ test('missing observations stay null and every gap is listed in unknowns', () =>
     'checkpoint.1.sourceProof',
     'checkpoint.1.receipts',
     'checkpoint.1.mapping',
+    'outcomes.source.observer',
     'branch.br-1.matchedProof',
     'branch.br-1.finalObserver',
     'timings.pause',
@@ -1003,7 +1043,8 @@ test('buildRunReport reads a real store and reports missing evidence as unknown'
     assert.equal(report.attempts.operations[0].requestId, 'req-1')
     assert.equal(report.attempts.operations[0].type, 'capture')
     assert.equal(report.attempts.operations[0].state, 'queued')
-    assert.deepEqual(report.outcomes.source, { observer: 1000, expected: 1000, match: true })
+    assert.deepEqual(report.outcomes.source, { observer: null, expected: 1000, match: null })
+    assert.ok(report.unknowns.includes('outcomes.source.observer'))
     assert.equal(report.vmLineage.source, null)
     assert.ok(report.unknowns.includes('vmLineage.source'))
     for (const kind of KINDS) {

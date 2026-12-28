@@ -1,0 +1,144 @@
+{
+  "evidenceSource": "local-postgresql",
+  "scenarios": [
+    {
+      "ending": "a-commit-b-commit",
+      "evidenceSource": "local-postgresql",
+      "expectedBalance": 600,
+      "finalBalance": 600,
+      "lockGraphPreserved": true,
+      "identitiesPreserved": true,
+      "receipts": {
+        "app-a": {
+          "epoch": 1,
+          "generation": 1,
+          "appToDb": 608,
+          "dbToApp": 973
+        },
+        "app-b": {
+          "epoch": 1,
+          "generation": 1,
+          "appToDb": 608,
+          "dbToApp": 897
+        }
+      },
+      "preEdge": [
+        {
+          "blocker": 1512,
+          "waiter": 27400
+        }
+      ],
+      "postEdge": [
+        {
+          "blocker": 1512,
+          "waiter": 27400
+        }
+      ],
+      "finalEdgeCount": 0,
+      "appA": {
+        "backendPid": 1512,
+        "xid": "755",
+        "tempUuid": "a53aafd8-c396-4176-b83d-1b70fee18a0a"
+      },
+      "appB": {
+        "backendPid": 27400,
+        "xid": "756",
+        "tempUuid": "36283423-9468-4912-9478-b989b75d6584",
+        "queryOutcome": "done"
+      }
+    },
+    {
+      "ending": "a-rollback-b-commit",
+      "evidenceSource": "local-postgresql",
+      "expectedBalance": 700,
+      "finalBalance": 700,
+      "lockGraphPreserved": true,
+      "identitiesPreserved": true,
+      "receipts": {
+        "app-a": {
+          "epoch": 1,
+          "generation": 1,
+          "appToDb": 608,
+          "dbToApp": 974
+        },
+        "app-b": {
+          "epoch": 1,
+          "generation": 1,
+          "appToDb": 608,
+          "dbToApp": 897
+        }
+      },
+      "preEdge": [
+        {
+          "blocker": 11992,
+          "waiter": 23412
+        }
+      ],
+      "postEdge": [
+        {
+          "blocker": 11992,
+          "waiter": 23412
+        }
+      ],
+      "finalEdgeCount": 0,
+      "appA": {
+        "backendPid": 11992,
+        "xid": "762",
+        "tempUuid": "2964ddbf-6d6a-4976-afad-22bc2bbfb5a7"
+      },
+      "appB": {
+        "backendPid": 23412,
+        "xid": "763",
+        "tempUuid": "093a47f3-0d76-445a-90ab-fe03d1374379",
+        "queryOutcome": "done"
+      }
+    },
+    {
+      "ending": "cancel-b-a-commit",
+      "evidenceSource": "local-postgresql",
+      "expectedBalance": 900,
+      "finalBalance": 900,
+      "lockGraphPreserved": true,
+      "identitiesPreserved": true,
+      "receipts": {
+        "app-a": {
+          "epoch": 1,
+          "generation": 1,
+          "appToDb": 608,
+          "dbToApp": 974
+        },
+        "app-b": {
+          "epoch": 1,
+          "generation": 1,
+          "appToDb": 608,
+          "dbToApp": 897
+        }
+      },
+      "preEdge": [
+        {
+          "blocker": 25232,
+          "waiter": 27788
+        }
+      ],
+      "postEdge": [
+        {
+          "blocker": 25232,
+          "waiter": 27788
+        }
+      ],
+      "finalEdgeCount": 0,
+      "appA": {
+        "backendPid": 25232,
+        "xid": "768",
+        "tempUuid": "87606190-f2b0-462f-b4a1-a03f11e4515c"
+      },
+      "appB": {
+        "backendPid": 27788,
+        "xid": "769",
+        "tempUuid": "67db87d7-d894-4dec-b54e-b420ee364a8d",
+        "queryOutcome": "cancelled"
+      }
+    }
+  ],
+  "allPassed": true
+}

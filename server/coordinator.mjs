@@ -215,6 +215,13 @@ export function createCoordinator({
 
       const inside = 1000 - debit
       const proof = await adapter.inspect(group, inside)
+      let sourceObserver = null
+      let sourceObserverError = null
+      try {
+        sourceObserver = await adapter.rpc(group.db, 'balance')
+      } catch (error) {
+        sourceObserverError = messageOf(error)
+      }
       const topology = {
         network: group.resources.network,
         vms: { app: group.resources.vms.app, db: group.resources.vms.db },
@@ -235,6 +242,18 @@ export function createCoordinator({
         runId,
         'source.ready',
         { topology, proof, requestId, source: { app: source.app, db: source.db } },
+        { operationId: null },
+      )
+      store.appendEvent(
+        runId,
+        'source.observer',
+        {
+          observer: sourceObserver,
+          expected: openingAmount,
+          match: sourceObserver === null ? null : sourceObserver === openingAmount,
+          phase: 'init',
+          ...(sourceObserverError === null ? {} : { error: sourceObserverError }),
+        },
         { operationId: null },
       )
       recordTiming(runId, 'cold-query', monotonicNow() - tCold, { name: 'source' })
