@@ -131,6 +131,23 @@ python -m unittest scripts.test_concurrent -v
 | `python -m unittest scripts.test_console -v` | Headless Chromium console tests: preflight, capture, fork, decisions, unknowns, quarantine, disconnect, mobile, keyboard, same-origin and secret handling |
 | `python -m unittest scripts.test_concurrent -v` | CLI + console concurrency: double-click/competing decisions dispatch once, SSE ordering, reconnect, stale revisions |
 
+### Phase 2 local checks (active lock contention, recursive trees, explorer, benchmarks, framed relay)
+
+```sh
+python -m unittest test_contention.TestMultiRelayProtocol test_contention.TestLockGraphHelpers test_framed_relay -v
+python contention_probe.py
+python explore_pg.py
+node server/phase2/cli.mjs explore payments --scenario scenarios/payment-failures.yaml
+node server/phase2/cli.mjs benchmark --branches 1,2,4,8 --depth 3 --workload postgres
+```
+
+| Command | What it checks |
+|---|---|
+| `python contention_probe.py` | Real local PostgreSQL: two app sessions (`app-a` holds row lock on debit 100, `app-b` blocks on debit 300), replaces both relay links mid-wait, verifies lock graph preservation and resolves all three endings (`600`, `700`, `900`) |
+| `python explore_pg.py` | Real local PostgreSQL failure exploration: `normal-commit`, `client-disconnect`, `database-session-loss`, `response-loss-naive-retry` (violates `debit_applied_at_most_once` at `800`), `response-loss-idempotent-recovery` (`900`) and `concurrent-debit` (`700`) |
+| `python -m unittest test_framed_relay -v` | Research framed relay: CRC32 integrity, monotonic seq + cumulative ACKs, bounded retransmission buffer + backpressure, duplicate suppression, stale-epoch rejection and ordered replay across TCP cutover |
+| `node server/phase2/cli.mjs ...` | Recursive SQLite execution tree (`tree`, `capture`, `fork`, `gc`), YAML/JSON failure explorer (`explore`) and resource benchmark sweep (`benchmark`) |
+
 ## Run live
 
 Use a **disposable, authorized** Virtax installation and synthetic data only. Allow capacity for eight 1-vCPU, 512 MiB guests plus the host, boot disks and two points. Keep credentials outside the repository.
@@ -219,6 +236,28 @@ Reset and cleanup:
 
 Set `FISSION_CAPTURE_FAIL_AT` to one of the 18 injection points before starting the service (for example `after-point-db`) and run `capture`. The capture must abort, the source must resume with matching proof, the orphan DB point must be removed, and no ready checkpoint or branch may be created.
 
+### Phase 2 live Virtax runs (3-VM active lock contention, recursive depth-2 branching & CoW deltas)
+
+Build and push the Phase 2 guest image under a separate tag (leaves the v1 guest image untouched):
+
+```sh
+docker build -f Dockerfile.phase2 -t "$FISSION_PHASE2_IMAGE" .
+docker push "$FISSION_PHASE2_IMAGE"
+```
+
+Allow capacity for **12** 1-vCPU / 512 MiB guests (one 3-VM source + three 3-VM child universes), then run:
+
+```sh
+export VIRTAX_API=<virtax-api-host>
+export VIRTAX_API_KEY=<operator-key>
+export FISSION_PHASE2_IMAGE=<registry>/<repo>:f43-phase2
+export FISSION_REGISTRY_CREDENTIAL=<credential-id-or-name>
+node scripts/live_contention_f43.mjs   # F43/F44/F49: 3->12 VMs, 600/700/900 + CoW deltas
+node scripts/live_recursive_f45.mjs    # F45: depth-2 recursive contention branching
+```
+
+Both scripts track exact run-owned resource IDs and clean up in reverse dependency order (`machines → disks → networks → points`).
+
 ## Measured live results
 
 All figures below are from the sanitized evidence in `docs/evidence/` and the environment recorded in [docs/handoff.md](docs/handoff.md). They are **live Virtax** results, not local or simulated.
@@ -287,7 +326,7 @@ All figures below are from the sanitized evidence in `docs/evidence/` and the en
 - **Python Playwright + Chromium** — browser tests for the web console.
 - The upstream [Virtax fork example](https://github.com/boxd-sh/virtax/blob/main/sdk/typescript/examples/fork.ts) informed the restore path.
 
-**License:** no `LICENSE` file is present yet; the repository owner chooses the project license before public release.
+**License:** [MIT](LICENSE).
 
 ## How to verify the evidence
 
