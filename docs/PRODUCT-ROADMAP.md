@@ -23,7 +23,7 @@ Every pull request against a stateful backend runs:
 - **Unify Phase 2–4 into the main coordinator:** Bring multi-session lock-graph inspection, recursive checkpoint trees, framed channel state, and failure exploration into `server/coordinator.mjs`, the SQLite journal, and the web console.
 
 ### v0.3 · Hosted team platform & security
-- **External control-plane metadata DB:** Migrate the single-file SQLite journal to managed PostgreSQL (e.g. Neon) strictly for *control-plane metadata* (multi-user teams, run history, PR comments, lineage indexes, audit logs) — while keeping guest workload DBs inside isolated Virtax networks.
+- **External control-plane metadata DB:** Migrate the single-file SQLite journal to managed PostgreSQL strictly for *control-plane metadata* (multi-user teams, run history, PR comments, lineage indexes, audit logs) — while keeping guest workload DBs inside isolated Virtax networks.
 - **Encrypted inter-VM relay:** Upgrade one-use hex relay tickets to mutual TLS (mTLS) per session.
 - **CoW-aware placement & TTL GC:** Drive admission control from real host `/proc/meminfo` `MemAvailable` + `poolUsed` (see [virtax-observations.md](virtax-observations.md)) with automatic branch expiration and dependency-safe GC (`server/phase2/tree.mjs`).
 
@@ -35,5 +35,5 @@ Every pull request against a stateful backend runs:
 ## Explicit non-goals
 
 - General kernel-level deterministic replay across arbitrary unframed sockets.
-- Replacing data-at-rest DB branching (Neon/PlanetScale) for pure schema preview workflows.
+- Replacing data-at-rest DB branching for pure schema preview workflows.
 - Running guest workload databases outside Virtax private networks during checkpoint/fork proofs.
