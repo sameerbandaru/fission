@@ -1,0 +1,121 @@
+{
+  "version": 1,
+  "runId": "f57-f1eca2",
+  "evidenceSource": "live-virtax",
+  "image": "10.45.225.97:5000/fission-guest:f43-phase2",
+  "maxSimultaneousVms": 16,
+  "parallelCaptureMs": 1905.16,
+  "source": {
+    "vms": {
+      "db": "mch_470c420ff04278a60612",
+      "app-a": "mch_ec0d455c254f37522490",
+      "app-b": "mch_0fc514e0f11a25524e86",
+      "app-c": "mch_a3eb2d2e75fa070325e1"
+    },
+    "points": {
+      "app-a": "pnt_bc7561a0c03a5563eb86",
+      "app-b": "pnt_f42c43bc594d9057efd8",
+      "app-c": "pnt_c1e60d28c1e5a23024fb",
+      "db": "pnt_b782b9351a68e80d5785"
+    },
+    "row1HolderPid": 54,
+    "row2HolderPid": 85,
+    "waiterPid": 75,
+    "preEdge": [
+      {
+        "blocker": 54,
+        "waiter": 75
+      }
+    ],
+    "finalBalances": {
+      "row1": 1000,
+      "row2": 1000,
+      "total": 2000
+    },
+    "finalEdgeCount": 1
+  },
+  "branches": [
+    {
+      "label": "trigger-deadlock",
+      "vms": {
+        "db": "mch_16cb2370e33b2905a03e",
+        "app-a": "mch_5b2b87004b654174e9f6",
+        "app-b": "mch_3250c15e64cf5421cf40",
+        "app-c": "mch_d98a6ef28b08e51e936a"
+      },
+      "createMs": 4565.06,
+      "saw40P01": true,
+      "detail": {
+        "tx1": {
+          "ok": false,
+          "sqlstate": "40P01",
+          "error": "deadlock detected"
+        },
+        "tx2": {
+          "ok": true
+        }
+      },
+      "balances": {
+        "row1": 1000,
+        "row2": 1000,
+        "total": 2000
+      }
+    },
+    {
+      "label": "ordered-commit",
+      "vms": {
+        "db": "mch_439e2f30c1e2113e7059",
+        "app-a": "mch_b526a55dd60380c18c22",
+        "app-b": "mch_ce5662683a411bc947cf",
+        "app-c": "mch_bcfd2f98ff23fb3995b5"
+      },
+      "createMs": 5628.55,
+      "appCOutcome": "done",
+      "balances": {
+        "row1": 600,
+        "row2": 800,
+        "total": 1400
+      }
+    },
+    {
+      "label": "cycle-breaker",
+      "vms": {
+        "db": "mch_cba37f0a9b5b055d59b1",
+        "app-a": "mch_ef03a27d51ba1f2000a8",
+        "app-b": "mch_446035c1a327fab19794",
+        "app-c": "mch_e1d1ba4fa49af23fd7ce"
+      },
+      "createMs": 6286.85,
+      "appCOutcome": "done",
+      "balances": {
+        "row1": 600,
+        "row2": 1000,
+        "total": 1600
+      }
+    }
+  ],
+  "allPassed": true,
+  "cleanup": {
+    "ok": true,
+    "errors": [],
+    "afterTotals": {
+      "workers": 1,
+      "machines": 0,
+      "cpus": 16,
+      "memory": 33677037568,
+      "memoryUsed": 4460896256,
+      "pool": 51539607552,
+      "poolUsed": 0,
+      "byArchitecture": [
+        {
+          "architecture": "x86-64",
+          "workers": 1,
+          "machines": 0,
+          "cpus": 16,
+          "memory": 33677037568,
+          "memoryUsed": 4460896256
+        }
+      ]
+    }
+  }
+}

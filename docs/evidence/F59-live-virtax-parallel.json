@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "runId": "f59-cb3ceb",
+  "evidenceSource": "live-virtax",
+  "image": "10.45.225.97:5000/fission-guest:f43-phase2",
+  "stormPairs": 4,
+  "capture": {
+    "sequentialMs": 758.27,
+    "parallelMs": 167.33,
+    "speedup": 4.53
+  },
+  "forkStorm": {
+    "sequentialMs": 11054.95,
+    "parallelMs": 4538.54,
+    "speedup": 2.44,
+    "uniqueDisks": 8,
+    "uniqueNetworks": 4,
+    "perBranchCreateMs": [
+      {
+        "label": "par-1",
+        "createMs": 3450.67
+      },
+      {
+        "label": "par-2",
+        "createMs": 3308.51
+      },
+      {
+        "label": "par-3",
+        "createMs": 3333.78
+      },
+      {
+        "label": "par-4",
+        "createMs": 3617.53
+      }
+    ]
+  },
+  "allPassed": true,
+  "cleanup": {
+    "ok": true,
+    "errors": [],
+    "afterTotals": {
+      "workers": 1,
+      "machines": 0,
+      "cpus": 16,
+      "memory": 33677037568,
+      "memoryUsed": 4460896256,
+      "pool": 51539607552,
+      "poolUsed": 0,
+      "byArchitecture": [
+        {
+          "architecture": "x86-64",
+          "workers": 1,
+          "machines": 0,
+          "cpus": 16,
+          "memory": 33677037568,
+          "memoryUsed": 4460896256
+        }
+      ]
+    }
+  }
+}

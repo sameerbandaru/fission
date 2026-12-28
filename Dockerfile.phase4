@@ -1,0 +1,8 @@
+FROM debian:bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends python3-psycopg postgresql-15 \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /opt/fission
+COPY framed_relay.py pg_framed_guest.py ./
+COPY start_pg_framed.sh ./
+RUN chmod +x /opt/fission/start_pg_framed.sh
+ENTRYPOINT ["/bin/sh", "/opt/fission/start_pg_framed.sh"]

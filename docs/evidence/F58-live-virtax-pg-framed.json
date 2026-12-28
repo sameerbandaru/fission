@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "runId": "f58-459f49",
+  "evidenceSource": "live-virtax",
+  "image": "10.45.225.97:5000/fission-guest:f58-phase4",
+  "captureMs": 1010.48,
+  "source": {
+    "vms": {
+      "db": "mch_93516226b1e6c3c03a91",
+      "app": "mch_370d87b6b3774cffb5df"
+    },
+    "points": {
+      "app": "pnt_7b519fce48a35c9dfa39",
+      "db": "pnt_43e5eaf013f159523f5e"
+    },
+    "proof": {
+      "version": 1,
+      "appPid": 1,
+      "nonce": "f7493dcfed3e148bed424f24ceec69cc",
+      "backendPid": 49,
+      "xid": "727",
+      "tempUuid": "57caf722-6fa4-4453-bedb-978552c949b5",
+      "balance": 900
+    },
+    "cutOffsets": {
+      "appSent": 5,
+      "appRecv": 5,
+      "dbSent": 5,
+      "dbRecv": 5
+    },
+    "finalObserver": 1000
+  },
+  "branches": [
+    {
+      "label": "br1-commit",
+      "vms": {
+        "db": "mch_cfc862d027c1f06a60ae",
+        "app": "mch_491774ddc882d3f92838"
+      },
+      "createMs": 1992.52,
+      "staleEpochRejected": true,
+      "duplicateSuppressed": 1,
+      "proofMatched": true,
+      "finalObserver": 900
+    },
+    {
+      "label": "br2-rollback",
+      "vms": {
+        "db": "mch_06b15635f8796121706e",
+        "app": "mch_6805bb35556ece6bb652"
+      },
+      "createMs": 2177.5,
+      "proofMatched": true,
+      "finalObserver": 1000
+    }
+  ],
+  "allPassed": true,
+  "cleanup": {
+    "ok": true,
+    "errors": [],
+    "afterTotals": {
+      "workers": 1,
+      "machines": 0,
+      "cpus": 16,
+      "memory": 33677037568,
+      "memoryUsed": 4460896256,
+      "pool": 51539607552,
+      "poolUsed": 0,
+      "byArchitecture": [
+        {
+          "architecture": "x86-64",
+          "workers": 1,
+          "machines": 0,
+          "cpus": 16,
+          "memory": 33677037568,
+          "memoryUsed": 4460896256
+        }
+      ]
+    }
+  }
+}
