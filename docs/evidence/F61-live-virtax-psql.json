@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "runId": "f61-dea228",
+  "evidenceSource": "live-virtax",
+  "image": "10.45.225.97:5000/fission-guest:f61-proxy",
+  "client": "unmodified PostgreSQL 15 psql",
+  "captureMs": 1264.51,
+  "source": {
+    "vms": {
+      "db": "mch_ca4976aedd948d668eb0",
+      "app": "mch_6d050045f384876c4dfe"
+    },
+    "points": {
+      "app": "pnt_5791ef19a76b1d42154e",
+      "db": "pnt_e3cd136cc5b16bf983d1"
+    },
+    "psqlPid": 9,
+    "backendPid": 40,
+    "txStateAtCut": "T",
+    "cutOffsets": {
+      "appSent": 5,
+      "dbRecv": 5
+    },
+    "finalObserver": 1000,
+    "finalTxState": "T"
+  },
+  "branches": [
+    {
+      "label": "br1-commit",
+      "vms": {
+        "db": "mch_13d9639663921c4ed936",
+        "app": "mch_d688f2a5093688c4dcec"
+      },
+      "createMs": 1342.13,
+      "psqlPid": 9,
+      "staleEpochRejected": true,
+      "duplicateSuppressed": 1,
+      "finalObserver": 900
+    },
+    {
+      "label": "br2-rollback",
+      "vms": {
+        "db": "mch_cc9e9a8aefecbbcb0da5",
+        "app": "mch_8bb8de12b1d9d2d48789"
+      },
+      "createMs": 1429.32,
+      "psqlPid": 9,
+      "finalObserver": 1000
+    }
+  ],
+  "allPassed": true,
+  "cleanup": {
+    "ok": true,
+    "errors": [],
+    "afterTotals": {
+      "workers": 1,
+      "machines": 0,
+      "cpus": 16,
+      "memory": 33677037568,
+      "memoryUsed": 3791675392,
+      "pool": 51539607552,
+      "poolUsed": 0,
+      "byArchitecture": [
+        {
+          "architecture": "x86-64",
+          "workers": 1,
+          "machines": 0,
+          "cpus": 16,
+          "memory": 33677037568,
+          "memoryUsed": 3791675392
+        }
+      ]
+    }
+  }
+}
