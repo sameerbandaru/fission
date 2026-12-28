@@ -40,3 +40,17 @@ Virtax 0.1.21 cluster (`build 8c7846ee18fee6db`, Ubuntu 24.04.5, kernel `6.18.0-
 - Passing a scheme or port (`http://10.45.225.97:7400` or `10.45.225.97:7400`) fails DNS lookup
   in both `vx` CLI and `virtax` Node SDK; the expected format is the bare IP/hostname
   (`10.45.225.97`).
+
+## 5. High-density wave inflection at 25 → 29 simultaneous microVMs (F63)
+
+- **Evidence:** [`docs/evidence/F63-live-virtax-density.json`](evidence/F63-live-virtax-density.json),
+  [`docs/evidence/F63-density-stress.svg`](evidence/F63-density-stress.svg)
+- **Observation:** Restoring 64 PostgreSQL 15 microVMs (256 MiB logical each, 65 live total)
+  from one base point in concurrent waves of 4 succeeded **64/64** with `balance=1000`,
+  `p50=4.09 s`, `p95=5.53 s`, `p99=5.99 s`, and `9.46 s` full teardown back to `poolUsed=0`.
+- **Inflection:** Waves 1–6 (5 → 25 VMs) ran in **`1.77–2.21 s`** (~39 MiB real Linux RAM/VM).
+  At **Wave 7 (25 → 29 VMs)** wave latency jumped **`2.7×`** to **`5.99 s`** (then settled at
+  **`4.19–4.98 s`**) and real Linux RAM jumped to **`~62–66 MiB/VM`**, while Virtax `poolUsed`
+  stayed dead-linear at exact **`+64 MiB/disk`**.
+- **Likely cause:** Host vCPU overcommit / KVM thread scheduling contention around ~25 active
+  PostgreSQL microVMs on a 16-vCPU single worker (zero failures, graceful slowdown).

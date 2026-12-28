@@ -102,6 +102,24 @@ if (parsed['F59-live-virtax-parallel.json']) {
   checkCleanup('F59-live-virtax-parallel.json')
 }
 
+if (parsed['F61-live-virtax-psql.json']) {
+  const d = parsed['F61-live-virtax-psql.json']
+  ok('F61:unmodified-psql', d.source.txStateAtCut === 'T' && d.branches[0].psqlPid === d.source.psqlPid && d.branches[0].finalObserver === 900 && d.branches[1].finalObserver === 1000 && d.source.finalObserver === 1000)
+  checkCleanup('F61-live-virtax-psql.json')
+}
+
+if (parsed['F62-live-virtax-spec-run.json']) {
+  const d = parsed['F62-live-virtax-spec-run.json']
+  ok('F62:yaml-21vms', d.maxSimultaneousVms === 21 && d.passedCount === 5 && d.violatedCount === 1)
+  checkCleanup('F62-live-virtax-spec-run.json')
+}
+
+if (parsed['F63-live-virtax-density.json']) {
+  const d = parsed['F63-live-virtax-density.json']
+  ok('F63:65-live-vms', d.maxSimultaneousVms === 65 && d.restoredVmsVerified === 64 && d.latencySummary.p95Ms !== null && d.cleanup?.afterPoolUsedBytes === 0)
+  checkCleanup('F63-live-virtax-density.json')
+}
+
 const failed = checks.filter(c => !c.pass)
 console.log(JSON.stringify({ totalChecks: checks.length, passed: checks.length - failed.length, failed: failed.length, failures: failed }, null, 2))
 if (failed.length > 0) process.exitCode = 1
