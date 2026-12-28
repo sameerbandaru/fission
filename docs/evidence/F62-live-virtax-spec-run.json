@@ -1,0 +1,295 @@
+{
+  "version": 1,
+  "runId": "f62-de0fcb",
+  "project": "payments-checkout",
+  "checkpoint": "lock-contention",
+  "specPath": "./examples/fission.yaml",
+  "evidenceSource": "live-virtax",
+  "image": "10.45.225.97:5000/fission-guest:f43-phase2",
+  "parallelBranches": true,
+  "maxSimultaneousVms": 21,
+  "captureMs": 1128.89,
+  "totalMatrixMs": 11069.46,
+  "total": 6,
+  "passedCount": 5,
+  "violatedCount": 1,
+  "scenarios": [
+    {
+      "name": "normal-commit",
+      "action": "commit",
+      "vms": {
+        "db": "mch_c8cda6f05a636f931b54",
+        "api": "mch_6fbb8fdbbd49140f0a2d",
+        "worker": "mch_049650d4bb601f3f66ae"
+      },
+      "createMs": 6076.61,
+      "outcome": {
+        "openingBalance": 1000,
+        "debit": 100,
+        "committed": true,
+        "observerBalance": 900,
+        "sourceObserverBalance": 1000
+      },
+      "invariants": [
+        {
+          "name": "balance_non_negative",
+          "status": "pass",
+          "detail": "balance 900 >= 0"
+        },
+        {
+          "name": "debit_applied_at_most_once",
+          "status": "pass",
+          "detail": "debit applied 1 time(s) (<= 1)"
+        },
+        {
+          "name": "committed_transaction_visible",
+          "status": "pass",
+          "detail": "committed debit visible (observer=900, expected<=900)"
+        },
+        {
+          "name": "source_unchanged",
+          "status": "pass",
+          "detail": "source observer remained 1000"
+        }
+      ],
+      "passed": true,
+      "violations": []
+    },
+    {
+      "name": "client-disconnect",
+      "action": "disconnect-client",
+      "vms": {
+        "db": "mch_1ac8e1fee920ec74b53c",
+        "api": "mch_c9e835df5defc6a0c44f",
+        "worker": "mch_7f790ae132e999570e2c"
+      },
+      "createMs": 5592.84,
+      "outcome": {
+        "openingBalance": 1000,
+        "debit": 100,
+        "committed": false,
+        "observerBalance": 1000,
+        "sourceObserverBalance": 1000
+      },
+      "invariants": [
+        {
+          "name": "balance_non_negative",
+          "status": "pass",
+          "detail": "balance 1000 >= 0"
+        },
+        {
+          "name": "debit_applied_at_most_once",
+          "status": "pass",
+          "detail": "debit applied 0 time(s) (<= 1)"
+        },
+        {
+          "name": "committed_transaction_visible",
+          "status": "pass",
+          "detail": "transaction did not commit; visibility not required"
+        },
+        {
+          "name": "source_unchanged",
+          "status": "pass",
+          "detail": "source observer remained 1000"
+        }
+      ],
+      "passed": true,
+      "violations": []
+    },
+    {
+      "name": "backend-loss",
+      "action": "terminate-backend",
+      "vms": {
+        "db": "mch_2e9e5c7aed41b3463bea",
+        "api": "mch_383152f5edcc8b1803a3",
+        "worker": "mch_06f70834abc692913ad5"
+      },
+      "createMs": 5813.85,
+      "outcome": {
+        "openingBalance": 1000,
+        "debit": 100,
+        "committed": false,
+        "observerBalance": 1000,
+        "sourceObserverBalance": 1000
+      },
+      "invariants": [
+        {
+          "name": "balance_non_negative",
+          "status": "pass",
+          "detail": "balance 1000 >= 0"
+        },
+        {
+          "name": "debit_applied_at_most_once",
+          "status": "pass",
+          "detail": "debit applied 0 time(s) (<= 1)"
+        },
+        {
+          "name": "committed_transaction_visible",
+          "status": "pass",
+          "detail": "transaction did not commit; visibility not required"
+        },
+        {
+          "name": "source_unchanged",
+          "status": "pass",
+          "detail": "source observer remained 1000"
+        }
+      ],
+      "passed": true,
+      "violations": []
+    },
+    {
+      "name": "lost-commit-ack-naive",
+      "action": "drop-commit-response",
+      "vms": {
+        "db": "mch_69a86aab6aab47e84e44",
+        "api": "mch_813233b9130af8b05eb6",
+        "worker": "mch_34e01c1b3633d7b4e243"
+      },
+      "createMs": 6198.04,
+      "outcome": {
+        "openingBalance": 1000,
+        "debit": 100,
+        "committed": true,
+        "observerBalance": 800,
+        "sourceObserverBalance": 1000
+      },
+      "invariants": [
+        {
+          "name": "balance_non_negative",
+          "status": "pass",
+          "detail": "balance 800 >= 0"
+        },
+        {
+          "name": "debit_applied_at_most_once",
+          "status": "fail",
+          "detail": "debit 100 applied 2 times (opening=1000, observer=800, max=1)"
+        },
+        {
+          "name": "committed_transaction_visible",
+          "status": "pass",
+          "detail": "committed debit visible (observer=800, expected<=900)"
+        },
+        {
+          "name": "source_unchanged",
+          "status": "pass",
+          "detail": "source observer remained 1000"
+        }
+      ],
+      "passed": false,
+      "violations": [
+        {
+          "name": "debit_applied_at_most_once",
+          "status": "fail",
+          "detail": "debit 100 applied 2 times (opening=1000, observer=800, max=1)"
+        }
+      ]
+    },
+    {
+      "name": "lost-commit-ack-idempotent",
+      "action": "drop-commit-response-idempotent",
+      "vms": {
+        "db": "mch_11067ab82aeee847e031",
+        "api": "mch_d2b518d0a74b4e7a13ed",
+        "worker": "mch_102174df1a87b0b7ef3f"
+      },
+      "createMs": 6565.58,
+      "outcome": {
+        "openingBalance": 1000,
+        "debit": 100,
+        "committed": true,
+        "observerBalance": 900,
+        "sourceObserverBalance": 1000
+      },
+      "invariants": [
+        {
+          "name": "balance_non_negative",
+          "status": "pass",
+          "detail": "balance 900 >= 0"
+        },
+        {
+          "name": "debit_applied_at_most_once",
+          "status": "pass",
+          "detail": "debit applied 1 time(s) (<= 1)"
+        },
+        {
+          "name": "committed_transaction_visible",
+          "status": "pass",
+          "detail": "committed debit visible (observer=900, expected<=900)"
+        },
+        {
+          "name": "source_unchanged",
+          "status": "pass",
+          "detail": "source observer remained 1000"
+        }
+      ],
+      "passed": true,
+      "violations": []
+    },
+    {
+      "name": "ordered-commit",
+      "action": "resolve-ordered",
+      "vms": {
+        "db": "mch_775e924032e914c7686c",
+        "api": "mch_15b79c5b827b5935c793",
+        "worker": "mch_2e74f34bed2c06f7a00d"
+      },
+      "createMs": 6475.71,
+      "outcome": {
+        "openingBalance": 1000,
+        "debit": 100,
+        "maxExpectedDebits": 4,
+        "committed": true,
+        "expectedCommittedBalance": 600,
+        "observerBalance": 600,
+        "sourceObserverBalance": 1000
+      },
+      "invariants": [
+        {
+          "name": "balance_non_negative",
+          "status": "pass",
+          "detail": "balance 600 >= 0"
+        },
+        {
+          "name": "debit_applied_at_most_once",
+          "status": "pass",
+          "detail": "debit applied 4 time(s) (<= 4)"
+        },
+        {
+          "name": "committed_transaction_visible",
+          "status": "pass",
+          "detail": "committed debit visible (observer=600, expected<=600)"
+        },
+        {
+          "name": "source_unchanged",
+          "status": "pass",
+          "detail": "source observer remained 1000"
+        }
+      ],
+      "passed": true,
+      "violations": []
+    }
+  ],
+  "cleanup": {
+    "ok": true,
+    "errors": [],
+    "afterTotals": {
+      "workers": 1,
+      "machines": 0,
+      "cpus": 16,
+      "memory": 33677037568,
+      "memoryUsed": 5573111808,
+      "pool": 51539607552,
+      "poolUsed": 0,
+      "byArchitecture": [
+        {
+          "architecture": "x86-64",
+          "workers": 1,
+          "machines": 0,
+          "cpus": 16,
+          "memory": 33677037568,
+          "memoryUsed": 5573111808
+        }
+      ]
+    }
+  }
+}
