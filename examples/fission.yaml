@@ -1,0 +1,64 @@
+# Proposed v0.2 declarative topology & failure-matrix manifest (not yet executed by CLI).
+# See docs/PRODUCT-ROADMAP.md for the v0.2 design.
+version: 2
+project: payments-checkout
+
+network:
+  egress: false
+
+services:
+  db:
+    image: postgres:15
+    role: db
+    memory: 512Mi
+    observer:
+      query: "SELECT balance FROM account WHERE id = 1"
+
+  api:
+    image: ghcr.io/example/payments-api:latest
+    role: app
+    memory: 512Mi
+    connects_to:
+      - target: db
+        protocol: postgres-framed  # CRC32 + monotonic seq/ACK + replay
+
+  worker:
+    image: ghcr.io/example/settlement-worker:latest
+    role: app
+    memory: 512Mi
+    connects_to:
+      - target: db
+        protocol: postgres-framed
+
+checkpoints:
+  - name: lock-contention
+    capture: parallel
+    require_wait_edge:
+      blocker: api
+      waiter: worker
+
+explore:
+  from: lock-contention
+  parallel_branches: true
+  scenarios:
+    - name: normal-commit
+      action: commit
+    - name: client-disconnect
+      action: disconnect-client
+    - name: backend-loss
+      action: terminate-backend
+    - name: lost-commit-ack-naive
+      action: drop-commit-response
+    - name: lost-commit-ack-idempotent
+      action: drop-commit-response-idempotent
+    - name: ordered-commit
+      action: resolve-ordered
+  invariants:
+    - balance_non_negative
+    - debit_applied_at_most_once
+    - committed_transaction_visible
+    - source_unchanged
+
+gc:
+  ttl: 30m
+  preserve_failed_branches: 24h

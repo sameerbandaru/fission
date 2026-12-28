@@ -1,8 +1,14 @@
 # FISSION
 
-FISSION forks a **running two-guest Virtax application** — a Python payments app and PostgreSQL — while preserving an unfinished transaction. A source pair holds an uncommitted debit of 100 against a balance of 1,000. One capture of both guests produces a ready checkpoint; three children restore from it and independently choose **commit**, **rollback**, or **an extra debit and commit** while the source transaction stays open and untouched.
+**Counterfactual branching for live multi-VM systems on Virtax.** FISSION cuts a consistent point across cooperating microVMs *while PostgreSQL transactions, active row locks, and framed TCP streams are open*, forks isolated child universes in **~1.5–1.8 s** (**~35–43 MiB real Linux RAM** and **64 MiB CoW disk** per VM), executes divergent endings or failure injections, and leaves every ancestor untouched.
 
-The workload is deliberately narrow: one synchronous session, one boot disk per guest, a private egress-disabled network per pair, and an independent read-only observer on the database guest. Within that contract, FISSION shows that a transaction can be branched at a consistent cut and that each branch keeps the original process, backend, XID, temporary table and uncommitted balance.
+Verified live on **Virtax 0.1.21** across **v1 → Phase 4** (total spend **`$0.34`** of `$30.00` credit):
+- **Core v1 (8 VMs):** cooperative 2-VM barrier, CLI + web console, 18-point capture recovery, restart reconciliation, foreign-resource cleanup, 6 consecutive live trials.
+- **Active contention & deadlocks (12 → 16 VMs):** preserved `pg_blocking_pids` lock graphs (`600` / `700` / `900`), depth-2 recursive contention branching (`cp-1 → universe-A → cp-2 → A1/A2`), and 4-VM multi-row counterfactuals (`40P01` deadlock vs `600/800` vs `600/1000`).
+- **In-flight framed PostgreSQL & failure lab:** real `psycopg` wire protocol over CRC32-checksummed, ACK-tracked frames with stale-epoch rejection and duplicate suppression; 5-branch failure explorer catching a naive lost-ACK double-debit (`800`) vs idempotent recovery (`900`); live uncoordinated failure + tampered-receipt rejection.
+- **Virtax internals & performance (18 VMs):** flat **1.50–1.83 s** restore latency (vs **26.37 s** cold), **4.53×** faster parallel capture (`167 ms`), **2.44×** faster 4-pair fork storm, dirty 73 MiB write isolation, and documented `cluster.totals.memoryUsed` telemetry finding.
+
+**Start here:** [Interactive offline explorer](docs/evidence/explorer.html) · [Why not Neon / raw snapshots?](docs/09-neon-and-alternatives-comparison.md) · [Virtax 0.1.21 observations](docs/virtax-observations.md) · [Post-hackathon roadmap](docs/PRODUCT-ROADMAP.md) · [Draft `fission.yaml`](examples/fission.yaml) · `npm run verify:evidence` (**105/105 checks**)
 
 ## Status
 
