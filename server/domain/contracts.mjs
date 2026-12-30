@@ -6,7 +6,10 @@ const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f
 const UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/;
 
 const COMMAND_TYPES = ['capture', 'fork', 'decision', 'destroy', 'reconcile'];
-const DECISIONS = ['commit', 'rollback', 'extra'];
+const DECISIONS = [
+  'commit', 'rollback', 'extra',
+  'a-commit-b-commit', 'a-rollback-b-commit', 'cancel-b-a-commit',
+];
 const ROLES = ['app', 'db'];
 const PAYLOAD_FIELDS = {
   capture: ['name'],

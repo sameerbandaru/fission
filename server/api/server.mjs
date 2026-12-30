@@ -11,7 +11,9 @@ import {
   NotFoundError,
   ImmutableError,
 } from '../store/store.mjs'
-import { buildRunReport, EVIDENCE_SOURCES } from '../evidence/report.mjs'
+import { validateWorkload } from '../domain/workload.mjs'
+import { isContentionEnding } from '../domain/contention.mjs'
+import { redactReport, buildRunReport, EVIDENCE_SOURCES } from '../evidence/report.mjs'
 
 const MAX_BODY_BYTES = 65536
 const STORE_METHODS = [
@@ -350,17 +352,26 @@ export async function createApiServer({
     if (!nonEmptyString(body.clusterId)) {
       return sendJson(res, 400, { error: 'clusterId must be a non-empty string', code: 'invalid-request' })
     }
-    if (!isPlainObject(body.source) || !nonEmptyString(body.source.app) || !nonEmptyString(body.source.db)) {
-      return sendJson(res, 400, { error: 'source.app and source.db must be non-empty strings', code: 'invalid-request' })
+    let spec
+    try {
+      spec = validateWorkload(body)
+    } catch (error) {
+      return sendStoreError(res, new ValidationError(error.message))
     }
+    const contention = spec.kind === 'contention'
+    if (contention && (body.debit !== 100 || (body.openingAmount !== undefined && body.openingAmount !== 1000))) {
+      return sendJson(res, 400, { error: 'contention requires debit 100 and opening amount 1000', code: 'invalid-request' })
+    }
+    const details = contention ? { workload: spec.kind, transport: spec.transport, sessions: spec.sessions } : {}
     const runId = body.runId
     const imageDigest = body.imageDigest
     const clusterId = body.clusterId
-    const source = { app: body.source.app, db: body.source.db }
+    const source = spec.source
     const debit = body.debit
 
     if (createRun !== null) {
       const hookInput = {
+        ...details,
         requestId: body.requestId,
         runId,
         imageDigest,
@@ -394,15 +405,16 @@ export async function createApiServer({
       }
     }
 
-    const input = { id: runId, imageDigest, clusterId, source, debit }
+    const input = { ...details, id: runId, imageDigest, clusterId, source, debit }
     if (body.openingAmount !== undefined) input.openingAmount = body.openingAmount
 
     const sameInputs = run =>
       run.id === runId &&
       run.imageDigest === imageDigest &&
       run.clusterId === clusterId &&
-      run.source?.app === source.app &&
-      run.source?.db === source.db &&
+      (run.workload ?? 'pair') === spec.kind &&
+      (run.transport ?? 'relay') === spec.transport &&
+      Object.keys(source).every(id => run.source[id] === source[id]) &&
       run.debit === debit
 
     try {
@@ -487,6 +499,25 @@ export async function createApiServer({
           return sendJson(res, 409, { error: 'run is busy; reconcile first', code: 'busy' })
         }
       }
+      const contention = snapshot.run.workload === 'contention'
+      if (command.type === 'decision') {
+        if (contention !== isContentionEnding(command.decision)) {
+          return sendJson(res, 400, { error: 'decision incompatible with workload', code: 'invalid-request' })
+        }
+        if (contention) {
+          const target = snapshot.branches.find(b => b.branchId === command.branchId)
+          const siblings = snapshot.branches.filter(b => b.checkpointId === target?.checkpointId)
+          if (!target || target.state !== 'verified' || target.decisionIntent ||
+              siblings.length !== 3 || siblings.some(b => !['verified', 'decided'].includes(b.state)) ||
+              snapshot.operations.some(op => ['blocked', 'unknown'].includes(op.state))) {
+            return sendJson(res, 409, { error: 'three verified children and an undecided target required', code: 'conflict' })
+          }
+        }
+      }
+      if (contention && command.type === 'fork' && (command.count !== 3 ||
+          snapshot.branches.some(b => b.checkpointId === command.checkpointId))) {
+        return sendJson(res, 400, { error: 'contention requires one fork of three children per checkpoint', code: 'invalid-request' })
+      }
       // 3. Claim the revision and persist the command intent atomically.
       const result = store.submitCommand(command)
       if (result.duplicate) {
@@ -521,7 +552,8 @@ export async function createApiServer({
   function handleSnapshot(res, runId) {
     try {
       const snapshot = store.snapshot(runId)
-      return sendJson(res, 200, snapshot)
+      return sendJson(res, 200, snapshot.run.workload === 'contention'
+        ? redactReport({ ...snapshot, evidenceSource }, secret) : snapshot)
     } catch (error) {
       return sendStoreError(res, error)
     }

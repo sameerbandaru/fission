@@ -1,0 +1,8 @@
+FROM debian:bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends python3-psycopg postgresql-15 \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /opt/fission
+COPY relay.py multi_relay.py lock_graph.py guest.py contention_guest.py framed_relay.py framed_transport.py start_contention.sh ./
+ENV FISSION_TRANSPORT=framed
+RUN chmod +x /opt/fission/start_contention.sh
+ENTRYPOINT ["/bin/sh", "/opt/fission/start_contention.sh"]

@@ -28,6 +28,7 @@ from framed_relay import (
     Frame,
     FramedChannelEndpoint,
     ProtocolError,
+    perform_resume_handshake,
     read_frame,
 )
 
@@ -72,36 +73,7 @@ class FramedPgProxy:
             self.worker.start()
 
     def _do_resume_handshake(self, link):
-        # Exchange RESUME -> ACK so both endpoints replay strictly unreceived frames
-        # and suppress any duplicate frame before delivering bytes to PostgreSQL.
-        cur_epoch = self.ep.epoch
-        if self.role == "app":
-            link.sendall(Frame(kind=KIND_RESUME, epoch=cur_epoch, seq=0).encode())
-            peer_ack = read_frame(link)
-            if peer_ack.kind != KIND_ACK:
-                raise ProtocolError(f"expected ACK during resume, got kind={peer_ack.kind}")
-            replay = self.ep.frames_to_retransmit(peer_ack.seq)
-            for f in replay:
-                link.sendall(Frame(kind=KIND_DATA, epoch=cur_epoch, seq=f.seq, payload=f.payload).encode())
-            # Wait for peer's RESUME and answer with our received offset
-            peer_resume = read_frame(link)
-            if peer_resume.kind != KIND_RESUME:
-                raise ProtocolError(f"expected peer RESUME, got kind={peer_resume.kind}")
-            st = self.ep.checkpoint()
-            link.sendall(Frame(kind=KIND_ACK, epoch=cur_epoch, seq=st.received_offset).encode())
-        else:
-            peer_resume = read_frame(link)
-            if peer_resume.kind != KIND_RESUME:
-                raise ProtocolError(f"expected app RESUME, got kind={peer_resume.kind}")
-            st = self.ep.checkpoint()
-            link.sendall(Frame(kind=KIND_ACK, epoch=cur_epoch, seq=st.received_offset).encode())
-            link.sendall(Frame(kind=KIND_RESUME, epoch=cur_epoch, seq=0).encode())
-            peer_ack = read_frame(link)
-            if peer_ack.kind != KIND_ACK:
-                raise ProtocolError(f"expected app ACK during resume, got kind={peer_ack.kind}")
-            replay = self.ep.frames_to_retransmit(peer_ack.seq)
-            for f in replay:
-                link.sendall(Frame(kind=KIND_DATA, epoch=cur_epoch, seq=f.seq, payload=f.payload).encode())
+        return perform_resume_handshake(self.role, link, self.ep)
 
     def pause_and_checkpoint(self, new_epoch):
         """Stop pumping, join worker, close disposable link, and advance epoch cleanly."""

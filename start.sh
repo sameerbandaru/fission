@@ -5,4 +5,7 @@ if [ "$ROLE" = db ]; then
     runuser -u postgres -- initdb -D /var/lib/fission --auth=trust --no-locale -E UTF8
     runuser -u postgres -- pg_ctl -D /var/lib/fission -l /var/lib/fission/log -o "-h 127.0.0.1 -k /var/lib/fission" -w start
 fi
-exec python3 /opt/fission/guest.py "$ROLE"
+case "${FISSION_GUEST:-guest.py}" in
+    guest.py|payment_lab.py) exec python3 "/opt/fission/${FISSION_GUEST:-guest.py}" "$ROLE" ;;
+    *) exit 2 ;;
+esac

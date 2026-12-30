@@ -60,6 +60,48 @@ function pairOptions(extra = {}) {
   }
 }
 
+test('F84 SDK contention adapter links both sessions and passes typed arguments', async () => {
+  const ids = ['db', 'app-a', 'app-b']
+  const joined = []
+  let ping = 0
+  const env = await startEnvironment({
+    exec({ command }) {
+      const op = command[3]
+      const args = command.slice(4).map(v => JSON.parse(v))
+      let value
+      if (op === 'ping') {
+        const sessionId = ids[ping++]
+        value = { role: sessionId === 'db' ? 'db' : 'app', sessionId }
+      } else if (op === 'listen_session') value = { port: 7811 }
+      else if (op === 'join_session') value = true
+      else if (op === 'wait_attached') {
+        joined.push(args[0])
+        value = { phase: 'open' }
+      } else if (op === 'lock_graph') value = args[0]
+      else throw new Error('unexpected operation')
+      return { output: JSON.stringify({ value }) }
+    },
+  })
+  try {
+    const adapter = createAdapter(env.c, { log() {}, pingTimeoutMs: 500 })
+    const group = await adapter.createContentionGroup(pairOptions())
+    assert.deepEqual(joined, ['app-a', 'app-b'])
+    assert.equal(new Set(Object.values(group.resources.disks)).size, 3)
+    assert.deepEqual(await adapter.contentionRpc(group.resources.vms.db, 'lock_graph', [31, 32]), [31, 32])
+  } finally {
+    await env.close()
+  }
+})
+
+test('F84 link errors do not expose echoed guest arguments', async () => {
+  const adapter = createAdapter({ machine: { exec() { throw new Error('sensitive echo') } } })
+  await assert.rejects(adapter.contentionRpc('vm-db', 'listen_session', 'app-a'), error => {
+    assert.doesNotMatch(error.message, /sensitive echo/)
+    assert.deepEqual(error.providerIds, ['vm-db'])
+    return true
+  })
+})
+
 test('createPair creates a private pair, links guests and reports resources', async () => {
   const env = await startEnvironment()
   try {

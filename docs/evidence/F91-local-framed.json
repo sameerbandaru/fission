@@ -1,0 +1,90 @@
+{
+  "task": "F91",
+  "evidenceSource": "local-postgresql",
+  "providerResources": "simulated",
+  "attempts": [
+    {
+      "name": "clean-1",
+      "kind": "clean",
+      "transport": "framed",
+      "proofVersion": 2,
+      "heldFrame": {
+        "sessionId": "app-a",
+        "seq": 45,
+        "length": 6,
+        "digest": "312937e680607b0dc6247d76377b2e285da7dcdf987557903c180d8846ebe696",
+        "messageType": "Z",
+        "txState": "T"
+      },
+      "readResult": 900,
+      "outcomes": [
+        600,
+        700,
+        900
+      ],
+      "cleanup": "empty"
+    },
+    {
+      "name": "clean-2",
+      "kind": "clean",
+      "transport": "framed",
+      "proofVersion": 2,
+      "heldFrame": {
+        "sessionId": "app-a",
+        "seq": 45,
+        "length": 6,
+        "digest": "312937e680607b0dc6247d76377b2e285da7dcdf987557903c180d8846ebe696",
+        "messageType": "Z",
+        "txState": "T"
+      },
+      "readResult": 900,
+      "outcomes": [
+        600,
+        700,
+        900
+      ],
+      "cleanup": "empty"
+    },
+    {
+      "name": "clean-3",
+      "kind": "clean",
+      "transport": "framed",
+      "proofVersion": 2,
+      "heldFrame": {
+        "sessionId": "app-a",
+        "seq": 45,
+        "length": 6,
+        "digest": "312937e680607b0dc6247d76377b2e285da7dcdf987557903c180d8846ebe696",
+        "messageType": "Z",
+        "txState": "T"
+      },
+      "readResult": 900,
+      "outcomes": [
+        600,
+        700,
+        900
+      ],
+      "cleanup": "empty"
+    }
+  ],
+  "negative": [
+    {
+      "name": "capture-fault",
+      "kind": "capture-fault",
+      "captureFailAt": "after-seal-app-a",
+      "operationState": "failed",
+      "checkpointStatus": "aborted",
+      "cleanup": "empty"
+    },
+    {
+      "name": "quarantine",
+      "kind": "quarantine",
+      "branches": [
+        "verified",
+        "quarantined",
+        "verified"
+      ],
+      "cleanup": "empty"
+    }
+  ]
+}

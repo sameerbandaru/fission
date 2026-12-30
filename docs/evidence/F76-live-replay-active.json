@@ -1,0 +1,161 @@
+{
+  "version": 1,
+  "at": "2026-12-28T16:11:40.125Z",
+  "cluster": {
+    "leader": "ctl-0",
+    "build": "8c7846ee18fee6db",
+    "differing": [],
+    "totals": {
+      "workers": 1,
+      "machines": 4,
+      "cpus": 16,
+      "memory": 33677037568,
+      "memoryUsed": 3869974528,
+      "pool": 51539607552,
+      "poolUsed": 1946157056,
+      "byArchitecture": [
+        {
+          "architecture": "x86-64",
+          "workers": 1,
+          "machines": 4,
+          "cpus": 16,
+          "memory": 33677037568,
+          "memoryUsed": 3869974528
+        }
+      ]
+    }
+  },
+  "nodes": [
+    {
+      "kind": "control",
+      "name": "ctl-0",
+      "build": "8c7846ee18fee6db",
+      "architecture": "x86-64"
+    },
+    {
+      "kind": "ingress",
+      "name": "ingress-0",
+      "health": "alive",
+      "membership": "serving",
+      "build": "8c7846ee18fee6db",
+      "architecture": "x86-64"
+    },
+    {
+      "kind": "worker",
+      "name": "worker-0",
+      "health": "alive",
+      "membership": "serving",
+      "placement": "included",
+      "build": "8c7846ee18fee6db",
+      "architecture": "x86-64",
+      "cpus": 16,
+      "memoryTotal": 33677037568,
+      "pool": 51539607552,
+      "poolFree": 49593450496
+    }
+  ],
+  "resources": {
+    "machines": [
+      {
+        "id": "mch_2b1af6cd4f070a5415a3",
+        "name": "discovery-24da131176a5-trial-1-app",
+        "phase": "running",
+        "kind": "oci",
+        "cpus": 1,
+        "memory": 536870912
+      },
+      {
+        "id": "mch_2bea4a62eb9b663035b5",
+        "name": "discovery-24da131176a5-trial-1-db",
+        "phase": "running",
+        "kind": "oci",
+        "cpus": 1,
+        "memory": 536870912
+      },
+      {
+        "id": "mch_8b4b1520520287e9ecb9",
+        "name": "discovery-24da131176a5-source-app",
+        "phase": "running",
+        "kind": "oci",
+        "cpus": 1,
+        "memory": 536870912
+      },
+      {
+        "id": "mch_db16f724bd379da86044",
+        "name": "discovery-24da131176a5-source-db",
+        "phase": "running",
+        "kind": "oci",
+        "cpus": 1,
+        "memory": 536870912
+      }
+    ],
+    "disks": [
+      {
+        "id": "dsk_1f15d3077d7ff8f9993d",
+        "size": 10737418240,
+        "ready": true,
+        "frozen": true,
+        "architecture": "x86-64"
+      },
+      {
+        "id": "dsk_1fb07828dc900503bfe8",
+        "size": 10737418240,
+        "ready": true,
+        "frozen": true,
+        "architecture": "x86-64"
+      },
+      {
+        "id": "dsk_386669b65acec5addb3e",
+        "size": 10737418240,
+        "ready": true,
+        "frozen": false,
+        "architecture": "x86-64"
+      },
+      {
+        "id": "dsk_3e6e2501968180b4805b",
+        "size": 10737418240,
+        "ready": true,
+        "frozen": false,
+        "architecture": "x86-64"
+      },
+      {
+        "id": "dsk_9bb309e5c6794c6d31b2",
+        "size": 10737418240,
+        "ready": true,
+        "frozen": false,
+        "architecture": "x86-64"
+      },
+      {
+        "id": "dsk_db8af97f8cc20b19ed78",
+        "size": 10737418240,
+        "ready": true,
+        "frozen": false,
+        "architecture": "x86-64"
+      }
+    ],
+    "networks": [
+      {
+        "id": "net_dd346709b19af5a336a8",
+        "name": "discovery-24da131176a5-trial-1"
+      },
+      {
+        "id": "net_e8c0f1b18b8c660a93ca",
+        "name": "discovery-24da131176a5-source"
+      }
+    ],
+    "points": [
+      {
+        "id": "pnt_3fa2f208e0a204066ac8",
+        "name": "discovery-24da131176a5-app",
+        "of": "mch_8b4b1520520287e9ecb9",
+        "ready": true
+      },
+      {
+        "id": "pnt_8e9480dd6c1c26f496ef",
+        "name": "discovery-24da131176a5-db",
+        "of": "mch_db16f724bd379da86044",
+        "ready": true
+      }
+    ]
+  }
+}

@@ -42,6 +42,23 @@ The [hackathon rules](https://virtax.dev/hackathon/) identify three technical cr
 | R16 | Stretch | Support recursive checkpoint-to-branch execution trees with independent epochs, resource reference counting and dependency-aware garbage collection. |
 | R17 | Stretch | Automate failure scenario execution and invariant checking across independent branches, including lost commit acknowledgement. |
 | R18 | Stretch | Research framed relay protocol with monotonic sequence numbers, acknowledgements, bounded retransmission, duplicate suppression and channel-state capture across concurrent traffic. |
+| R19 | Required | Discover, reduce and replay duplicate payments across COMMIT disconnects. Compare recovery policies using independent SQL observations and validate checkpoint reuse on live Virtax before claiming live discovery. |
+| R20 | Stretch | Admit the three-VM contention workload only with two registered sessions, an independently verified A-blocks-B edge and unchanged relay counters since delivery of B's request. Verify the same state on resume and in every child. |
+| R21 | Stretch | Reserve one ordered resolution per child. Journal each session step, reconcile interrupted work and block the entire branch on uncertainty. Prove the three endings and unchanged source through the shared API. |
+| R22 | Stretch | Add an opt-in framed contention transport that preserves one genuine held PostgreSQL response frame on app-a while app-b waits on app-a's row lock, with four endpoint receipts, exact sequence/byte reconciliation and atomic publication only after verified source resume. |
+| R23 | Stretch | Release each held frame exactly once per universe from staged or sender state, suppress duplicates, block ambiguous delivery, and preserve ordered decisions and reconciliation across restore, restart and failure. |
+
+## Contention capture contract
+
+R20 extends the standalone R15 experiment to the coordinator. The v1 pair still requires a completed query. Only the approved contention workload may seal with unfinished SQL. A holds the row after debiting 100. B has delivered its single debit of 300 and waits on A. Before arming, independently match both backend PIDs and XIDs, confirm the exact wait with `pg_blocking_pids`, exclude extra writers and prove both sessions stayed quiet since request delivery. Require the same evidence through seal, source resume and child verification. Byte counts establish transport agreement only.
+
+## Multi-session decisions
+
+R21 gives the branch one immutable ending and each mutating step its own durable intent and receipt. A missing outcome blocks all later steps and competing endings until reconciled. Independent observers must read 600, 700 and 900 in the three children while the source remains blocked at 1,000. See the [ordered steps, rejection tests and evidence requirements](10-contention.md). F85 gates any integrated live claim.
+
+## Framed contention contract
+
+R22 and R23 extend the contention workload only through an opt-in `transport=framed` mode specified in [Phase 7](11-framed-contention.md). A completed debit proof on app-a is preserved while one genuine read-only balance response is staged at the app-a relay before local delivery; app-b is blocked on app-a's row lock. The four endpoint receipts must satisfy K ≤ D ≤ S with exactly one retained sender frame and one matching staged receiver copy on db → app-a. The pair and quiet contention defaults remain unchanged, and no combined live result is claimed until F92 is separately authorized.
 
 ## Measurement and release policy
 

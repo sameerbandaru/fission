@@ -14,6 +14,7 @@
 // Nothing else is written to stdout. The secret is never logged anywhere else.
 // The process stays alive until stdin closes or SIGTERM/SIGINT arrives.
 
+import { expectedContentionOutcome } from '../server/domain/contention.mjs'
 import { openStore } from '../server/store/store.mjs'
 import { createApiServer } from '../server/api/server.mjs'
 import { expectedOutcomes } from '../server/domain/coordinator.mjs'
@@ -92,6 +93,82 @@ function epochFromCheckpointId(checkpointId) {
   return Number.isSafeInteger(epoch) && epoch > 0 ? epoch : null
 }
 
+function sampleContention() {
+  return {
+    blocker: { ...sampleProof(100), backendPid: 51, insideBalance: 900, queryState: 'done' },
+    waiter: { ...sampleProof(300), backendPid: 52, xid: '752', queryState: 'running' },
+    graph: { edges: [{ blocker: 51, waiter: 52 }] }, observerBalance: 1000,
+  }
+}
+
+function sampleFramedContention(epoch = 1) {
+  const digest = 'e'.repeat(64)
+  const receipt = (role, sessionId, gen, sent, received, acked, undelivered, staged) => ({
+    role, sessionId, phase: 'sealed', epoch, linkGeneration: gen, generation: gen,
+    sentOffset: sent, receivedOffset: received, ackedOffset: acked,
+    undelivered, staged, bytesFromLocal: 100, bytesToLocal: 94,
+    releaseCount: 0, releasedReadyT: 0, duplicatesSuppressed: 0,
+  })
+  const held = { seq: 3, length: 6, digest }
+  return {
+    version: 2, transport: 'framed', transportVersion: 1, epoch,
+    blocker: {
+      ...sampleProof(100), sessionId: 'app-a', backendPid: 51, debitBalance: 900,
+      readState: 'running', registeredReadHash: 'r'.repeat(64), insideBalance: 900,
+    },
+    waiter: {
+      ...sampleProof(300), sessionId: 'app-b', backendPid: 52, xid: '752',
+      queryState: 'running', registeredQueryHash: 'c'.repeat(64),
+      registeredQueryAmount: 300, admissionClosed: true,
+    },
+    graph: {
+      edges: [{ blocker: 51, waiter: 52 }],
+      sessions: {
+        51: { pid: 51, state: 'idle in transaction', waitEventType: 'Client', backendXid: '751', blockingPids: [] },
+        52: { pid: 52, state: 'active', waitEventType: 'Lock', backendXid: '752', blockingPids: [51] },
+      },
+      summary: { edgeCount: 1, blockedPids: [52] },
+    },
+    observerBalance: 1000,
+    heldFrame: { sessionId: 'app-a', ...held, messageType: 'Z', txState: 'T' },
+    receipts: {
+      transport: 'framed', transportVersion: 1, epoch,
+      generations: { 'app-a': 1, 'app-b': 1 },
+      endpoints: {
+        'app-a': {
+          app: receipt('app', 'app-a', 1, 10, 2, 10, [], held),
+          db: receipt('db', 'app-a', 1, 3, 10, 2, [{ ...held }], null),
+        },
+        'app-b': {
+          app: receipt('app', 'app-b', 1, 5, 5, 5, [], null),
+          db: receipt('db', 'app-b', 1, 5, 5, 5, [], null),
+        },
+      },
+    },
+    delivery: { sessionId: 'app-b', messageType: 'S', frameSeq: 5 },
+    errors: [],
+  }
+}
+
+function sampleFramedReleased() {
+  const proof = sampleFramedContention(1)
+  proof.blocker.readState = 'done'
+  proof.blocker.insideBalance = 900
+  proof.heldFrame = null
+  proof.receipts.generations = { 'app-a': 2, 'app-b': 2 }
+  for (const sid of ['app-a', 'app-b']) {
+    for (const role of ['app', 'db']) {
+      const r = proof.receipts.endpoints[sid][role]
+      r.linkGeneration = 2; r.generation = 2; r.phase = 'open'; r.epoch = 0
+      r.undelivered = []; r.staged = null
+    }
+  }
+  const a = proof.receipts.endpoints['app-a']
+  a.app.receivedOffset = 3; a.app.bytesToLocal = 100; a.app.releaseCount = 1; a.app.releasedReadyT = 1
+  a.db.ackedOffset = 3
+  return { ...proof, released: true, readResult: 900, releaseCount: 1 }
+}
+
 async function dispatch(operation) {
   const { runId, requestId, payload } = operation
   const type = payload?.type
@@ -108,12 +185,20 @@ async function dispatch(operation) {
     store.setOperationState(requestId, 'running')
     await sleep(args.captureDelayMs)
     const run = store.getRun(runId)
-    const proof = sampleProof(run.debit)
+    const framed = run.workload === 'contention' && run.transport === 'framed'
+    const proof = framed ? sampleFramedContention(1)
+      : (run.workload === 'contention' ? sampleContention() : sampleProof(run.debit))
+    const framedTopology = {
+      ...SAMPLE_TOPOLOGY, transport: 'framed', transportVersion: 1, proofVersion: 2,
+      vms: { db: 'mch_db', 'app-a': 'mch_app_a', 'app-b': 'mch_app_b' },
+      disks: { db: 'dsk_db', 'app-a': 'dsk_app_a', 'app-b': 'dsk_app_b' },
+      sessions: [{ id: 'app-a', appId: 'app-a', dbId: 'db' }, { id: 'app-b', appId: 'app-b', dbId: 'db' }],
+    }
     const begun = store.beginCapture({
       runId,
       requestId,
       proof,
-      topology: SAMPLE_TOPOLOGY,
+      topology: framed ? framedTopology : SAMPLE_TOPOLOGY,
     })
     const epoch = begun.epoch
     // Runs whose id starts with "blocked" abort the capture as blocked so the
@@ -140,13 +225,37 @@ async function dispatch(operation) {
           app: { role: 'app', epoch, generation: 1, sent: 5, received: 5 },
           db: { role: 'db', epoch, generation: 1, sent: 5, received: 5 },
         }
+    let publishedReceipts = receipts
+    let publishedMapping = SAMPLE_MAPPING
+    let publishedTopology = SAMPLE_TOPOLOGY
+    if (framed) {
+      publishedReceipts = proof.receipts
+      publishedMapping = {
+        db: { point: 'pnt_db', sourceVm: 'mch_db', disk: 'dsk_db', of: 'mch_db' },
+        'app-a': { point: 'pnt_app_a', sourceVm: 'mch_app_a', disk: 'dsk_app_a', of: 'mch_app_a' },
+        'app-b': { point: 'pnt_app_b', sourceVm: 'mch_app_b', disk: 'dsk_app_b', of: 'mch_app_b' },
+      }
+      publishedTopology = framedTopology
+      store.appendEvent(runId, 'source.observer', { observer: 1000 })
+      store.appendEvent(runId, 'source.resumed', {
+        epoch, released: true, readResult: 900, proof: sampleFramedReleased(),
+      })
+    } else if (run.workload === 'contention') {
+      const app = receipts.app
+      const db = receipts.db
+      receipts.app = { 'app-a': app, 'app-b': app }
+      receipts.db = { 'app-a': db, 'app-b': db }
+      receipts.generations = { 'app-a': 1, 'app-b': 1 }
+      publishedMapping = { 'app-a': SAMPLE_MAPPING.app, 'app-b': SAMPLE_MAPPING.app, db: SAMPLE_MAPPING.db }
+      store.appendEvent(runId, 'source.observer', { observer: 1000 })
+    }
     store.publishCheckpoint({
       runId,
       epoch,
       sourceProof: proof,
-      receipts,
-      mapping: SAMPLE_MAPPING,
-      topology: SAMPLE_TOPOLOGY,
+      receipts: publishedReceipts,
+      mapping: publishedMapping,
+      topology: publishedTopology,
       requestId,
     })
     store.setOperationState(requestId, 'succeeded')
@@ -156,7 +265,9 @@ async function dispatch(operation) {
   if (type === 'fork') {
     store.setOperationState(requestId, 'running')
     const run = store.getRun(runId)
-    const proof = sampleProof(run.debit)
+    const framed = run.workload === 'contention' && run.transport === 'framed'
+    const proof = framed ? sampleFramedReleased()
+      : (run.workload === 'contention' ? sampleContention() : sampleProof(run.debit))
     const epoch = epochFromCheckpointId(payload.checkpointId)
     let mapping = SAMPLE_MAPPING
     if (epoch !== null) {
@@ -217,6 +328,18 @@ async function dispatch(operation) {
     store.setOperationState(requestId, 'running')
     await sleep(args.decisionDelayMs)
     const run = store.getRun(runId)
+    if (run.workload === 'contention') {
+      const { branchId, decision: ending } = payload
+      const { steps } = store.reserveEnding(branchId, { ending })
+      for (const step of steps) {
+        store.beginStep(branchId, step.stepIndex, { intent: step.intent })
+        store.completeStep(branchId, step.stepIndex, { receipt: { acknowledged: true } })
+      }
+      store.completeDecision(branchId, { state: 'decided', receipt: { ending },
+        finalObserver: expectedContentionOutcome(ending) })
+      store.setOperationState(requestId, 'succeeded')
+      return
+    }
     if (runId.startsWith('unknown')) {
       store.beginDecision(payload.branchId, { decision: payload.decision })
       store.completeDecision(payload.branchId, {
@@ -269,7 +392,7 @@ async function shutdown(code = 0) {
 }
 
 try {
-  api = await createApiServer({ store, dispatch })
+  api = await createApiServer({ store, dispatch, evidenceSource: 'simulated' })
   process.stdout.write(`${JSON.stringify({ url: api.url, secret: api.secret })}\n`)
 } catch (error) {
   // Never print the secret; this only reports a startup failure.

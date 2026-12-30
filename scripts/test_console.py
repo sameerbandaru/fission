@@ -251,6 +251,80 @@ class ConsoleBrowserTests(unittest.TestCase):
 
     # -- 1. desktop preflight ----------------------------------------------
 
+    def test_contention_controls(self):
+        page = self.page
+        self._open(page)
+        page.fill("#run-id", "waits")
+        page.focus("#workload")
+        page.keyboard.press("End")
+        page.keyboard.press("Tab")
+        page.keyboard.press("Tab")
+        page.keyboard.press("Enter")
+        expect(page.locator("#pf-run")).to_have_text("waits")
+        self._capture_until_ready(page)
+        expect(page.locator("#lock-proof")).to_contain_text("51 blocks PID 52")
+        expect(page.locator("#proof-source")).to_contain_text("simulated")
+        expect(page.locator("tr[data-lock-row]")).to_have_count(4)
+        expect(page.locator("#copies")).to_have_value("3")
+        page.click("#fork-btn")
+        self._wait_branches(page, 3)
+        endings = [("a-commit-b-commit", 600), ("a-rollback-b-commit", 700), ("cancel-b-a-commit", 900)]
+        for branch, (ending, amount) in zip(self._snapshot_branches(page), endings):
+            branch_id = branch["branchId"]
+            if amount == 600:
+                page.get_by_test_id("decide-button-" + branch_id).click()
+                page.get_by_test_id("confirm-decide").evaluate("(el) => { el.click(); el.click() }")
+            else:
+                self._decide(page, branch_id, ending, amount)
+            self._wait_branch_state(page, branch_id, "decided", amount)
+            expect(page.get_by_test_id("decision-row-" + branch_id)).to_contain_text("acknowledged")
+        self.assertEqual(3, sum(m == "POST" and u.endswith("/decisions") for m, u in self.requests))
+        for width in [1440, 390]:
+            page.set_viewport_size({"width": width, "height": 900})
+            self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+            if os.environ.get("FISSION_SCREENSHOTS"):
+                page.evaluate("window.scrollTo(0, 0)")
+                page.screenshot(path=str(Path(os.environ["FISSION_SCREENSHOTS"]) / f"F83-{width}.png"))
+        _, report = api_call(self.server, "GET", "/v1/runs/waits/report")
+        with page.expect_download() as downloaded:
+            page.locator("#export-report").press("Enter")
+        exported = json.loads(downloaded.value.path().read_text(encoding="utf-8"))
+        self.assertTrue(exported["redacted"])
+        self.assertEqual(report["outcomes"], exported["outcomes"])
+        self.assertEqual(report["revision"], exported["revision"])
+        self.assertNotIn(self.server.secret, json.dumps(exported))
+        self.assertEqual([600, 700, 900], [b["expectedObserver"] for b in report["outcomes"]["branches"]])
+        self.assertNotIn(self.server.secret, json.dumps(report))
+        self.context.set_offline(True)
+        expect(page.locator("#capture-btn")).to_be_disabled(timeout=10000)
+        self._assert_page_safety()
+
+    def test_framed_transport_controls(self):
+        page = self.page
+        self._open(page)
+        page.fill("#run-id", "framed")
+        page.focus("#workload")
+        page.keyboard.press("End")
+        page.keyboard.press("Tab")
+        page.keyboard.press("End")
+        page.keyboard.press("Tab")
+        page.keyboard.press("Enter")
+        expect(page.locator("#pf-run")).to_have_text("framed")
+        self._capture_until_ready(page)
+        expect(page.locator("#lock-proof")).to_contain_text("Transport · framed")
+        expect(page.locator("#lock-proof")).to_contain_text("Held direction · db → app-a")
+        expect(page.locator("#lock-proof")).to_contain_text("Release count · 1")
+        expect(page.locator("#lock-proof")).to_contain_text("Read result · 900")
+        page.click("#fork-btn")
+        self._wait_branches(page, 3)
+        branch = self._snapshot_branches(page)[0]
+        self._decide(page, branch["branchId"], "a-commit-b-commit", 600)
+        self._wait_branch_state(page, branch["branchId"], "decided", 600)
+        for width in [1440, 390]:
+            page.set_viewport_size({"width": width, "height": 900})
+            self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+        self._assert_page_safety()
+
     def test_01_desktop_init_preflight_and_unknown_proof(self):
         page = self.page
         self._open(page)

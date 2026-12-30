@@ -1,10 +1,32 @@
 import { validateDebit } from './domain/contracts.mjs'
+import { validateWorkload } from './domain/workload.mjs'
+import { compareContentionStates, sanitizeContentionProof } from './domain/contention.mjs'
+import { compareFramedReleased } from './domain/framed.mjs'
 import { ValidationError, NotFoundError } from './store/store.mjs'
 import { EVIDENCE_SOURCES } from './evidence/report.mjs'
 import { INJECTION_POINTS, captureCheckpoint } from './operations/capture.mjs'
+import {
+  CONTENTION_INJECTION_POINTS,
+  captureContentionCheckpoint,
+  contentionTopology,
+  readContentionProof,
+  setupContentionSource,
+} from './operations/contention-capture.mjs'
+import {
+  FRAMED_INJECTION_POINTS,
+  captureFramedCheckpoint,
+  collectFramedReleasedState,
+  framedTopology,
+  setupFramedContentionSource,
+} from './operations/framed-capture.mjs'
 import { restoreBranches } from './operations/restore.mjs'
+import { restoreContentionBranches } from './operations/contention-restore.mjs'
+import { restoreFramedBranches } from './operations/framed-restore.mjs'
 import { decideBranch } from './operations/decide.mjs'
+import { resolveContentionBranch } from './operations/contention-decide.mjs'
 import { reconcileRun } from './operations/reconcile.mjs'
+import { reconcileContentionRun } from './operations/contention-reconcile.mjs'
+import { reconcileFramedRun } from './operations/framed-reconcile.mjs'
 import { destroyRun } from './operations/destroy.mjs'
 
 function messageOf(error) {
@@ -31,6 +53,11 @@ function requireString(value, label) {
 
 function sameSource(a, b) {
   return isPlainObject(a) && isPlainObject(b) && a.app === b.app && a.db === b.db
+}
+
+function sameContentionSource(a, b) {
+  return isPlainObject(a) && isPlainObject(b) &&
+    a.db === b.db && a['app-a'] === b['app-a'] && a['app-b'] === b['app-b']
 }
 
 // Live coordinator wiring: provisions the source pair through the Virtax
@@ -60,8 +87,11 @@ export function createCoordinator({
   }
   if (typeof now !== 'function') throw new TypeError('now must be a function')
   if (typeof monotonicNow !== 'function') throw new TypeError('monotonicNow must be a function')
-  if (captureFailAt !== null && !INJECTION_POINTS.includes(captureFailAt)) {
-    throw new TypeError(`captureFailAt must be null or one of ${INJECTION_POINTS.join(', ')}`)
+  const ALL_CAPTURE_INJECTIONS = [
+    ...INJECTION_POINTS, ...CONTENTION_INJECTION_POINTS, ...FRAMED_INJECTION_POINTS,
+  ]
+  if (captureFailAt !== null && !ALL_CAPTURE_INJECTIONS.includes(captureFailAt)) {
+    throw new TypeError(`captureFailAt must be null or one of ${ALL_CAPTURE_INJECTIONS.join(', ')}`)
   }
 
   function recordTiming(runId, kind, ms, meta = {}) {
@@ -96,6 +126,38 @@ export function createCoordinator({
     }
     if (!isPlainObject(topology)) return null
     if (typeof topology.ip !== 'string' || topology.ip.length === 0) return null
+    if (run.workload === 'contention') {
+      if (!isPlainObject(topology.vms) || !isPlainObject(topology.disks)) return null
+      let baseline = null
+      let framedProof = null
+      for (let index = events.length - 1; index >= 0; index -= 1) {
+        const event = events[index]
+        if (event.type !== 'source.ready') continue
+        const proof = event.data?.proof
+        if (isPlainObject(proof) && proof.transport === 'framed' && framedProof === null) {
+          framedProof = proof
+        }
+        if (baseline === null && isPlainObject(proof) && isPlainObject(proof.delivery) &&
+          isPlainObject(proof.delivery.marker) && isPlainObject(proof.delivery.baseline)) {
+          baseline = { marker: proof.delivery.marker, sessions: proof.delivery.baseline }
+        }
+      }
+      return {
+        workload: 'contention',
+        transport: run.transport ?? 'relay',
+        proofVersion: run.proofVersion ?? 1,
+        resources: {
+          network: topology.network,
+          vms: topology.vms,
+          disks: topology.disks,
+          points: {},
+        },
+        sessions: topology.sessions,
+        baseline,
+        framedProof,
+        ip: topology.ip,
+      }
+    }
     return {
       resources: {
         network: topology.network,
@@ -129,6 +191,145 @@ export function createCoordinator({
 
   // API createRun hook: create the run once, provision its source pair, and
   // record the evidence needed to derive a report later.
+  async function provisionContentionRun(input, spec) {
+    const { requestId, runId, imageDigest, clusterId, source, debit } = input
+    const openingAmount = input.openingAmount === undefined ? 1000 : input.openingAmount
+    const transport = spec.transport
+    let existing = null
+    try {
+      existing = store.getRun(runId)
+    } catch (error) {
+      if (!(error instanceof NotFoundError)) throw error
+    }
+    if (existing !== null) {
+      let requestedSource = null
+      for (const event of store.events(runId)) {
+        if (event.type === 'source.ready' && isPlainObject(event.data?.source)) {
+          requestedSource = event.data.source
+        }
+      }
+      const same = existing.workload === 'contention' &&
+        (existing.transport ?? 'relay') === transport &&
+        existing.imageDigest === imageDigest && existing.clusterId === clusterId &&
+        existing.debit === debit &&
+        sameContentionSource(requestedSource ?? existing.source, spec.source) &&
+        JSON.stringify(existing.sessions) === JSON.stringify(spec.sessions)
+      if (same) return { run: existing, duplicate: true }
+      throw new ValidationError('run exists with different inputs')
+    }
+    const baselineSnapshot = await adapter.inventorySnapshot(new Date(now()))
+    const tCold = monotonicNow()
+    const created = []
+    let sourceNetworkId = null
+    const sourceDiskIds = {}
+    const onResource = resource => {
+      if (!isPlainObject(resource) || typeof resource.id !== 'string' || resource.id.length === 0) return
+      if (resource.kind === 'network') {
+        sourceNetworkId = resource.id
+        created.push({ kind: 'network', id: resource.id })
+        store.addResource({
+          logicalName: 'source-network', kind: 'network', providerId: resource.id,
+        })
+      } else if (resource.kind === 'disk') {
+        sourceDiskIds[resource.role] = resource.id
+        created.push({ kind: 'disk', id: resource.id })
+        store.addResource({
+          logicalName: `source-${resource.role}-disk`,
+          kind: 'disk',
+          providerId: resource.id,
+          dependencies: sourceNetworkId === null ? [] : [sourceNetworkId],
+        })
+      } else if (resource.kind === 'vm') {
+        created.push({ kind: 'vm', id: resource.id })
+        const dependencies = []
+        if (typeof sourceDiskIds[resource.role] === 'string') dependencies.push(sourceDiskIds[resource.role])
+        if (sourceNetworkId !== null) dependencies.push(sourceNetworkId)
+        store.addResource({
+          logicalName: `source-${resource.role}-vm`,
+          kind: 'vm',
+          providerId: resource.id,
+          dependencies,
+        })
+      }
+    }
+    try {
+      const groupOptions = {
+        label: 'source',
+        name: `${runId}-source`,
+        image,
+        debit,
+        onResource,
+        transport,
+      }
+      if (registryCredential !== null) groupOptions.registryCredential = registryCredential
+      const group = await adapter.createContentionGroup(groupOptions)
+      const setup = transport === 'framed'
+        ? await setupFramedContentionSource({ adapter, source: group })
+        : await setupContentionSource({ adapter, source: group })
+      const topology = transport === 'framed' ? framedTopology(group) : contentionTopology(group)
+      store.createRun({
+        id: runId,
+        imageDigest,
+        clusterId,
+        workload: 'contention',
+        transport,
+        source: topology.vms,
+        sessions: topology.sessions,
+        debit,
+        openingAmount,
+      })
+      store.appendEvent(
+        runId,
+        'source.ready',
+        {
+          topology,
+          proof: setup.proof,
+          ...(transport === 'framed' ? {} : { delivery: setup.baseline }),
+          transport,
+          proofVersion: transport === 'framed' ? 2 : 1,
+          requestId,
+          source,
+        },
+        { operationId: null },
+      )
+      store.appendEvent(
+        runId,
+        'source.observer',
+        { observer: setup.proof.observerBalance, expected: openingAmount,
+          match: setup.proof.observerBalance === openingAmount, phase: 'init' },
+        { operationId: null },
+      )
+      recordTiming(runId, 'cold-query', monotonicNow() - tCold, { name: 'source' })
+      if (!store.events(runId).some(event => event.type === 'inventory.baseline')) {
+        store.appendEvent(runId, 'inventory.baseline', { snapshot: baselineSnapshot })
+      }
+    } catch (error) {
+      const unresolved = []
+      for (const resource of [...created].reverse()) {
+        try {
+          if (resource.kind === 'vm') await adapter.removeMachine(resource.id)
+          else if (resource.kind === 'disk') await adapter.removeDisk(resource.id)
+          else if (resource.kind === 'network') await adapter.removeNetwork(resource.id)
+          try {
+            store.setResourceLifecycle(resource.kind, resource.id, 'removed')
+          } catch {}
+        } catch {
+          unresolved.push(`${resource.kind}/${resource.id}`)
+        }
+      }
+      if (unresolved.length > 0) {
+        const suffix = ` (cleanup unresolved: ${unresolved.join(', ')})`
+        if (error instanceof Error) {
+          error.message = `${error.message}${suffix}`
+          throw error
+        }
+        throw new Error(`${messageOf(error)}${suffix}`, { cause: error })
+      }
+      throw error
+    }
+    return { run: store.getRun(runId), duplicate: false }
+  }
+
   async function provisionRun(input) {
     if (!isPlainObject(input)) throw new ValidationError('createRun input must be an object')
     const { requestId, runId, imageDigest, clusterId, source, debit } = input
@@ -137,16 +338,29 @@ export function createCoordinator({
     requireString(runId, 'runId')
     requireString(imageDigest, 'imageDigest')
     requireString(clusterId, 'clusterId')
-    if (!isPlainObject(source)) throw new ValidationError('source must be an object')
-    requireString(source.app, 'source.app')
-    requireString(source.db, 'source.db')
-    if (source.app === source.db) throw new ValidationError('run.source must name distinct guests')
+    let workloadSpec
+    try {
+      workloadSpec = validateWorkload({
+        workload: input.workload,
+        transport: input.transport,
+        source,
+        sessions: input.sessions,
+      })
+    } catch (error) {
+      throw new ValidationError(messageOf(error))
+    }
     try {
       validateDebit(debit)
     } catch (error) {
       throw new ValidationError(messageOf(error))
     }
     if (openingAmount !== 1000) throw new ValidationError('run.openingAmount must be 1000')
+    if (workloadSpec.kind === 'contention') {
+      return provisionContentionRun(input, workloadSpec)
+    }
+    requireString(source.app, 'source.app')
+    requireString(source.db, 'source.db')
+    if (source.app === source.db) throw new ValidationError('run.source must name distinct guests')
 
     let existing = null
     try {
@@ -312,6 +526,50 @@ export function createCoordinator({
     })
   }
 
+  // Restore and confirmation can be minutes apart. Re-read the actual sessions
+  // before any SQL mutation, even if the stored restore proof looked valid.
+  async function checkContentionDecision(run, branchId, requestId) {
+    const branches = store.branches(run.id)
+    const target = branches.find(b => b.branchId === branchId)
+    if (target?.state !== 'verified' || target.decisionIntent) {
+      throw new Error('contention target is not available for a decision')
+    }
+    const siblings = branches.filter(b => b.checkpointId === target.checkpointId)
+    if (siblings.length !== 3 || siblings.some(b => !['verified', 'decided'].includes(b.state))) {
+      throw new Error('contention requires three verified children')
+    }
+    const checks = [['source', run.source], ...siblings.filter(b => b.state === 'verified')
+      .map(b => [b.branchId, b.mapping?.vms])]
+    for (const [id, vms] of checks) {
+      if (run.transport === 'framed') {
+        const { state, verification } = await collectFramedReleasedState({
+          adapter, source: { transport: 'framed', resources: { vms } },
+        })
+        const comparison = compareFramedReleased(target.matchedProof, state)
+        if (!verification.ok || !comparison.match) {
+          throw new Error(`framed proof changed before decision on ${id}: ` +
+            [...verification.errors, ...comparison.mismatches].join(', '))
+        }
+        store.appendEvent(run.id, 'contention.checked', {
+          id, branchId, transport: 'framed',
+          edge: state.proof.expectedEdge, observer: state.observerBalance,
+        }, { operationId: requestId })
+        continue
+      }
+      const { proof, verification } = await readContentionProof({
+        adapter, source: { resources: { vms } }, requireDelivery: false,
+      })
+      const comparison = compareContentionStates(target.matchedProof, proof)
+      if (!verification.ok || !comparison.match) {
+        throw new Error(`contention proof changed before decision on ${id}: ` +
+          [...verification.errors, ...comparison.mismatches].join(', '))
+      }
+      store.appendEvent(run.id, 'contention.checked', {
+        id, branchId, edge: proof.expectedEdge, observer: proof.observerBalance,
+      }, { operationId: requestId })
+    }
+  }
+
   async function dispatch(operation) {
     const requestId = operation?.requestId
     const runId = operation?.runId
@@ -323,6 +581,37 @@ export function createCoordinator({
         const group = sourceGroupFor(runId)
         if (group === null) {
           store.setOperationState(requestId, 'failed', { error: 'source is not provisioned' })
+          return
+        }
+        if (group.workload === 'contention' && group.transport === 'framed') {
+          await captureFramedCheckpoint({
+            store: operationStore(requestId),
+            adapter,
+            runId,
+            requestId,
+            expectedRevision,
+            source: group,
+            name: payload.name,
+            failAt: captureFailAt,
+            onTiming: (kind, ms, meta) => recordTiming(runId, kind, ms, meta),
+            nowMs: monotonicNow,
+          })
+          return
+        }
+        if (group.workload === 'contention') {
+          await captureContentionCheckpoint({
+            store: operationStore(requestId),
+            adapter,
+            runId,
+            requestId,
+            expectedRevision,
+            source: group,
+            baseline: group.baseline,
+            name: payload.name,
+            failAt: captureFailAt,
+            onTiming: (kind, ms, meta) => recordTiming(runId, kind, ms, meta),
+            nowMs: monotonicNow,
+          })
           return
         }
         await captureCheckpoint({
@@ -340,6 +629,35 @@ export function createCoordinator({
         return
       }
       if (type === 'fork') {
+        const run = store.getRun(runId)
+        if (run.workload === 'contention' && run.transport === 'framed') {
+          await restoreFramedBranches({
+            store: operationStore(requestId),
+            adapter,
+            runId,
+            requestId,
+            expectedRevision,
+            checkpointId: payload.checkpointId,
+            count: payload.count,
+            onTiming: (kind, ms, meta) => recordTiming(runId, kind, ms, meta),
+            nowMs: monotonicNow,
+          })
+          return
+        }
+        if (run.workload === 'contention') {
+          await restoreContentionBranches({
+            store: operationStore(requestId),
+            adapter,
+            runId,
+            requestId,
+            expectedRevision,
+            checkpointId: payload.checkpointId,
+            count: payload.count,
+            onTiming: (kind, ms, meta) => recordTiming(runId, kind, ms, meta),
+            nowMs: monotonicNow,
+          })
+          return
+        }
         await restoreBranches({
           store: operationStore(requestId),
           adapter,
@@ -354,6 +672,25 @@ export function createCoordinator({
         return
       }
       if (type === 'decision') {
+        const run = store.getRun(runId)
+        if (run.workload === 'contention') {
+          try {
+            await checkContentionDecision(run, payload.branchId, requestId)
+          } catch (error) {
+            store.setOperationState(requestId, 'blocked', { error: messageOf(error) })
+            return
+          }
+          await resolveContentionBranch({
+            store: operationStore(requestId),
+            adapter,
+            runId,
+            requestId,
+            expectedRevision,
+            branchId: payload.branchId,
+            ending: payload.decision,
+          })
+          return
+        }
         await decideBranch({
           store: operationStore(requestId),
           adapter,
@@ -366,6 +703,27 @@ export function createCoordinator({
         return
       }
       if (type === 'reconcile') {
+        const run = store.getRun(runId)
+        if (run.workload === 'contention' && run.transport === 'framed') {
+          await reconcileFramedRun({
+            store: operationStore(requestId),
+            adapter,
+            runId,
+            requestId,
+            expectedRevision,
+          })
+          return
+        }
+        if (run.workload === 'contention') {
+          await reconcileContentionRun({
+            store: operationStore(requestId),
+            adapter,
+            runId,
+            requestId,
+            expectedRevision,
+          })
+          return
+        }
         await reconcileRun({
           store: operationStore(requestId),
           adapter,

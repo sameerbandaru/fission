@@ -1,0 +1,159 @@
+{
+  "task": "F86",
+  "evidenceSource": "local-postgresql",
+  "witness": {
+    "ok": true,
+    "evidenceSource": "local-postgresql",
+    "identities": {
+      "app-a": {
+        "backendPid": 21328,
+        "xid": "755",
+        "tempUuid": "9f298058-e277-49f5-bcac-3a445632d752",
+        "insideBalance": 900
+      },
+      "app-b": {
+        "backendPid": 2412,
+        "xid": "756",
+        "tempUuid": "3c4c8f7d-5c5b-4d60-a5da-c10a67b037df"
+      }
+    },
+    "heldFrame": {
+      "seq": 43,
+      "length": 6,
+      "digest": "312937e680607b0dc6247d76377b2e285da7dcdf987557903c180d8846ebe696"
+    },
+    "senderUndelivered": [
+      {
+        "seq": 43,
+        "length": 6,
+        "digest": "312937e680607b0dc6247d76377b2e285da7dcdf987557903c180d8846ebe696"
+      }
+    ],
+    "frameMatches": true,
+    "receiptsBefore": {
+      "app-a": {
+        "appToDb": {
+          "S": 11,
+          "D": 11,
+          "K": 11,
+          "appUndelivered": [],
+          "dbStaged": null
+        },
+        "dbToApp": {
+          "S": 43,
+          "D": 42,
+          "K": 42,
+          "dbUndelivered": [
+            {
+              "seq": 43,
+              "length": 6,
+              "digest": "312937e680607b0dc6247d76377b2e285da7dcdf987557903c180d8846ebe696"
+            }
+          ],
+          "appStaged": {
+            "seq": 43,
+            "length": 6,
+            "digest": "312937e680607b0dc6247d76377b2e285da7dcdf987557903c180d8846ebe696"
+          }
+        }
+      },
+      "app-b": {
+        "appToDb": {
+          "S": 10,
+          "D": 10,
+          "K": 10,
+          "appUndelivered": [],
+          "dbStaged": null
+        },
+        "dbToApp": {
+          "S": 35,
+          "D": 35,
+          "K": 35,
+          "dbUndelivered": [],
+          "appStaged": null
+        }
+      }
+    },
+    "receiptsProof": {
+      "app-a": {
+        "appToDb": {
+          "S": 11,
+          "D": 11,
+          "K": 11,
+          "appUndelivered": [],
+          "dbStaged": null
+        },
+        "dbToApp": {
+          "S": 43,
+          "D": 42,
+          "K": 42,
+          "dbUndelivered": [
+            {
+              "seq": 43,
+              "length": 6,
+              "digest": "312937e680607b0dc6247d76377b2e285da7dcdf987557903c180d8846ebe696"
+            }
+          ],
+          "appStaged": {
+            "seq": 43,
+            "length": 6,
+            "digest": "312937e680607b0dc6247d76377b2e285da7dcdf987557903c180d8846ebe696"
+          }
+        }
+      },
+      "app-b": {
+        "appToDb": {
+          "S": 10,
+          "D": 10,
+          "K": 10,
+          "appUndelivered": [],
+          "dbStaged": null
+        },
+        "dbToApp": {
+          "S": 35,
+          "D": 35,
+          "K": 35,
+          "dbUndelivered": [],
+          "appStaged": null
+        }
+      }
+    },
+    "unchangedWhileHeld": true,
+    "release": {
+      "bytes": 6,
+      "count": 1,
+      "releasedReadyT": 1,
+      "duplicateRejected": true
+    },
+    "readResult": 900,
+    "blockerAfter": {
+      "state": "idle in transaction",
+      "waitEventType": "Client",
+      "waitEvent": "ClientRead",
+      "backendXid": "755",
+      "blockingPids": [],
+      "queryHash": "e83dbea9a6d6c78862629669e4be5f61e3748b8fad1396ed89f051e0a2d48b99"
+    },
+    "waiterAfter": {
+      "state": "active",
+      "waitEventType": "Lock",
+      "waitEvent": "transactionid",
+      "backendXid": "756",
+      "blockingPids": [
+        21328
+      ],
+      "queryHash": "3e5cbfdde33cee0cefa71de39d36616a3cb655f0f7509ae888ffae067e58a8f6"
+    },
+    "observerBefore": 1000,
+    "observerAfter": 1000,
+    "waiterStillBlocked": true,
+    "alignedAfter": true
+  },
+  "negative": {
+    "ok": false,
+    "reason": "frame already delivered before hold",
+    "readResult": 900,
+    "staged": null,
+    "releasedReadyT": 0
+  }
+}

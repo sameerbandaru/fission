@@ -1,0 +1,1013 @@
+{
+  "version": 1,
+  "evidenceSource": "local-postgresql",
+  "debit": 100,
+  "budget": 12,
+  "policy": "blind",
+  "actions": [
+    "read",
+    "savepoint"
+  ],
+  "faults": [
+    "normal",
+    "request-loss",
+    "response-loss"
+  ],
+  "verdict": "VIOLATED",
+  "trials": [
+    {
+      "policy": "blind",
+      "schedule": [
+        "read",
+        "savepoint",
+        "normal"
+      ],
+      "purpose": "search",
+      "initial": {
+        "balance": 1000,
+        "effects": [],
+        "markers": []
+      },
+      "receipts": {
+        "app": {
+          "role": "app",
+          "epoch": 1,
+          "generation": 1,
+          "sent": 889,
+          "received": 1107
+        },
+        "db": {
+          "role": "db",
+          "epoch": 1,
+          "generation": 1,
+          "sent": 1107,
+          "received": 889
+        }
+      },
+      "proof": {
+        "version": 1,
+        "appPid": 21596,
+        "nonce": "8abac616fea5fa28189cbbca3f29ce0f",
+        "backendPid": 9888,
+        "xid": "759",
+        "tempUuid": "d527b8d7-fb12-4570-b8c6-7acb228adaed",
+        "balance": 900
+      },
+      "client": {
+        "key": "payment-1",
+        "history": [
+          {
+            "action": "submit",
+            "xid": "759"
+          },
+          {
+            "result": "committed"
+          }
+        ],
+        "wire": {
+          "fault": "normal",
+          "forwarded": true,
+          "commitComplete": true,
+          "delivered": true,
+          "suppressedBytes": 0
+        }
+      },
+      "beforeRecovery": null,
+      "after": {
+        "balance": 900,
+        "effects": [
+          [
+            "payment-1",
+            100,
+            "759"
+          ]
+        ],
+        "markers": [
+          [
+            "payment-1",
+            100
+          ]
+        ]
+      },
+      "failure": null,
+      "verdict": "OBSERVED",
+      "elapsedMs": 9585
+    },
+    {
+      "policy": "blind",
+      "schedule": [
+        "read",
+        "savepoint",
+        "request-loss"
+      ],
+      "purpose": "search",
+      "initial": {
+        "balance": 1000,
+        "effects": [],
+        "markers": []
+      },
+      "receipts": {
+        "app": {
+          "role": "app",
+          "epoch": 1,
+          "generation": 1,
+          "sent": 889,
+          "received": 1107
+        },
+        "db": {
+          "role": "db",
+          "epoch": 1,
+          "generation": 1,
+          "sent": 1107,
+          "received": 889
+        }
+      },
+      "proof": {
+        "version": 1,
+        "appPid": 21596,
+        "nonce": "eeaf197a0091668c187d98f98c94f378",
+        "backendPid": 8344,
+        "xid": "767",
+        "tempUuid": "67a98e7e-cc91-4bdf-973f-6aa0d132dd92",
+        "balance": 900
+      },
+      "client": {
+        "key": "payment-1",
+        "history": [
+          {
+            "action": "submit",
+            "xid": "767"
+          },
+          {
+            "result": "connection-lost",
+            "error": "OperationalError"
+          },
+          {
+            "action": "retry",
+            "xid": "769"
+          },
+          {
+            "result": "retry-committed"
+          }
+        ],
+        "wire": {
+          "fault": "request-loss",
+          "forwarded": false,
+          "commitComplete": false,
+          "delivered": false,
+          "suppressedBytes": 0
+        }
+      },
+      "beforeRecovery": {
+        "balance": 1000,
+        "effects": [],
+        "markers": []
+      },
+      "after": {
+        "balance": 900,
+        "effects": [
+          [
+            "payment-1",
+            100,
+            "769"
+          ]
+        ],
+        "markers": [
+          [
+            "payment-1",
+            100
+          ]
+        ]
+      },
+      "failure": null,
+      "verdict": "OBSERVED",
+      "elapsedMs": 690
+    },
+    {
+      "policy": "blind",
+      "schedule": [
+        "read",
+        "savepoint",
+        "response-loss"
+      ],
+      "purpose": "search",
+      "initial": {
+        "balance": 1000,
+        "effects": [],
+        "markers": []
+      },
+      "receipts": {
+        "app": {
+          "role": "app",
+          "epoch": 1,
+          "generation": 1,
+          "sent": 889,
+          "received": 1108
+        },
+        "db": {
+          "role": "db",
+          "epoch": 1,
+          "generation": 1,
+          "sent": 1108,
+          "received": 889
+        }
+      },
+      "proof": {
+        "version": 1,
+        "appPid": 21596,
+        "nonce": "4deb78c81c8d49f8b3fc3aed6525b7be",
+        "backendPid": 22656,
+        "xid": "776",
+        "tempUuid": "fce094d1-0aad-46e9-b260-6343c276fb23",
+        "balance": 900
+      },
+      "client": {
+        "key": "payment-1",
+        "history": [
+          {
+            "action": "submit",
+            "xid": "776"
+          },
+          {
+            "result": "connection-lost",
+            "error": "OperationalError"
+          },
+          {
+            "action": "retry",
+            "xid": "778"
+          },
+          {
+            "result": "retry-committed"
+          }
+        ],
+        "wire": {
+          "fault": "response-loss",
+          "forwarded": true,
+          "commitComplete": true,
+          "delivered": false,
+          "suppressedBytes": 18
+        }
+      },
+      "beforeRecovery": {
+        "balance": 900,
+        "effects": [
+          [
+            "payment-1",
+            100,
+            "776"
+          ]
+        ],
+        "markers": [
+          [
+            "payment-1",
+            100
+          ]
+        ]
+      },
+      "after": {
+        "balance": 800,
+        "effects": [
+          [
+            "payment-1",
+            100,
+            "776"
+          ],
+          [
+            "payment-1",
+            100,
+            "778"
+          ]
+        ],
+        "markers": [
+          [
+            "payment-1",
+            100
+          ]
+        ]
+      },
+      "failure": "payment_applied_more_than_once",
+      "verdict": "VIOLATED",
+      "elapsedMs": 686
+    },
+    {
+      "policy": "blind",
+      "schedule": [
+        "savepoint",
+        "response-loss"
+      ],
+      "purpose": "shrink",
+      "initial": {
+        "balance": 1000,
+        "effects": [],
+        "markers": []
+      },
+      "receipts": {
+        "app": {
+          "role": "app",
+          "epoch": 1,
+          "generation": 1,
+          "sent": 889,
+          "received": 1108
+        },
+        "db": {
+          "role": "db",
+          "epoch": 1,
+          "generation": 1,
+          "sent": 1108,
+          "received": 889
+        }
+      },
+      "proof": {
+        "version": 1,
+        "appPid": 21596,
+        "nonce": "a11cba5b64ef4f326731609b42bf6a63",
+        "backendPid": 18932,
+        "xid": "785",
+        "tempUuid": "2d5d30d5-4ab5-44e3-b0cd-782f17a3419c",
+        "balance": 900
+      },
+      "client": {
+        "key": "payment-1",
+        "history": [
+          {
+            "action": "submit",
+            "xid": "785"
+          },
+          {
+            "result": "connection-lost",
+            "error": "OperationalError"
+          },
+          {
+            "action": "retry",
+            "xid": "787"
+          },
+          {
+            "result": "retry-committed"
+          }
+        ],
+        "wire": {
+          "fault": "response-loss",
+          "forwarded": true,
+          "commitComplete": true,
+          "delivered": false,
+          "suppressedBytes": 18
+        }
+      },
+      "beforeRecovery": {
+        "balance": 900,
+        "effects": [
+          [
+            "payment-1",
+            100,
+            "785"
+          ]
+        ],
+        "markers": [
+          [
+            "payment-1",
+            100
+          ]
+        ]
+      },
+      "after": {
+        "balance": 800,
+        "effects": [
+          [
+            "payment-1",
+            100,
+            "785"
+          ],
+          [
+            "payment-1",
+            100,
+            "787"
+          ]
+        ],
+        "markers": [
+          [
+            "payment-1",
+            100
+          ]
+        ]
+      },
+      "failure": "payment_applied_more_than_once",
+      "verdict": "VIOLATED",
+      "elapsedMs": 757
+    },
+    {
+      "policy": "blind",
+      "schedule": [
+        "response-loss"
+      ],
+      "purpose": "shrink",
+      "initial": {
+        "balance": 1000,
+        "effects": [],
+        "markers": []
+      },
+      "receipts": {
+        "app": {
+          "role": "app",
+          "epoch": 1,
+          "generation": 1,
+          "sent": 889,
+          "received": 1108
+        },
+        "db": {
+          "role": "db",
+          "epoch": 1,
+          "generation": 1,
+          "sent": 1108,
+          "received": 889
+        }
+      },
+      "proof": {
+        "version": 1,
+        "appPid": 21596,
+        "nonce": "f0cfba5e52353197476bd69f6a9ef648",
+        "backendPid": 16652,
+        "xid": "794",
+        "tempUuid": "6ae1f1a6-334e-4142-b37e-3ceb7eaf4e9f",
+        "balance": 900
+      },
+      "client": {
+        "key": "payment-1",
+        "history": [
+          {
+            "action": "submit",
+            "xid": "794"
+          },
+          {
+            "result": "connection-lost",
+            "error": "OperationalError"
+          },
+          {
+            "action": "retry",
+            "xid": "796"
+          },
+          {
+            "result": "retry-committed"
+          }
+        ],
+        "wire": {
+          "fault": "response-loss",
+          "forwarded": true,
+          "commitComplete": true,
+          "delivered": false,
+          "suppressedBytes": 18
+        }
+      },
+      "beforeRecovery": {
+        "balance": 900,
+        "effects": [
+          [
+            "payment-1",
+            100,
+            "794"
+          ]
+        ],
+        "markers": [
+          [
+            "payment-1",
+            100
+          ]
+        ]
+      },
+      "after": {
+        "balance": 800,
+        "effects": [
+          [
+            "payment-1",
+            100,
+            "794"
+          ],
+          [
+            "payment-1",
+            100,
+            "796"
+          ]
+        ],
+        "markers": [
+          [
+            "payment-1",
+            100
+          ]
+        ]
+      },
+      "failure": "payment_applied_more_than_once",
+      "verdict": "VIOLATED",
+      "elapsedMs": 756
+    },
+    {
+      "policy": "blind",
+      "schedule": [
+        "response-loss"
+      ],
+      "purpose": "reproduce",
+      "initial": {
+        "balance": 1000,
+        "effects": [],
+        "markers": []
+      },
+      "receipts": {
+        "app": {
+          "role": "app",
+          "epoch": 1,
+          "generation": 1,
+          "sent": 889,
+          "received": 1108
+        },
+        "db": {
+          "role": "db",
+          "epoch": 1,
+          "generation": 1,
+          "sent": 1108,
+          "received": 889
+        }
+      },
+      "proof": {
+        "version": 1,
+        "appPid": 21596,
+        "nonce": "652434b3542f3f696c747c7b8be3f344",
+        "backendPid": 10972,
+        "xid": "803",
+        "tempUuid": "feb97d0f-cc59-49b7-b0d6-246f4573ca60",
+        "balance": 900
+      },
+      "client": {
+        "key": "payment-1",
+        "history": [
+          {
+            "action": "submit",
+            "xid": "803"
+          },
+          {
+            "result": "connection-lost",
+            "error": "OperationalError"
+          },
+          {
+            "action": "retry",
+            "xid": "805"
+          },
+          {
+            "result": "retry-committed"
+          }
+        ],
+        "wire": {
+          "fault": "response-loss",
+          "forwarded": true,
+          "commitComplete": true,
+          "delivered": false,
+          "suppressedBytes": 18
+        }
+      },
+      "beforeRecovery": {
+        "balance": 900,
+        "effects": [
+          [
+            "payment-1",
+            100,
+            "803"
+          ]
+        ],
+        "markers": [
+          [
+            "payment-1",
+            100
+          ]
+        ]
+      },
+      "after": {
+        "balance": 800,
+        "effects": [
+          [
+            "payment-1",
+            100,
+            "803"
+          ],
+          [
+            "payment-1",
+            100,
+            "805"
+          ]
+        ],
+        "markers": [
+          [
+            "payment-1",
+            100
+          ]
+        ]
+      },
+      "failure": "payment_applied_more_than_once",
+      "verdict": "VIOLATED",
+      "elapsedMs": 716
+    },
+    {
+      "policy": "keyed",
+      "schedule": [
+        "response-loss"
+      ],
+      "purpose": "compare",
+      "initial": {
+        "balance": 1000,
+        "effects": [],
+        "markers": []
+      },
+      "receipts": {
+        "app": {
+          "role": "app",
+          "epoch": 1,
+          "generation": 1,
+          "sent": 889,
+          "received": 1108
+        },
+        "db": {
+          "role": "db",
+          "epoch": 1,
+          "generation": 1,
+          "sent": 1108,
+          "received": 889
+        }
+      },
+      "proof": {
+        "version": 1,
+        "appPid": 21596,
+        "nonce": "9e2bcf2daaeb7e1d44cc76a7a191f64c",
+        "backendPid": 23888,
+        "xid": "812",
+        "tempUuid": "ce3bd8b1-a3de-4391-829e-d654442d5527",
+        "balance": 900
+      },
+      "client": {
+        "key": "payment-1",
+        "history": [
+          {
+            "action": "submit",
+            "xid": "812"
+          },
+          {
+            "result": "connection-lost",
+            "error": "OperationalError"
+          },
+          {
+            "action": "retry",
+            "xid": "814"
+          },
+          {
+            "result": "deduplicated"
+          }
+        ],
+        "wire": {
+          "fault": "response-loss",
+          "forwarded": true,
+          "commitComplete": true,
+          "delivered": false,
+          "suppressedBytes": 18
+        }
+      },
+      "beforeRecovery": {
+        "balance": 900,
+        "effects": [
+          [
+            "payment-1",
+            100,
+            "812"
+          ]
+        ],
+        "markers": [
+          [
+            "payment-1",
+            100
+          ]
+        ]
+      },
+      "after": {
+        "balance": 900,
+        "effects": [
+          [
+            "payment-1",
+            100,
+            "812"
+          ]
+        ],
+        "markers": [
+          [
+            "payment-1",
+            100
+          ]
+        ]
+      },
+      "failure": null,
+      "verdict": "OBSERVED",
+      "elapsedMs": 633
+    },
+    {
+      "policy": "keyed",
+      "schedule": [
+        "request-loss"
+      ],
+      "purpose": "compare",
+      "initial": {
+        "balance": 1000,
+        "effects": [],
+        "markers": []
+      },
+      "receipts": {
+        "app": {
+          "role": "app",
+          "epoch": 1,
+          "generation": 1,
+          "sent": 889,
+          "received": 1108
+        },
+        "db": {
+          "role": "db",
+          "epoch": 1,
+          "generation": 1,
+          "sent": 1108,
+          "received": 889
+        }
+      },
+      "proof": {
+        "version": 1,
+        "appPid": 21596,
+        "nonce": "d81dd0f48382dffb8cb93c92121faec7",
+        "backendPid": 15136,
+        "xid": "821",
+        "tempUuid": "39babcc0-beb8-429d-95a3-497700ef134f",
+        "balance": 900
+      },
+      "client": {
+        "key": "payment-1",
+        "history": [
+          {
+            "action": "submit",
+            "xid": "821"
+          },
+          {
+            "result": "connection-lost",
+            "error": "OperationalError"
+          },
+          {
+            "action": "retry",
+            "xid": "823"
+          },
+          {
+            "result": "retry-committed"
+          }
+        ],
+        "wire": {
+          "fault": "request-loss",
+          "forwarded": false,
+          "commitComplete": false,
+          "delivered": false,
+          "suppressedBytes": 0
+        }
+      },
+      "beforeRecovery": {
+        "balance": 1000,
+        "effects": [],
+        "markers": []
+      },
+      "after": {
+        "balance": 900,
+        "effects": [
+          [
+            "payment-1",
+            100,
+            "823"
+          ]
+        ],
+        "markers": [
+          [
+            "payment-1",
+            100
+          ]
+        ]
+      },
+      "failure": null,
+      "verdict": "OBSERVED",
+      "elapsedMs": 715
+    },
+    {
+      "policy": "reconcile",
+      "schedule": [
+        "response-loss"
+      ],
+      "purpose": "compare",
+      "initial": {
+        "balance": 1000,
+        "effects": [],
+        "markers": []
+      },
+      "receipts": {
+        "app": {
+          "role": "app",
+          "epoch": 1,
+          "generation": 1,
+          "sent": 889,
+          "received": 1108
+        },
+        "db": {
+          "role": "db",
+          "epoch": 1,
+          "generation": 1,
+          "sent": 1108,
+          "received": 889
+        }
+      },
+      "proof": {
+        "version": 1,
+        "appPid": 21596,
+        "nonce": "babeca09b0ef73243bf0c02c347b6750",
+        "backendPid": 25560,
+        "xid": "830",
+        "tempUuid": "305ae9a7-c282-4dec-b6d7-3b291b519fee",
+        "balance": 900
+      },
+      "client": {
+        "key": "payment-1",
+        "history": [
+          {
+            "action": "submit",
+            "xid": "830"
+          },
+          {
+            "result": "connection-lost",
+            "error": "OperationalError"
+          },
+          {
+            "action": "retry",
+            "xid": "832"
+          },
+          {
+            "result": "reconciled"
+          }
+        ],
+        "wire": {
+          "fault": "response-loss",
+          "forwarded": true,
+          "commitComplete": true,
+          "delivered": false,
+          "suppressedBytes": 18
+        }
+      },
+      "beforeRecovery": {
+        "balance": 900,
+        "effects": [
+          [
+            "payment-1",
+            100,
+            "830"
+          ]
+        ],
+        "markers": [
+          [
+            "payment-1",
+            100
+          ]
+        ]
+      },
+      "after": {
+        "balance": 900,
+        "effects": [
+          [
+            "payment-1",
+            100,
+            "830"
+          ]
+        ],
+        "markers": [
+          [
+            "payment-1",
+            100
+          ]
+        ]
+      },
+      "failure": null,
+      "verdict": "OBSERVED",
+      "elapsedMs": 659
+    },
+    {
+      "policy": "reconcile",
+      "schedule": [
+        "request-loss"
+      ],
+      "purpose": "compare",
+      "initial": {
+        "balance": 1000,
+        "effects": [],
+        "markers": []
+      },
+      "receipts": {
+        "app": {
+          "role": "app",
+          "epoch": 1,
+          "generation": 1,
+          "sent": 889,
+          "received": 1108
+        },
+        "db": {
+          "role": "db",
+          "epoch": 1,
+          "generation": 1,
+          "sent": 1108,
+          "received": 889
+        }
+      },
+      "proof": {
+        "version": 1,
+        "appPid": 21596,
+        "nonce": "34a80f71b971ee2cc0f2961e701d00b4",
+        "backendPid": 27040,
+        "xid": "839",
+        "tempUuid": "d555f0be-bd8e-42e2-8474-3e06c666fd1c",
+        "balance": 900
+      },
+      "client": {
+        "key": "payment-1",
+        "history": [
+          {
+            "action": "submit",
+            "xid": "839"
+          },
+          {
+            "result": "connection-lost",
+            "error": "OperationalError"
+          },
+          {
+            "action": "retry",
+            "xid": "841"
+          },
+          {
+            "result": "retry-committed"
+          }
+        ],
+        "wire": {
+          "fault": "request-loss",
+          "forwarded": false,
+          "commitComplete": false,
+          "delivered": false,
+          "suppressedBytes": 0
+        }
+      },
+      "beforeRecovery": {
+        "balance": 1000,
+        "effects": [],
+        "markers": []
+      },
+      "after": {
+        "balance": 900,
+        "effects": [
+          [
+            "payment-1",
+            100,
+            "841"
+          ]
+        ],
+        "markers": [
+          [
+            "payment-1",
+            100
+          ]
+        ]
+      },
+      "failure": null,
+      "verdict": "OBSERVED",
+      "elapsedMs": 760
+    }
+  ],
+  "witness": {
+    "version": 1,
+    "debit": 100,
+    "policy": "blind",
+    "schedule": [
+      "response-loss"
+    ],
+    "failure": "payment_applied_more_than_once"
+  },
+  "reproduced": true,
+  "comparisons": [
+    {
+      "policy": "keyed",
+      "cut": "response-loss",
+      "passed": true
+    },
+    {
+      "policy": "keyed",
+      "cut": "request-loss",
+      "passed": true
+    },
+    {
+      "policy": "reconcile",
+      "cut": "response-loss",
+      "passed": true
+    },
+    {
+      "policy": "reconcile",
+      "cut": "request-loss",
+      "passed": true
+    }
+  ],
+  "cleanup": "completed"
+}

@@ -46,7 +46,7 @@
 
     <section class="panel" id="source" aria-labelledby="source-title">
       <div class="panel-head"><span class="step" aria-hidden="true">01</span><h2 id="source-title">Source</h2></div>
-      <p class="lede">One cooperative application and PostgreSQL pair. Enter the run to initialize or resume.</p>
+      <p class="lede">Choose a workload and enter a run ID to initialize or resume.</p>
       <form id="source-form" novalidate>
         <div class="field-row">
           <label class="field">
@@ -54,11 +54,26 @@
             <input id="run-id" name="runId" type="text" value="payments" autocomplete="off" spellcheck="false" autocapitalize="off">
           </label>
           <label class="field">
-            <span>Debit (1–800)</span>
+            <span>Workload</span>
+            <select id="workload">
+              <option value="pair">Pair</option>
+              <option value="contention">Row lock</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Transport</span>
+            <select id="transport" disabled>
+              <option value="relay">Quiet relay</option>
+              <option value="framed">Framed (held frame)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span id="debit-label">Debit (1–800)</span>
             <input id="debit" name="debit" type="number" min="1" max="800" step="1" value="100" inputmode="numeric">
           </label>
         </div>
         <div class="actions">
+          <span class="hint" id="lock-hint" hidden>A debits 100. B waits to debit 300 on the same row. Framed adds one held app-a response frame.</span>
           <button id="init-btn" class="btn primary" type="submit">Init run</button>
           <span id="init-error" class="inline-error" role="alert" hidden></span>
         </div>
@@ -80,6 +95,7 @@
         </div>
       </div>
       <p class="hint">Evidence source: <span id="proof-source">none</span></p>
+      <div id="lock-proof" class="proof-grid" hidden></div>
       <table class="ruled" aria-label="Source proof" data-testid="evidence-proof">
         <thead><tr><th scope="col">Field</th><th scope="col">Value</th></tr></thead>
         <tbody>
@@ -111,7 +127,7 @@
   <div class="column">
     <section class="panel" id="capture" aria-labelledby="capture-title">
       <div class="panel-head"><span class="step" aria-hidden="true">03</span><h2 id="capture-title">Capture</h2></div>
-      <p class="lede">Seal both guests, match drain receipts, then publish the checkpoint.</p>
+      <p class="lede">Seal the registered sessions, match drain receipts, then publish the checkpoint.</p>
       <form id="capture-form" novalidate>
         <div class="field-row">
           <label class="field grow">
@@ -196,6 +212,10 @@
     <section class="panel" id="comparison" aria-labelledby="comparison-title">
       <div class="panel-head"><span class="step" aria-hidden="true">06</span><h2 id="comparison-title">Comparison</h2></div>
       <p class="lede">Expected versus observed outcomes from the server snapshot. Missing readings stay unknown.</p>
+      <div class="actions">
+        <button type="button" id="export-report" class="btn" disabled>Download redacted report</button>
+        <span id="report-error" class="inline-error" role="alert" hidden></span>
+      </div>
       <div class="table-wrap">
         <table class="ruled comparison" aria-label="Outcome comparison">
           <thead>

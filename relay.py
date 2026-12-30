@@ -62,6 +62,10 @@ class Relay:
         self._link_eof = False
         self._fin_sent = False
         self._sealing = False
+        self._watch_delivery = False
+        self._parse_buf = bytearray()
+        self._parse_offset = 0
+        self._delivery = None
 
     def status(self):
         with self._lock:
@@ -71,6 +75,62 @@ class Relay:
                 "epoch": self.epoch,
                 "generation": self.generation,
             }
+
+    def snapshot(self):
+        """Cumulative transport counters without changing status()'s exact v1 keys."""
+        with self._lock:
+            return {
+                "role": self.role,
+                "phase": self.phase,
+                "epoch": self.epoch,
+                "generation": self.generation,
+                "sent": self.sent,
+                "received": self.received,
+            }
+
+    def delivery(self):
+        with self._lock:
+            return None if self._delivery is None else dict(self._delivery)
+
+    def watch_delivery(self):
+        """Bind the next complete frontend request (Sync or simple Query) to its exact stream offset."""
+        with self._lock:
+            if self.phase != "open":
+                raise ValueError("relay is not open")
+            if select.select([self.local], [], [], 0)[0]:
+                raise ValueError("local endpoint is not quiet before delivery watch")
+            self._watch_delivery = True
+            self._parse_buf = bytearray()
+            self._parse_offset = self.sent
+            self._delivery = None
+            return {"generation": self.generation, "offset": self.sent}
+
+    def _observe_frontend(self, data):
+        # Called with self._lock held while phase == "open".
+        if not self._watch_delivery:
+            return
+        self._parse_buf.extend(data)
+        while len(self._parse_buf) >= 5:
+            mtype = self._parse_buf[0]
+            length = int.from_bytes(self._parse_buf[1:5], "big")
+            if length < 4 or length > 1 << 24:
+                raise RuntimeError("malformed frontend message while watching delivery")
+            total = 1 + length
+            if len(self._parse_buf) < total:
+                return
+            del self._parse_buf[:total]
+            self._parse_offset += total
+            if mtype in (ord("S"), ord("Q")):
+                self._delivery = {
+                    "generation": self.generation,
+                    "appTxOffset": self._parse_offset,
+                    "sent": self.sent,
+                    "received": self.received,
+                    "messageType": chr(mtype),
+                }
+                self._watch_delivery = False
+                self._parse_buf = bytearray()
+                return
 
     def attach(self, link):
         link.settimeout(self.timeout)
@@ -85,6 +145,10 @@ class Relay:
             self._link_eof = False
             self._fin_sent = False
             self._sealing = False
+            self._watch_delivery = False
+            self._parse_buf = bytearray()
+            self._parse_offset = 0
+            self._delivery = None
             self.link = link
             self.phase = "open"
             self.worker = threading.Thread(target=self._pump, args=(link,), daemon=True)
@@ -196,6 +260,7 @@ class Relay:
                                 raise EOFError("local endpoint closed")
                             link.sendall(data)
                             self.sent += len(data)
+                            self._observe_frontend(data)
                         if link in ready:
                             data = link.recv(65536)
                             if not data:

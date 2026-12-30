@@ -2,7 +2,21 @@
 
 **Target** — Give a developer an interactive web console and CLI that branch an unfinished PostgreSQL transaction across real Virtax microVMs. The public demonstration should let a judge vary the debit, observe independent results and inspect the evidence.
 
-**Current state** — See the [engineering handoff](docs/handoff.md) for local results and remaining blockers. The guest image has run locally in Docker. Actual Virtax session restoration still requires a live cluster. [Resume prompt](MASTER_PROMPT.md).
+**Current state** — [Phase 5](docs/09-phase5.md) passed F76 discovery and independent replay on live Virtax. Both runs returned to empty inventory. See the [handoff](docs/handoff.md).
+
+## Coordinated contention · W1 and W2
+
+The [contention specification](docs/10-contention.md) defines a three-VM source, two registered sessions and three independent resolutions through the existing coordinator. F43–F44 demonstrate the workload separately. F84 exercises the shared path with real local SQL and simulated provider resources. [F85](docs/evidence/F85-live-virtax-coordinator.json) passed one integrated live run on 2026-12-29. The v1 completed-query rule still applies to the shipped pair.
+
+1. [F77–F80](docs/06-engineering-backlog.md#phase-6--coordinated-contention) define the workload rules and verify the blocked query and all three participants through capture and restore.
+2. F81–F82 give each branch one ordered resolution with per-session receipts and restart recovery. F83–F84 cover the shared clients, report and local failure tests.
+3. F85 verified all three restored wait edges and independent outcomes. Repeat runs require fresh authorization. F35–F36 remain independent.
+
+Allow 26 engineering hours locally and 2 for live verification, excluding troubleshooting. These are unscheduled estimates. Keep one implementation task active at a time. Framed transport (W3), spec execution (W4), the claim registry (W5) and recursive checkpoints (W6) are separate follow-ups.
+
+## Framed contention · W3 (Phase 7)
+
+The [Phase 7 specification](docs/11-framed-contention.md) defines an opt-in framed contention transport that preserves one genuine PostgreSQL response frame held before local delivery while app-b remains blocked on app-a's row lock. F86–F91 passed local gates: real-PostgreSQL held-frame witness, bounded framed transport and guest packaging, framed capture/recovery, restore with exactly-once release, shared clients/report and three consecutive local coordinator runs (docs/evidence/F91-local-framed.json). F92 is prepared and remains open pending separate owner authorization for paid work and image publication. No combined live result is claimed yet. The pair and quiet contention rules remain in force.
 
 ## Design package
 

@@ -175,6 +175,16 @@ class MultiRelayHub:
                 }
             return {sid: r.status() for sid, r in sorted(self._relays.items())}
 
+    def snapshot(self, session_id):
+        with self._lock:
+            relay = self._relays.get(session_id)
+            if relay is None:
+                return {
+                    "role": "db", "phase": "idle", "epoch": 0, "generation": 0,
+                    "sent": 0, "received": 0,
+                }
+            return relay.snapshot()
+
     def wait_attached(self, session_id, timeout=10):
         import time
         deadline = time.monotonic() + timeout

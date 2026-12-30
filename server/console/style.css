@@ -216,6 +216,10 @@ h3 {
 
 /* ---- Forms ------------------------------------------------------------- */
 
+[hidden] { display: none !important; }
+#lock-proof .fact, .decision-meta dd { overflow-wrap: anywhere; }
+#workload { max-width: 100%; }
+
 .field-row {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));

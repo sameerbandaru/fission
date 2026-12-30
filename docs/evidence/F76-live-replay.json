@@ -1,0 +1,976 @@
+{
+  "version": 1,
+  "evidenceSource": "live-virtax",
+  "debit": 100,
+  "budget": 12,
+  "policy": "blind",
+  "actions": [
+    "read",
+    "savepoint"
+  ],
+  "faults": [
+    "normal",
+    "request-loss",
+    "response-loss"
+  ],
+  "verdict": "VIOLATED",
+  "trials": [
+    {
+      "policy": "blind",
+      "schedule": [
+        "response-loss"
+      ],
+      "purpose": "search",
+      "initial": {
+        "balance": 1000,
+        "effects": [],
+        "markers": []
+      },
+      "receipts": {
+        "app": {
+          "role": "app",
+          "epoch": 1,
+          "generation": 1,
+          "sent": 658,
+          "received": 891
+        },
+        "db": {
+          "role": "db",
+          "epoch": 1,
+          "generation": 1,
+          "sent": 891,
+          "received": 658
+        }
+      },
+      "proof": {
+        "version": 1,
+        "appPid": 1,
+        "nonce": "c4bad321e406cc31f56aa29c1b9d7325",
+        "backendPid": 48,
+        "xid": "729",
+        "tempUuid": "61e1f347-ec40-4dbd-86e9-7ea3cade4485",
+        "balance": 900
+      },
+      "client": {
+        "key": "payment-1",
+        "history": [
+          {
+            "action": "submit",
+            "xid": "729"
+          },
+          {
+            "result": "connection-lost",
+            "error": "OperationalError"
+          },
+          {
+            "action": "retry",
+            "xid": "731"
+          },
+          {
+            "result": "retry-committed"
+          }
+        ],
+        "wire": {
+          "fault": "response-loss",
+          "forwarded": true,
+          "commitComplete": true,
+          "delivered": false,
+          "suppressedBytes": 18
+        }
+      },
+      "beforeRecovery": {
+        "balance": 900,
+        "effects": [
+          [
+            "payment-1",
+            100,
+            "729"
+          ]
+        ],
+        "markers": [
+          [
+            "payment-1",
+            100
+          ]
+        ]
+      },
+      "after": {
+        "balance": 800,
+        "effects": [
+          [
+            "payment-1",
+            100,
+            "729"
+          ],
+          [
+            "payment-1",
+            100,
+            "731"
+          ]
+        ],
+        "markers": [
+          [
+            "payment-1",
+            100
+          ]
+        ]
+      },
+      "lineage": {
+        "parent": {
+          "network": "net_e8c0f1b18b8c660a93ca",
+          "vms": {
+            "db": "mch_db16f724bd379da86044",
+            "app": "mch_8b4b1520520287e9ecb9"
+          },
+          "disks": {
+            "db": "dsk_db8af97f8cc20b19ed78",
+            "app": "dsk_386669b65acec5addb3e"
+          },
+          "points": {
+            "db": null,
+            "app": null
+          }
+        },
+        "sourceBefore": {
+          "version": 1,
+          "appPid": 1,
+          "nonce": "c4bad321e406cc31f56aa29c1b9d7325",
+          "backendPid": 48,
+          "xid": "729",
+          "tempUuid": "61e1f347-ec40-4dbd-86e9-7ea3cade4485",
+          "balance": 900
+        },
+        "copy": {
+          "network": "net_dd346709b19af5a336a8",
+          "vms": {
+            "db": "mch_2bea4a62eb9b663035b5",
+            "app": "mch_2b1af6cd4f070a5415a3"
+          },
+          "disks": {
+            "db": "dsk_3e6e2501968180b4805b",
+            "app": "dsk_9bb309e5c6794c6d31b2"
+          },
+          "points": {
+            "db": "pnt_8e9480dd6c1c26f496ef",
+            "app": "pnt_3fa2f208e0a204066ac8"
+          }
+        },
+        "sourceAfter": {
+          "proof": {
+            "version": 1,
+            "appPid": 1,
+            "nonce": "c4bad321e406cc31f56aa29c1b9d7325",
+            "backendPid": 48,
+            "xid": "729",
+            "tempUuid": "61e1f347-ec40-4dbd-86e9-7ea3cade4485",
+            "balance": 900
+          },
+          "ledger": {
+            "balance": 1000,
+            "effects": [],
+            "markers": []
+          }
+        }
+      },
+      "failure": "payment_applied_more_than_once",
+      "verdict": "VIOLATED",
+      "elapsedMs": 5943
+    },
+    {
+      "policy": "blind",
+      "schedule": [
+        "response-loss"
+      ],
+      "purpose": "reproduce",
+      "initial": {
+        "balance": 1000,
+        "effects": [],
+        "markers": []
+      },
+      "receipts": {
+        "app": {
+          "role": "app",
+          "epoch": 1,
+          "generation": 1,
+          "sent": 658,
+          "received": 891
+        },
+        "db": {
+          "role": "db",
+          "epoch": 1,
+          "generation": 1,
+          "sent": 891,
+          "received": 658
+        }
+      },
+      "proof": {
+        "version": 1,
+        "appPid": 1,
+        "nonce": "c4bad321e406cc31f56aa29c1b9d7325",
+        "backendPid": 48,
+        "xid": "729",
+        "tempUuid": "61e1f347-ec40-4dbd-86e9-7ea3cade4485",
+        "balance": 900
+      },
+      "client": {
+        "key": "payment-1",
+        "history": [
+          {
+            "action": "submit",
+            "xid": "729"
+          },
+          {
+            "result": "connection-lost",
+            "error": "OperationalError"
+          },
+          {
+            "action": "retry",
+            "xid": "731"
+          },
+          {
+            "result": "retry-committed"
+          }
+        ],
+        "wire": {
+          "fault": "response-loss",
+          "forwarded": true,
+          "commitComplete": true,
+          "delivered": false,
+          "suppressedBytes": 18
+        }
+      },
+      "beforeRecovery": {
+        "balance": 900,
+        "effects": [
+          [
+            "payment-1",
+            100,
+            "729"
+          ]
+        ],
+        "markers": [
+          [
+            "payment-1",
+            100
+          ]
+        ]
+      },
+      "after": {
+        "balance": 800,
+        "effects": [
+          [
+            "payment-1",
+            100,
+            "729"
+          ],
+          [
+            "payment-1",
+            100,
+            "731"
+          ]
+        ],
+        "markers": [
+          [
+            "payment-1",
+            100
+          ]
+        ]
+      },
+      "lineage": {
+        "parent": {
+          "network": "net_e8c0f1b18b8c660a93ca",
+          "vms": {
+            "db": "mch_db16f724bd379da86044",
+            "app": "mch_8b4b1520520287e9ecb9"
+          },
+          "disks": {
+            "db": "dsk_db8af97f8cc20b19ed78",
+            "app": "dsk_386669b65acec5addb3e"
+          },
+          "points": {
+            "db": null,
+            "app": null
+          }
+        },
+        "sourceBefore": {
+          "version": 1,
+          "appPid": 1,
+          "nonce": "c4bad321e406cc31f56aa29c1b9d7325",
+          "backendPid": 48,
+          "xid": "729",
+          "tempUuid": "61e1f347-ec40-4dbd-86e9-7ea3cade4485",
+          "balance": 900
+        },
+        "copy": {
+          "network": "net_5c9d1f4c3c428339bf88",
+          "vms": {
+            "db": "mch_88ffc02d0de87e66e008",
+            "app": "mch_126ddcf66aded28dbcc4"
+          },
+          "disks": {
+            "db": "dsk_3cbeee3f55535c033adb",
+            "app": "dsk_6ca906b4e0b7881058b5"
+          },
+          "points": {
+            "db": "pnt_8e9480dd6c1c26f496ef",
+            "app": "pnt_3fa2f208e0a204066ac8"
+          }
+        },
+        "sourceAfter": {
+          "proof": {
+            "version": 1,
+            "appPid": 1,
+            "nonce": "c4bad321e406cc31f56aa29c1b9d7325",
+            "backendPid": 48,
+            "xid": "729",
+            "tempUuid": "61e1f347-ec40-4dbd-86e9-7ea3cade4485",
+            "balance": 900
+          },
+          "ledger": {
+            "balance": 1000,
+            "effects": [],
+            "markers": []
+          }
+        }
+      },
+      "failure": "payment_applied_more_than_once",
+      "verdict": "VIOLATED",
+      "elapsedMs": 5580
+    },
+    {
+      "policy": "keyed",
+      "schedule": [
+        "response-loss"
+      ],
+      "purpose": "compare",
+      "initial": {
+        "balance": 1000,
+        "effects": [],
+        "markers": []
+      },
+      "receipts": {
+        "app": {
+          "role": "app",
+          "epoch": 1,
+          "generation": 1,
+          "sent": 658,
+          "received": 891
+        },
+        "db": {
+          "role": "db",
+          "epoch": 1,
+          "generation": 1,
+          "sent": 891,
+          "received": 658
+        }
+      },
+      "proof": {
+        "version": 1,
+        "appPid": 1,
+        "nonce": "c4bad321e406cc31f56aa29c1b9d7325",
+        "backendPid": 48,
+        "xid": "729",
+        "tempUuid": "61e1f347-ec40-4dbd-86e9-7ea3cade4485",
+        "balance": 900
+      },
+      "client": {
+        "key": "payment-1",
+        "history": [
+          {
+            "action": "submit",
+            "xid": "729"
+          },
+          {
+            "result": "connection-lost",
+            "error": "OperationalError"
+          },
+          {
+            "action": "retry",
+            "xid": "731"
+          },
+          {
+            "result": "deduplicated"
+          }
+        ],
+        "wire": {
+          "fault": "response-loss",
+          "forwarded": true,
+          "commitComplete": true,
+          "delivered": false,
+          "suppressedBytes": 18
+        }
+      },
+      "beforeRecovery": {
+        "balance": 900,
+        "effects": [
+          [
+            "payment-1",
+            100,
+            "729"
+          ]
+        ],
+        "markers": [
+          [
+            "payment-1",
+            100
+          ]
+        ]
+      },
+      "after": {
+        "balance": 900,
+        "effects": [
+          [
+            "payment-1",
+            100,
+            "729"
+          ]
+        ],
+        "markers": [
+          [
+            "payment-1",
+            100
+          ]
+        ]
+      },
+      "lineage": {
+        "parent": {
+          "network": "net_e8c0f1b18b8c660a93ca",
+          "vms": {
+            "db": "mch_db16f724bd379da86044",
+            "app": "mch_8b4b1520520287e9ecb9"
+          },
+          "disks": {
+            "db": "dsk_db8af97f8cc20b19ed78",
+            "app": "dsk_386669b65acec5addb3e"
+          },
+          "points": {
+            "db": null,
+            "app": null
+          }
+        },
+        "sourceBefore": {
+          "version": 1,
+          "appPid": 1,
+          "nonce": "c4bad321e406cc31f56aa29c1b9d7325",
+          "backendPid": 48,
+          "xid": "729",
+          "tempUuid": "61e1f347-ec40-4dbd-86e9-7ea3cade4485",
+          "balance": 900
+        },
+        "copy": {
+          "network": "net_cc281ba79270a4559c46",
+          "vms": {
+            "db": "mch_c681b564ccb9502551ff",
+            "app": "mch_d2da9b5695fd672fb8f9"
+          },
+          "disks": {
+            "db": "dsk_8ad5e3af8b9c09e47187",
+            "app": "dsk_63b6044d07097e8f14d5"
+          },
+          "points": {
+            "db": "pnt_8e9480dd6c1c26f496ef",
+            "app": "pnt_3fa2f208e0a204066ac8"
+          }
+        },
+        "sourceAfter": {
+          "proof": {
+            "version": 1,
+            "appPid": 1,
+            "nonce": "c4bad321e406cc31f56aa29c1b9d7325",
+            "backendPid": 48,
+            "xid": "729",
+            "tempUuid": "61e1f347-ec40-4dbd-86e9-7ea3cade4485",
+            "balance": 900
+          },
+          "ledger": {
+            "balance": 1000,
+            "effects": [],
+            "markers": []
+          }
+        }
+      },
+      "failure": null,
+      "verdict": "OBSERVED",
+      "elapsedMs": 5686
+    },
+    {
+      "policy": "keyed",
+      "schedule": [
+        "request-loss"
+      ],
+      "purpose": "compare",
+      "initial": {
+        "balance": 1000,
+        "effects": [],
+        "markers": []
+      },
+      "receipts": {
+        "app": {
+          "role": "app",
+          "epoch": 1,
+          "generation": 1,
+          "sent": 658,
+          "received": 891
+        },
+        "db": {
+          "role": "db",
+          "epoch": 1,
+          "generation": 1,
+          "sent": 891,
+          "received": 658
+        }
+      },
+      "proof": {
+        "version": 1,
+        "appPid": 1,
+        "nonce": "c4bad321e406cc31f56aa29c1b9d7325",
+        "backendPid": 48,
+        "xid": "729",
+        "tempUuid": "61e1f347-ec40-4dbd-86e9-7ea3cade4485",
+        "balance": 900
+      },
+      "client": {
+        "key": "payment-1",
+        "history": [
+          {
+            "action": "submit",
+            "xid": "729"
+          },
+          {
+            "result": "connection-lost",
+            "error": "OperationalError"
+          },
+          {
+            "action": "retry",
+            "xid": "731"
+          },
+          {
+            "result": "retry-committed"
+          }
+        ],
+        "wire": {
+          "fault": "request-loss",
+          "forwarded": false,
+          "commitComplete": false,
+          "delivered": false,
+          "suppressedBytes": 0
+        }
+      },
+      "beforeRecovery": {
+        "balance": 1000,
+        "effects": [],
+        "markers": []
+      },
+      "after": {
+        "balance": 900,
+        "effects": [
+          [
+            "payment-1",
+            100,
+            "731"
+          ]
+        ],
+        "markers": [
+          [
+            "payment-1",
+            100
+          ]
+        ]
+      },
+      "lineage": {
+        "parent": {
+          "network": "net_e8c0f1b18b8c660a93ca",
+          "vms": {
+            "db": "mch_db16f724bd379da86044",
+            "app": "mch_8b4b1520520287e9ecb9"
+          },
+          "disks": {
+            "db": "dsk_db8af97f8cc20b19ed78",
+            "app": "dsk_386669b65acec5addb3e"
+          },
+          "points": {
+            "db": null,
+            "app": null
+          }
+        },
+        "sourceBefore": {
+          "version": 1,
+          "appPid": 1,
+          "nonce": "c4bad321e406cc31f56aa29c1b9d7325",
+          "backendPid": 48,
+          "xid": "729",
+          "tempUuid": "61e1f347-ec40-4dbd-86e9-7ea3cade4485",
+          "balance": 900
+        },
+        "copy": {
+          "network": "net_a4723ff44bf455b06fb9",
+          "vms": {
+            "db": "mch_cb5e62a8c97b106eac3b",
+            "app": "mch_c18288915699139ab203"
+          },
+          "disks": {
+            "db": "dsk_0466030955db14145796",
+            "app": "dsk_e73c2acce24e88ce30e2"
+          },
+          "points": {
+            "db": "pnt_8e9480dd6c1c26f496ef",
+            "app": "pnt_3fa2f208e0a204066ac8"
+          }
+        },
+        "sourceAfter": {
+          "proof": {
+            "version": 1,
+            "appPid": 1,
+            "nonce": "c4bad321e406cc31f56aa29c1b9d7325",
+            "backendPid": 48,
+            "xid": "729",
+            "tempUuid": "61e1f347-ec40-4dbd-86e9-7ea3cade4485",
+            "balance": 900
+          },
+          "ledger": {
+            "balance": 1000,
+            "effects": [],
+            "markers": []
+          }
+        }
+      },
+      "failure": null,
+      "verdict": "OBSERVED",
+      "elapsedMs": 5629
+    },
+    {
+      "policy": "reconcile",
+      "schedule": [
+        "response-loss"
+      ],
+      "purpose": "compare",
+      "initial": {
+        "balance": 1000,
+        "effects": [],
+        "markers": []
+      },
+      "receipts": {
+        "app": {
+          "role": "app",
+          "epoch": 1,
+          "generation": 1,
+          "sent": 658,
+          "received": 891
+        },
+        "db": {
+          "role": "db",
+          "epoch": 1,
+          "generation": 1,
+          "sent": 891,
+          "received": 658
+        }
+      },
+      "proof": {
+        "version": 1,
+        "appPid": 1,
+        "nonce": "c4bad321e406cc31f56aa29c1b9d7325",
+        "backendPid": 48,
+        "xid": "729",
+        "tempUuid": "61e1f347-ec40-4dbd-86e9-7ea3cade4485",
+        "balance": 900
+      },
+      "client": {
+        "key": "payment-1",
+        "history": [
+          {
+            "action": "submit",
+            "xid": "729"
+          },
+          {
+            "result": "connection-lost",
+            "error": "OperationalError"
+          },
+          {
+            "action": "retry",
+            "xid": "731"
+          },
+          {
+            "result": "reconciled"
+          }
+        ],
+        "wire": {
+          "fault": "response-loss",
+          "forwarded": true,
+          "commitComplete": true,
+          "delivered": false,
+          "suppressedBytes": 18
+        }
+      },
+      "beforeRecovery": {
+        "balance": 900,
+        "effects": [
+          [
+            "payment-1",
+            100,
+            "729"
+          ]
+        ],
+        "markers": [
+          [
+            "payment-1",
+            100
+          ]
+        ]
+      },
+      "after": {
+        "balance": 900,
+        "effects": [
+          [
+            "payment-1",
+            100,
+            "729"
+          ]
+        ],
+        "markers": [
+          [
+            "payment-1",
+            100
+          ]
+        ]
+      },
+      "lineage": {
+        "parent": {
+          "network": "net_e8c0f1b18b8c660a93ca",
+          "vms": {
+            "db": "mch_db16f724bd379da86044",
+            "app": "mch_8b4b1520520287e9ecb9"
+          },
+          "disks": {
+            "db": "dsk_db8af97f8cc20b19ed78",
+            "app": "dsk_386669b65acec5addb3e"
+          },
+          "points": {
+            "db": null,
+            "app": null
+          }
+        },
+        "sourceBefore": {
+          "version": 1,
+          "appPid": 1,
+          "nonce": "c4bad321e406cc31f56aa29c1b9d7325",
+          "backendPid": 48,
+          "xid": "729",
+          "tempUuid": "61e1f347-ec40-4dbd-86e9-7ea3cade4485",
+          "balance": 900
+        },
+        "copy": {
+          "network": "net_15c5487e7392a2065b10",
+          "vms": {
+            "db": "mch_a3ed288c2c179b2744c6",
+            "app": "mch_8f0ae9ca80f0f4d5cbd4"
+          },
+          "disks": {
+            "db": "dsk_6d914c2d177d9badf470",
+            "app": "dsk_8e4f5355146db9e7bf92"
+          },
+          "points": {
+            "db": "pnt_8e9480dd6c1c26f496ef",
+            "app": "pnt_3fa2f208e0a204066ac8"
+          }
+        },
+        "sourceAfter": {
+          "proof": {
+            "version": 1,
+            "appPid": 1,
+            "nonce": "c4bad321e406cc31f56aa29c1b9d7325",
+            "backendPid": 48,
+            "xid": "729",
+            "tempUuid": "61e1f347-ec40-4dbd-86e9-7ea3cade4485",
+            "balance": 900
+          },
+          "ledger": {
+            "balance": 1000,
+            "effects": [],
+            "markers": []
+          }
+        }
+      },
+      "failure": null,
+      "verdict": "OBSERVED",
+      "elapsedMs": 5445
+    },
+    {
+      "policy": "reconcile",
+      "schedule": [
+        "request-loss"
+      ],
+      "purpose": "compare",
+      "initial": {
+        "balance": 1000,
+        "effects": [],
+        "markers": []
+      },
+      "receipts": {
+        "app": {
+          "role": "app",
+          "epoch": 1,
+          "generation": 1,
+          "sent": 658,
+          "received": 891
+        },
+        "db": {
+          "role": "db",
+          "epoch": 1,
+          "generation": 1,
+          "sent": 891,
+          "received": 658
+        }
+      },
+      "proof": {
+        "version": 1,
+        "appPid": 1,
+        "nonce": "c4bad321e406cc31f56aa29c1b9d7325",
+        "backendPid": 48,
+        "xid": "729",
+        "tempUuid": "61e1f347-ec40-4dbd-86e9-7ea3cade4485",
+        "balance": 900
+      },
+      "client": {
+        "key": "payment-1",
+        "history": [
+          {
+            "action": "submit",
+            "xid": "729"
+          },
+          {
+            "result": "connection-lost",
+            "error": "OperationalError"
+          },
+          {
+            "action": "retry",
+            "xid": "731"
+          },
+          {
+            "result": "retry-committed"
+          }
+        ],
+        "wire": {
+          "fault": "request-loss",
+          "forwarded": false,
+          "commitComplete": false,
+          "delivered": false,
+          "suppressedBytes": 0
+        }
+      },
+      "beforeRecovery": {
+        "balance": 1000,
+        "effects": [],
+        "markers": []
+      },
+      "after": {
+        "balance": 900,
+        "effects": [
+          [
+            "payment-1",
+            100,
+            "731"
+          ]
+        ],
+        "markers": [
+          [
+            "payment-1",
+            100
+          ]
+        ]
+      },
+      "lineage": {
+        "parent": {
+          "network": "net_e8c0f1b18b8c660a93ca",
+          "vms": {
+            "db": "mch_db16f724bd379da86044",
+            "app": "mch_8b4b1520520287e9ecb9"
+          },
+          "disks": {
+            "db": "dsk_db8af97f8cc20b19ed78",
+            "app": "dsk_386669b65acec5addb3e"
+          },
+          "points": {
+            "db": null,
+            "app": null
+          }
+        },
+        "sourceBefore": {
+          "version": 1,
+          "appPid": 1,
+          "nonce": "c4bad321e406cc31f56aa29c1b9d7325",
+          "backendPid": 48,
+          "xid": "729",
+          "tempUuid": "61e1f347-ec40-4dbd-86e9-7ea3cade4485",
+          "balance": 900
+        },
+        "copy": {
+          "network": "net_e2f811265d0a32e68fd8",
+          "vms": {
+            "db": "mch_e96f9133b1a60f4ecb39",
+            "app": "mch_4fe6ab5868511516b16d"
+          },
+          "disks": {
+            "db": "dsk_870145c92088d1fca007",
+            "app": "dsk_5d8295e6adced321d16b"
+          },
+          "points": {
+            "db": "pnt_8e9480dd6c1c26f496ef",
+            "app": "pnt_3fa2f208e0a204066ac8"
+          }
+        },
+        "sourceAfter": {
+          "proof": {
+            "version": 1,
+            "appPid": 1,
+            "nonce": "c4bad321e406cc31f56aa29c1b9d7325",
+            "backendPid": 48,
+            "xid": "729",
+            "tempUuid": "61e1f347-ec40-4dbd-86e9-7ea3cade4485",
+            "balance": 900
+          },
+          "ledger": {
+            "balance": 1000,
+            "effects": [],
+            "markers": []
+          }
+        }
+      },
+      "failure": null,
+      "verdict": "OBSERVED",
+      "elapsedMs": 5025
+    }
+  ],
+  "witness": {
+    "version": 1,
+    "debit": 100,
+    "policy": "blind",
+    "schedule": [
+      "response-loss"
+    ],
+    "failure": "payment_applied_more_than_once"
+  },
+  "reproduced": true,
+  "comparisons": [
+    {
+      "policy": "keyed",
+      "cut": "response-loss",
+      "passed": true
+    },
+    {
+      "policy": "keyed",
+      "cut": "request-loss",
+      "passed": true
+    },
+    {
+      "policy": "reconcile",
+      "cut": "response-loss",
+      "passed": true
+    },
+    {
+      "policy": "reconcile",
+      "cut": "request-loss",
+      "passed": true
+    }
+  ],
+  "cleanup": "completed"
+}

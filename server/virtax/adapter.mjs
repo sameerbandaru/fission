@@ -7,6 +7,13 @@ import { snapshot as inventorySnapshotOf } from '../../scripts/inventory.mjs'
 const ROLES = ['db', 'app']
 const DECISIONS = ['commit', 'rollback', 'extra']
 const GUEST = ['python3', '/opt/fission/guest.py', 'rpc']
+const GUEST_CONTENTION = ['python3', '/opt/fission/contention_guest.py', 'rpc']
+const CONTENTION_PARTICIPANTS = [
+  { id: 'db', role: 'db' },
+  { id: 'app-a', role: 'app' },
+  { id: 'app-b', role: 'app' },
+]
+const CONTENTION_SESSIONS = ['app-a', 'app-b']
 
 export class ProviderError extends Error {
   constructor(message, { providerIds = [], partial = null, cause } = {}) {
@@ -102,6 +109,26 @@ export function createAdapter(client, options = {}) {
       return response.value
     } catch (error) {
       throw wrapProviderError('guest rpc failed', idsOf(vm), error)
+    }
+  }
+
+  async function rpcContention(vm, op, ...args) {
+    try {
+      // contention_guest.py decodes each argument with json.loads, including PID lists.
+      const command = [...GUEST_CONTENTION, op, ...args.map(value => JSON.stringify(value))]
+      const result = await client.machine.exec(vm, command, {
+        timeout: rpcTimeoutMs / 1000,
+      })
+      if (result.code !== 0) throw new Error(Buffer.from(result.errors).toString())
+      const response = JSON.parse(Buffer.from(result.output).toString())
+      if (response.error !== undefined) throw new Error(String(response.error))
+      return response.value
+    } catch (error) {
+      // Link commands carry a one-use ticket. Never propagate echoed command arguments.
+      if (op === 'listen_session' || op === 'join_session') {
+        throw new ProviderError('contention guest link RPC failed', { providerIds: idsOf(vm) })
+      }
+      throw wrapProviderError('contention guest rpc failed', idsOf(vm), error)
     }
   }
 
@@ -229,6 +256,186 @@ export function createAdapter(client, options = {}) {
         partial: error instanceof ProviderError ? error.partial : null,
         cause: error,
       })
+    }
+  }
+
+  async function createContentionGroup({
+    label, name, image, debit, registryCredential, points, onResource, transport = 'relay',
+  } = {}) {
+    if (typeof label !== 'string' || !label) {
+      throw new Error('createContentionGroup label must be a non-empty string')
+    }
+    if (typeof name !== 'string' || !name) {
+      throw new Error('createContentionGroup name must be a non-empty string')
+    }
+    if (typeof image !== 'string' || !image) {
+      throw new Error('createContentionGroup image must be a non-empty string')
+    }
+    if (onResource !== undefined && typeof onResource !== 'function') {
+      throw new Error('createContentionGroup onResource must be a function')
+    }
+    if (registryCredential !== undefined &&
+      (typeof registryCredential !== 'string' || !registryCredential)) {
+      throw new Error('createContentionGroup registryCredential must be a non-empty string')
+    }
+    if (points !== undefined && points !== null &&
+      (typeof points !== 'object' || Array.isArray(points))) {
+      throw new Error('createContentionGroup points must be an object')
+    }
+    if (transport !== 'relay' && transport !== 'framed') {
+      throw new Error(`createContentionGroup unknown transport ${JSON.stringify(transport)}`)
+    }
+    const manifest = { network: null, vms: {}, disks: {}, points: {} }
+    const manifestIds = () => {
+      const ids = []
+      if (typeof manifest.network === 'string') ids.push(manifest.network)
+      for (const kind of ['vms', 'disks', 'points']) {
+        for (const id of Object.values(manifest[kind])) {
+          if (typeof id === 'string' && id.length > 0) ids.push(id)
+        }
+      }
+      return ids
+    }
+    try {
+      const network = await client.network.create({ name })
+      manifest.network = network.id
+      onResource?.({ kind: 'network', id: network.id, resource: network })
+      const group = {
+        resources: { network: network.id, vms: {}, disks: {}, points: {} },
+        ip: undefined,
+        db: null,
+        apps: {},
+        transport,
+        proofVersion: transport === 'framed' ? 2 : 1,
+        sessions: CONTENTION_SESSIONS.map(id => ({ id, appId: id, dbId: 'db' })),
+      }
+      for (const participant of CONTENTION_PARTICIPANTS) {
+        const { id, role } = participant
+        const selected = points ? points[id] : null
+        const from = selected
+          ? await client.image.point(selected, deadline())
+          : await client.image.oci(image, {
+              ...(registryCredential ? { credentials: registryCredential } : {}),
+              ...deadline(),
+            })
+        if (selected && from.disk === selected.disks?.boot) {
+          throw new Error(`restored disk reuses the point boot disk for ${id}`)
+        }
+        manifest.disks[id] = from.disk
+        onResource?.({ kind: 'disk', role: id, id: from.disk, resource: from })
+        if (selected && from.point !== selected.id) {
+          throw new Error(`point ${selected.id} restored as ${String(from.point)}`)
+        }
+        const vm = await client.machine.create({
+          name: `${name}-${id}`,
+          from,
+          ...(!points && {
+            env: {
+              ROLE: role, SESSION_ID: id, DEBIT: String(debit),
+              ...(transport === 'framed' ? { FISSION_TRANSPORT: 'framed' } : {}),
+            },
+            memory: 512 * 1024 ** 2,
+          }),
+          devices: [client.machine.device.net({ name: 'main', network, egress: false })],
+        })
+        manifest.vms[id] = vm.id
+        manifest.points[id] = from.point ?? null
+        onResource?.({ kind: 'vm', role: id, id: vm.id, resource: vm })
+        log(label, id, vm.id, from.disk, network.id)
+        const running = await client.machine.until(vm, 'running', deadline())
+        const net = await client.machine.net(running, 'main')
+        if (net.network !== network.id) {
+          throw new Error(`guest ${id} net is on ${String(net.network)}, expected ${network.id}`)
+        }
+        if (net.egress !== false) throw new Error(`guest ${id} net has egress enabled`)
+        if (id === 'db') group.ip = net.ip
+        const pingStart = clock.now()
+        const maxPings = Math.max(1, Math.ceil(pingTimeoutMs / pingIntervalMs))
+        for (let attempt = 1; ; attempt++) {
+          try {
+            const answer = await rpcContention(vm, 'ping')
+            if (!answer || answer.role !== role || answer.sessionId !== id) {
+              throw new Error(
+                `guest ${id} ping answered ${JSON.stringify(answer)}, expected role=${role} session=${id}`,
+              )
+            }
+            if (transport === 'framed') {
+              if (role === 'app') {
+                const status = await rpcContention(vm, 'status')
+                if (!status || !status.relay || status.relay.sentOffset === undefined) {
+                  throw new Error(`guest ${id} image does not support framed transport`)
+                }
+              } else {
+                const receipts = await rpcContention(vm, 'framed_receipts')
+                if (receipts === null || typeof receipts !== 'object' || Array.isArray(receipts)) {
+                  throw new Error(`guest ${id} image does not support framed transport`)
+                }
+              }
+            }
+            break
+          } catch (error) {
+            if (clock.elapsed(pingStart) >= pingTimeoutMs || attempt > maxPings) {
+              throw new ProviderError(`guest ${id} ping timeout: ${messageOf(error)}`, {
+                providerIds: idsOf(vm),
+                cause: error,
+              })
+            }
+            await sleepFn(pingIntervalMs)
+          }
+        }
+        group.resources.vms[id] = vm.id
+        group.resources.disks[id] = from.disk
+        group.resources.points[id] = from.point ?? null
+        if (role === 'db') group.db = running
+        else group.apps[id] = running
+      }
+      if (points) {
+        for (const id of CONTENTION_PARTICIPANTS.map(p => p.id)) {
+          if (group.resources.points[id] !== points[id].id) {
+            throw new Error(`${id} point mapping does not match the restored point`)
+          }
+        }
+      }
+      await linkContention(group)
+      return group
+    } catch (error) {
+      const extra = error instanceof ProviderError ? error.providerIds : []
+      throw new ProviderError(`contention group ${label} failed: ${messageOf(error)}`, {
+        providerIds: [...manifestIds(), ...extra],
+        partial: error instanceof ProviderError ? error.partial : null,
+        cause: error,
+      })
+    }
+  }
+
+  async function linkContention(group, sessionIds = CONTENTION_SESSIONS) {
+    if (group === null || typeof group !== 'object' || group.resources === null ||
+      typeof group.resources !== 'object') {
+      throw new Error('linkContention group must be an object')
+    }
+    const dbVm = group.resources.vms?.db
+    if (typeof dbVm !== 'string' || !dbVm) throw new Error('linkContention group is missing db')
+    try {
+      for (const sessionId of sessionIds) {
+        const appVm = group.resources.vms?.[sessionId]
+        if (typeof appVm !== 'string' || !appVm) {
+          throw new Error(`linkContention group is missing ${sessionId}`)
+        }
+        const ticket = randomBytes(32).toString('hex')
+        const listen = await rpcContention(dbVm, 'listen_session', sessionId, ticket)
+        const port = listen?.port
+        if (!Number.isInteger(port) || port <= 0) {
+          throw new Error(`db did not return a listen port for ${sessionId}`)
+        }
+        await rpcContention(appVm, 'join_session', group.ip, String(port), ticket)
+        const attached = await rpcContention(dbVm, 'wait_attached', sessionId)
+        if (!attached || attached.phase !== 'open') {
+          throw new Error(`session ${sessionId} did not attach`)
+        }
+      }
+      return true
+    } catch (error) {
+      throw wrapProviderError('contention link failed', groupIds(group), error)
     }
   }
 
@@ -428,6 +635,10 @@ export function createAdapter(client, options = {}) {
     rpc,
     link,
     createPair,
+    rpcContention,
+    contentionRpc: rpcContention,
+    createContentionGroup,
+    linkContention,
     getPoint,
     readNet,
     capture,

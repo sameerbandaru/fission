@@ -6,12 +6,14 @@ import { compareSnapshots, validateSnapshot } from '../../scripts/inventory.mjs'
 // Constants
 // ---------------------------------------------------------------------------
 
+import { CONTENTION_OUTCOMES } from '../domain/contention.mjs'
+
 export const KINDS = ['pause', 'branch', 'cold-query', 'restored-query']
 export const EVIDENCE_SOURCES = ['simulated', 'local-postgresql', 'live-virtax', 'unknown']
 
 const P95_MIN_SAMPLES = 20
 const REDACTED = '[redacted]'
-const SENSITIVE_KEY = /secret|token|ticket|password|credential|apikey|authorization/i
+const SENSITIVE_KEY = /secret|token|ticket|password|credential|apikey|authorization|^query$|^sql$/i
 
 const FAILED_OPERATION_STATES = ['failed', 'blocked', 'unknown']
 const FAILED_CHECKPOINT_STATUSES = ['aborted', 'blocked', 'failed']
@@ -207,7 +209,9 @@ function validateRun(run) {
   requireNonEmptyString(run.imageDigest, 'snapshot.run.imageDigest')
   requireNonEmptyString(run.clusterId, 'snapshot.run.clusterId')
   requirePlainObject(run.source, 'snapshot.run.source')
-  requireNonEmptyString(run.source.app, 'snapshot.run.source.app')
+  if (run.workload === 'contention') {
+    for (const id of ['app-a', 'app-b']) requireNonEmptyString(run.source[id], 'snapshot.run.source.' + id)
+  } else requireNonEmptyString(run.source.app, 'snapshot.run.source.app')
   requireNonEmptyString(run.source.db, 'snapshot.run.source.db')
   requireFiniteNumber(run.debit, 'snapshot.run.debit')
   requireFiniteNumber(run.openingAmount, 'snapshot.run.openingAmount')
@@ -248,6 +252,7 @@ function deriveLineageSource(topology) {
   if (!isPlainObject(topology)) return null
   const pickPair = value => {
     if (!isPlainObject(value)) return null
+    if ('app-a' in value) return { 'app-a': value['app-a'], 'app-b': value['app-b'], db: value.db }
     return { app: value.app ?? null, db: value.db ?? null }
   }
   return {
@@ -323,7 +328,7 @@ export function buildReport({
   const run = snapshot.run
   let outcomesByDecision
   try {
-    outcomesByDecision = expectedOutcomes(run.debit).outcomes
+    outcomesByDecision = run.workload === 'contention' ? CONTENTION_OUTCOMES : expectedOutcomes(run.debit).outcomes
   } catch (error) {
     throw new ValidationError(`snapshot.run.debit: ${error.message}`)
   }
@@ -358,6 +363,7 @@ export function buildReport({
       mapping: branch.mapping ?? null,
       matchedProof: branch.matchedProof ?? null,
       decisionIntent: branch.decisionIntent ?? null,
+      ...(run.workload === 'contention' ? { steps: branch.steps } : {}),
       decisionReceipt: branch.decisionReceipt ?? null,
       finalObserver: branch.finalObserver ?? null,
     })),

@@ -2,3 +2,12 @@
 !guest.py
 !relay.py
 !start.sh
+!payment_lab.py
+!commit_gate.py
+!pg_v3_protocol.py
+!multi_relay.py
+!lock_graph.py
+!contention_guest.py
+!start_contention.sh
+!framed_relay.py
+!framed_transport.py

@@ -186,6 +186,35 @@ function parseJsonOutput(result) {
   return JSON.parse(result.stdout)
 }
 
+test('F83 contention init, workload guard and report redaction share the API', async t => {
+  const { env, store, api } = await startTestServer(t)
+  const init = await runCli(env, ['init', 'locks', '--workload', 'contention', '--json'])
+  assert.equal(init.code, 0, init.stderr)
+  const { run } = parseJsonOutput(init)
+  assert.deepEqual(run.sessions.map(s => s.id), ['app-a', 'app-b'])
+  assert.equal(run.debit, 100)
+  assert.equal((await runCli(env, ['init', 'locks', '--workload', 'contention', '--debit', '125'])).code, 2)
+  assert.equal((await runCli(env, ['init', 'locks', '--transport', 'framed'])).code, 2)
+  assert.equal((await runCli(env, ['init', 'locks', '--workload', 'contention', '--transport', 'bogus'])).code, 2)
+  const framed = await runCli(env, ['init', 'framed-locks', '--workload', 'contention', '--transport', 'framed', '--json'])
+  assert.equal(framed.code, 0, framed.stderr)
+  assert.equal(parseJsonOutput(framed).run.transport, 'framed')
+  assert.equal(parseJsonOutput(framed).run.proofVersion, 2)
+  const bad = await apiJson(api, 'POST', '/v1/runs/locks/branches/br-1/decisions',
+    { decision: 'commit', expectedRevision: 0, requestId: 'wrong' })
+  assert.equal(bad.status, 400)
+  assert.equal(store.snapshot('locks').operations.length, 0)
+  store.appendEvent('locks', 'source.ready', {
+    proof: { graph: { sessions: { 1: { query: 'private-sql' } } }, ticket: 'private-ticket' },
+  })
+  for (const command of ['inspect', 'report']) {
+    const result = await runCli(env, [command, 'locks', '--json'])
+    assert.equal(result.code, 0, result.stderr)
+    assert.doesNotMatch(result.stdout, /private-sql|private-ticket/)
+    assert.match(result.stdout, /redacted/)
+  }
+})
+
 test('CLI script: init through destroy against the test server', async (t) => {
   const { api, env } = await startTestServer(t)
 

@@ -105,7 +105,10 @@ function buildOwned(run, resources, topology) {
       logicalName: 'source-network',
       dependencies: [],
     })
-    for (const role of ROLES) {
+    const topologyRoles = isPlainObject(topology.vms) && Object.keys(topology.vms).length > 0
+      ? Object.keys(topology.vms)
+      : ROLES
+    for (const role of topologyRoles) {
       add({
         kind: 'disk',
         id: topology.disks?.[role],
@@ -113,7 +116,7 @@ function buildOwned(run, resources, topology) {
         dependencies: [...networkDeps],
       })
     }
-    for (const role of ROLES) {
+    for (const role of topologyRoles) {
       const vm = typeof run.source?.[role] === 'string' && run.source[role].length > 0
         ? run.source[role]
         : topology.vms?.[role]

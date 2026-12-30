@@ -26,6 +26,7 @@ const EXPECTED_TABLES = [
   'resources',
   'checkpoints',
   'branches',
+  'branch_steps',
   'events',
   'outbox',
   'writer_lock',
@@ -69,7 +70,7 @@ function capture(requestId, expectedRevision, name = 'p1') {
 test('migrations: fresh database reports latest schema version, creates tables, and reopening does not duplicate', (t) => {
   const path = tempPath(t)
   const store = openTest(path)
-  assert.equal(SCHEMA_VERSION, 1)
+  assert.equal(SCHEMA_VERSION, 4)
   assert.equal(store.schemaVersion(), SCHEMA_VERSION)
   store.close()
 
@@ -191,6 +192,215 @@ test('createRun persists defaults and emits the first event', (t) => {
 
   assert.throws(() => store.createRun(RUN), ValidationError)
   assert.throws(() => store.getRun('missing'), NotFoundError)
+  store.close()
+})
+
+test('createRun persists the contention workload with two sessions and emits it', (t) => {
+  const store = openTest(tempPath(t))
+  const contention = {
+    id: 'run-c',
+    imageDigest: 'sha256:abc123',
+    clusterId: 'cluster-1',
+    workload: 'contention',
+    transport: 'relay',
+    source: { db: 'vm-db', 'app-a': 'vm-a', 'app-b': 'vm-b' },
+    sessions: [
+      { id: 'app-a', appId: 'app-a', dbId: 'db' },
+      { id: 'app-b', appId: 'app-b', dbId: 'db' },
+    ],
+    debit: 100,
+  }
+  const run = store.createRun(contention)
+  assert.deepEqual(run, {
+    id: 'run-c',
+    revision: 0,
+    phase: 'source',
+    imageDigest: 'sha256:abc123',
+    clusterId: 'cluster-1',
+    workload: 'contention',
+    transport: 'relay',
+    proofVersion: 1,
+    source: { db: 'vm-db', 'app-a': 'vm-a', 'app-b': 'vm-b' },
+    sessions: [
+      { id: 'app-a', appId: 'app-a', dbId: 'db' },
+      { id: 'app-b', appId: 'app-b', dbId: 'db' },
+    ],
+    nextEpoch: 1,
+    openingAmount: 1000,
+    debit: 100,
+    createdAt: run.createdAt,
+    updatedAt: run.createdAt,
+  })
+  assert.deepEqual(store.getRun('run-c'), run)
+  const [event] = store.events('run-c')
+  assert.equal(event.type, 'run.created')
+  assert.deepEqual(event.data, {
+    workload: 'contention',
+    transport: 'relay',
+    proofVersion: 1,
+    imageDigest: 'sha256:abc123',
+    clusterId: 'cluster-1',
+    source: { db: 'vm-db', 'app-a': 'vm-a', 'app-b': 'vm-b' },
+    sessions: [
+      { id: 'app-a', appId: 'app-a', dbId: 'db' },
+      { id: 'app-b', appId: 'app-b', dbId: 'db' },
+    ],
+    debit: 100,
+    openingAmount: 1000,
+  })
+  assert.deepEqual(store.snapshot('run-c').run, run)
+  store.close()
+})
+
+test('createRun persists framed transport and proof version, rejecting pair+frames', (t) => {
+  const store = openTest(tempPath(t))
+  const framed = {
+    id: 'run-f',
+    imageDigest: 'sha256:abc123',
+    clusterId: 'cluster-1',
+    workload: 'contention',
+    transport: 'framed',
+    source: { db: 'vm-db', 'app-a': 'vm-a', 'app-b': 'vm-b' },
+    sessions: [
+      { id: 'app-a', appId: 'app-a', dbId: 'db' },
+      { id: 'app-b', appId: 'app-b', dbId: 'db' },
+    ],
+    debit: 100,
+  }
+  const run = store.createRun(framed)
+  assert.equal(run.transport, 'framed')
+  assert.equal(run.proofVersion, 2)
+  assert.equal(store.events('run-f')[0].data.transport, 'framed')
+  assert.equal(store.events('run-f')[0].data.proofVersion, 2)
+  assert.throws(
+    () => store.createRun({
+      id: 'run-bad', imageDigest: 'sha256:abc123', clusterId: 'cluster-1',
+      transport: 'framed', source: { app: 'vm-a', db: 'vm-db' }, debit: 100,
+    }),
+    error => error instanceof ValidationError && /pair workload does not support framed/.test(error.message),
+  )
+  assert.throws(() => store.getRun('run-bad'), NotFoundError)
+  store.close()
+})
+
+test('createRun rejects invalid contention identities before any record or resource exists', (t) => {
+  const store = openTest(tempPath(t))
+  const base = {
+    id: 'run-c',
+    imageDigest: 'sha256:abc123',
+    clusterId: 'cluster-1',
+    workload: 'contention',
+    source: { db: 'vm-db', 'app-a': 'vm-a', 'app-b': 'vm-b' },
+    sessions: [
+      { id: 'app-a', appId: 'app-a', dbId: 'db' },
+      { id: 'app-b', appId: 'app-b', dbId: 'db' },
+    ],
+    debit: 100,
+  }
+  const bad = [
+    { ...base, source: { db: 'vm-db', 'app-a': 'vm-a' } },
+    { ...base, source: { ...base.source, 'app-b': 'vm-a' } },
+    { ...base, source: { ...base.source, 'app-c': 'vm-c' } },
+    { ...base, sessions: base.sessions.slice(0, 1) },
+    { ...base, sessions: [base.sessions[0], { ...base.sessions[0] }] },
+    { ...base, sessions: [{ ...base.sessions[0], dbId: 'app-b' }, base.sessions[1]] },
+    { ...base, workload: 'contention', sessions: undefined },
+  ]
+  for (const input of bad) {
+    assert.throws(
+      () => store.createRun(input),
+      error => error instanceof ValidationError && error.code === 'invalid',
+      JSON.stringify(input),
+    )
+  }
+  assert.throws(() => store.getRun('run-c'), NotFoundError)
+  assert.equal(store.resources().length, 0)
+  store.close()
+})
+
+test('migration v1 journal keeps pair run shape and behavior after upgrading to v2', (t) => {
+  const path = tempPath(t)
+  const raw = new DatabaseSync(path)
+  raw.exec(`
+    CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL);
+    INSERT INTO schema_migrations (version, applied_at) VALUES (1, '2026-12-26T00:00:00.000Z');
+    CREATE TABLE runs (
+      id TEXT PRIMARY KEY, revision INTEGER NOT NULL DEFAULT 0, phase TEXT NOT NULL,
+      image_digest TEXT NOT NULL, cluster_id TEXT NOT NULL,
+      source_app TEXT NOT NULL, source_db TEXT NOT NULL,
+      next_epoch INTEGER NOT NULL DEFAULT 1, opening_amount INTEGER NOT NULL DEFAULT 1000,
+      debit INTEGER NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    );
+    CREATE TABLE operations (
+      request_id TEXT PRIMARY KEY, input_digest TEXT NOT NULL, run_id TEXT NOT NULL REFERENCES runs(id),
+      expected_revision INTEGER NOT NULL, state TEXT NOT NULL, revision INTEGER NOT NULL,
+      payload TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, error TEXT
+    );
+    CREATE TABLE resources (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, operation_id TEXT, logical_name TEXT NOT NULL,
+      cluster TEXT, kind TEXT NOT NULL, provider_id TEXT NOT NULL,
+      dependencies TEXT NOT NULL DEFAULT '[]', owner_evidence TEXT,
+      lifecycle TEXT NOT NULL DEFAULT 'created', created_at TEXT NOT NULL,
+      UNIQUE(kind, provider_id)
+    );
+    CREATE TABLE checkpoints (
+      run_id TEXT NOT NULL REFERENCES runs(id), epoch INTEGER NOT NULL, status TEXT NOT NULL,
+      source_proof TEXT, receipts TEXT, mapping TEXT, topology TEXT, publication_time TEXT,
+      created_at TEXT NOT NULL, updated_at TEXT NOT NULL, PRIMARY KEY(run_id, epoch)
+    );
+    CREATE TABLE branches (
+      branch_id TEXT PRIMARY KEY, run_id TEXT NOT NULL REFERENCES runs(id), checkpoint_id TEXT,
+      network_id TEXT, mapping TEXT, matched_proof TEXT, decision_intent TEXT,
+      decision_receipt TEXT, final_observer INTEGER, state TEXT NOT NULL DEFAULT 'created',
+      created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    );
+    CREATE TABLE events (
+      run_id TEXT NOT NULL REFERENCES runs(id), seq INTEGER NOT NULL, operation_id TEXT,
+      at TEXT NOT NULL, type TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY(run_id, seq)
+    );
+    CREATE TABLE outbox (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, operation_id TEXT NOT NULL, kind TEXT NOT NULL,
+      payload TEXT NOT NULL, state TEXT NOT NULL DEFAULT 'pending',
+      attempts INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL,
+      dispatched_at TEXT, error TEXT
+    );
+    CREATE TABLE writer_lock (
+      id INTEGER PRIMARY KEY CHECK (id = 1), owner TEXT NOT NULL,
+      pid INTEGER NOT NULL, acquired_at TEXT NOT NULL
+    );
+    INSERT INTO runs VALUES (
+      'run-1', 0, 'source', 'sha256:abc123', 'cluster-1', 'vm-app', 'vm-db',
+      1, 1000, 100, '2026-12-26T00:00:00.000Z', '2026-12-26T00:00:00.000Z'
+    );
+    INSERT INTO events VALUES (
+      'run-1', 1, NULL, '2026-12-26T00:00:00.000Z', 'run.created',
+      '{"imageDigest":"sha256:abc123","clusterId":"cluster-1","source":{"app":"vm-app","db":"vm-db"},"debit":100,"openingAmount":1000}'
+    );
+  `)
+  raw.close()
+
+  const store = openTest(path)
+  assert.equal(store.schemaVersion(), 4)
+  const run = store.getRun('run-1')
+  assert.deepEqual(run, {
+    id: 'run-1',
+    revision: 0,
+    phase: 'source',
+    imageDigest: 'sha256:abc123',
+    clusterId: 'cluster-1',
+    source: { app: 'vm-app', db: 'vm-db' },
+    nextEpoch: 1,
+    openingAmount: 1000,
+    debit: 100,
+    createdAt: '2026-12-26T00:00:00.000Z',
+    updatedAt: '2026-12-26T00:00:00.000Z',
+  })
+  assert.equal(run.workload, undefined)
+  assert.equal(run.sessions, undefined)
+  assert.equal(store.events('run-1')[0].type, 'run.created')
+  const accepted = store.submitCommand(capture('req-1', 0))
+  assert.equal(accepted.run.revision, 1)
+  assert.equal(accepted.operation.state, 'queued')
   store.close()
 })
 

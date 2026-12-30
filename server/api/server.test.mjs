@@ -1580,3 +1580,41 @@ test('console: GET / serves HTML with the escaped secret meta; assets and guards
   assert.ok(escaped.text.includes(`<meta name="fission-secret" content="a&lt;b&gt;&amp;&quot;c&#39;d">`))
   assert.ok(!escaped.text.includes(`content="a<b>`))
 })
+
+test('F90 opt-in framed transport validation and persistence through the API', async (t) => {
+  const env = await startEnv(t)
+  const { api, store } = env
+  const framed = {
+    requestId: 'req-framed',
+    runId: 'run-framed',
+    imageDigest: 'sha256:abc123',
+    clusterId: 'cluster-1',
+    workload: 'contention',
+    transport: 'framed',
+    source: { db: 'vm-db', 'app-a': 'vm-a', 'app-b': 'vm-b' },
+    sessions: [
+      { id: 'app-a', appId: 'app-a', dbId: 'db' },
+      { id: 'app-b', appId: 'app-b', dbId: 'db' },
+    ],
+    debit: 100,
+  }
+  const created = await callJson(api, 'POST', '/v1/runs', framed)
+  assert.equal(created.status, 201)
+  assert.equal(created.json.run.transport, 'framed')
+  assert.equal(created.json.run.proofVersion, 2)
+  assert.equal(store.getRun('run-framed').transport, 'framed')
+  const duplicate = await callJson(api, 'POST', '/v1/runs', framed)
+  assert.equal(duplicate.status, 200)
+  assert.equal(duplicate.json.duplicate, true)
+  const pairFramed = await callJson(api, 'POST', '/v1/runs', {
+    requestId: 'req-pair-framed', runId: 'run-pair-framed',
+    imageDigest: 'sha256:abc123', clusterId: 'cluster-1',
+    transport: 'framed', source: { app: 'vm-app', db: 'vm-db' }, debit: 100,
+  })
+  assert.equal(pairFramed.status, 422)
+  assert.match(pairFramed.json.error, /pair workload does not support framed/)
+  const badTransport = await callJson(api, 'POST', '/v1/runs', {
+    ...framed, requestId: 'req-bad', runId: 'run-bad-transport', transport: 'bogus',
+  })
+  assert.equal(badTransport.status, 422)
+})

@@ -30,6 +30,7 @@ from framed_relay import (
     Frame,
     FramedChannelEndpoint,
     ProtocolError,
+    perform_resume_handshake,
     read_frame,
 )
 from pg_v3_protocol import PgV3StreamParser, PgWireState
@@ -120,31 +121,7 @@ class TransparentPgV3Proxy:
             self.worker.start()
 
     def _resume_handshake(self, link):
-        cur_epoch = self.ep.epoch
-        if self.role == "app":
-            link.sendall(Frame(kind=KIND_RESUME, epoch=cur_epoch, seq=0).encode())
-            peer_ack = read_frame(link)
-            if peer_ack.kind != KIND_ACK:
-                raise ProtocolError(f"expected ACK during resume, got {peer_ack.kind}")
-            for f in self.ep.frames_to_retransmit(peer_ack.seq):
-                link.sendall(Frame(kind=KIND_DATA, epoch=cur_epoch, seq=f.seq, payload=f.payload).encode())
-            peer_resume = read_frame(link)
-            if peer_resume.kind != KIND_RESUME:
-                raise ProtocolError(f"expected peer RESUME, got {peer_resume.kind}")
-            st = self.ep.checkpoint()
-            link.sendall(Frame(kind=KIND_ACK, epoch=cur_epoch, seq=st.received_offset).encode())
-        else:
-            peer_resume = read_frame(link)
-            if peer_resume.kind != KIND_RESUME:
-                raise ProtocolError(f"expected app RESUME, got {peer_resume.kind}")
-            st = self.ep.checkpoint()
-            link.sendall(Frame(kind=KIND_ACK, epoch=cur_epoch, seq=st.received_offset).encode())
-            link.sendall(Frame(kind=KIND_RESUME, epoch=cur_epoch, seq=0).encode())
-            peer_ack = read_frame(link)
-            if peer_ack.kind != KIND_ACK:
-                raise ProtocolError(f"expected app ACK during resume, got {peer_ack.kind}")
-            for f in self.ep.frames_to_retransmit(peer_ack.seq):
-                link.sendall(Frame(kind=KIND_DATA, epoch=cur_epoch, seq=f.seq, payload=f.payload).encode())
+        return perform_resume_handshake(self.role, link, self.ep)
 
     def _pump(self, link):
         local = self.local

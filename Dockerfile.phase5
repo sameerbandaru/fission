@@ -1,0 +1,7 @@
+FROM debian:bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends python3-psycopg postgresql-15 \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /opt/fission
+COPY relay.py guest.py payment_lab.py pg_v3_protocol.py commit_gate.py start.sh ./
+ENV FISSION_GUEST=payment_lab.py
+ENTRYPOINT ["/bin/sh", "/opt/fission/start.sh"]

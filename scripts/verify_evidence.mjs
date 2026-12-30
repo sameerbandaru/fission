@@ -5,6 +5,9 @@
 
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { isDeepStrictEqual } from 'node:util'
+import { judge } from '../server/discovery/search.mjs'
+import { compareContentionStates } from '../server/domain/contention.mjs'
 
 const EVIDENCE_DIR = join(process.cwd(), 'docs', 'evidence')
 const SECRET_PATTERN = /bxd_[A-Za-z0-9_-]{8,}|gho_[A-Za-z0-9]{12,}|ghp_[A-Za-z0-9]{12,}|BEGIN [A-Z ]*PRIVATE KEY/
@@ -118,6 +121,177 @@ if (parsed['F63-live-virtax-density.json']) {
   const d = parsed['F63-live-virtax-density.json']
   ok('F63:65-live-vms', d.maxSimultaneousVms === 65 && d.restoredVmsVerified === 64 && d.latencySummary.p95Ms !== null && d.cleanup?.afterPoolUsedBytes === 0)
   checkCleanup('F63-live-virtax-density.json')
+}
+
+const discovery = parsed['F72-local-discovery.json']
+const witness = parsed['F74-local-witness.json']
+ok('F72:local-only', discovery?.evidenceSource === 'local-postgresql' &&
+  discovery.cleanup === 'completed' && discovery.verdict === 'VIOLATED')
+if (discovery) {
+  const trials = discovery.trials
+  for (const [index, trial] of trials.entries()) {
+    try {
+      const failure = judge(trial, discovery.debit)
+      ok('F72:trial-' + index, trial.failure === failure &&
+        trial.verdict === (failure ? 'VIOLATED' : 'OBSERVED'))
+    } catch { ok('F72:trial-' + index, false) }
+  }
+  ok('F73:reduced', trials.some(t => t.purpose === 'search' && t.schedule.length === 3 &&
+    t.failure === witness?.failure) && trials.some(t => t.purpose === 'shrink' &&
+    t.schedule.length === 1 && t.failure === witness?.failure))
+  ok('F74:reproduced', isDeepStrictEqual(witness, discovery.witness) &&
+    witness?.failure === 'payment_applied_more_than_once' && witness.debit === discovery.debit &&
+    isDeepStrictEqual(witness.schedule, ['response-loss']) && discovery.reproduced &&
+    trials.some(t => t.purpose === 'reproduce' && t.policy === witness.policy &&
+      isDeepStrictEqual(t.schedule, witness.schedule) && t.failure === witness.failure))
+  for (const policy of ['keyed', 'reconcile']) {
+    for (const cut of ['request-loss', 'response-loss']) {
+      ok('F75:' + policy + '-' + cut, trials.some(t => t.purpose === 'compare' &&
+        t.policy === policy && isDeepStrictEqual(t.schedule, [cut]) && t.failure === null &&
+        t.after.balance === 1000 - discovery.debit))
+    }
+  }
+}
+
+const live = name => parsed['F76-live-' + name + '.json']
+const baseline = live('baseline')
+const seen = new Set()
+function fresh(id) {
+  if (!id || seen.has(id)) return false
+  seen.add(id)
+  return true
+}
+ok('F76:witness', isDeepStrictEqual(live('witness'), witness))
+for (const name of ['discovery', 'replay']) {
+  const report = live(name)
+  const active = live(name === 'discovery' ? 'active' : 'replay-active')
+  const end = live(name + '-after')
+  const check = (label, pass) => ok('F76:' + name + ':' + label, pass)
+  check('live', report?.evidenceSource === 'live-virtax' && report.verdict === 'VIOLATED' &&
+    report.reproduced && report.debit === 100 && report.cleanup === 'completed' &&
+    isDeepStrictEqual(report.witness, live('witness')))
+  if (!report || !active || !baseline || !end) {
+    check('artifacts', false)
+    continue
+  }
+  const { trials } = report
+  const { parent, copy, sourceBefore } = trials[0].lineage
+  const ids = pair => [pair.network, ...Object.values(pair.vms), ...Object.values(pair.disks)]
+  check('fresh source', [...ids(parent), ...Object.values(copy.points), sourceBefore.nonce].every(fresh))
+  const expectedVMs = [...Object.values(parent.vms), ...Object.values(copy.vms)]
+  check('four running VMs', expectedVMs.length === 4 && active.resources.machines.length === 4 &&
+    expectedVMs.every(id => active.resources.machines.some(m => m.id === id && m.phase === 'running')))
+  check('points', ['db','app'].every(role => active.resources.points.some(p =>
+    p.ready && p.of === parent.vms[role] && p.id === copy.points[role])))
+  check('cleanup', end.cluster.build === baseline.cluster.build && end.cluster.totals.poolUsed === 0 &&
+    isDeepStrictEqual(baseline.resources, {machines: [], disks: [], networks: [], points: []}) &&
+    isDeepStrictEqual(end.resources, baseline.resources))
+  for (const [i, t] of trials.entries()) {
+    const l = t.lineage
+    check('lineage ' + i, isDeepStrictEqual(l.parent, parent) &&
+      isDeepStrictEqual(l.copy.points, copy.points) && ids(l.copy).every(fresh) &&
+      isDeepStrictEqual(l.sourceBefore, sourceBefore) && isDeepStrictEqual(t.proof, sourceBefore) &&
+      isDeepStrictEqual(l.sourceAfter, { proof: sourceBefore, ledger: {balance: 1000, effects: [], markers: []} }))
+    try {
+      const expected = t.policy === 'blind' && t.schedule.at(-1) === 'response-loss' ? witness.failure : null
+      check('payment ' + i, judge(t, report.debit) === expected && t.failure === expected &&
+        t.after.balance === (expected ? 800 : 900))
+    } catch { check('payment ' + i, false) }
+  }
+  check('search', trials.some(t => t.purpose === 'search' && t.failure === witness.failure &&
+    t.schedule.length === (name === 'discovery' ? 3 : 1)))
+  check('repeat', trials.some(t => t.purpose === 'reproduce' && t.failure === witness.failure &&
+    isDeepStrictEqual(t.schedule, witness.schedule)))
+  for (const policy of ['keyed', 'reconcile']) {
+    for (const cut of ['request-loss', 'response-loss']) {
+      check(policy + '-' + cut, trials.some(t => t.purpose === 'compare' &&
+        t.policy === policy && isDeepStrictEqual(t.schedule, [cut]) && t.failure === null))
+    }
+  }
+}
+
+// F85 is required. Compare independent guest reads with the coordinator journal.
+try {
+  const e = parsed['F85-live-virtax-coordinator.json']
+  const { report, beforeDecisions, final, cleanup, isolation } = e
+  const active = e.active.resources
+  const groups = [report.vmLineage.source, ...report.vmLineage.branches.map(b => b.mapping)]
+  const ids = key => groups.flatMap(g => Object.values(g[key]))
+  ok('F85 live lineage', report.evidenceSource === 'live-virtax' &&
+    groups.length === 4 && new Set(groups.map(g => g.network)).size === 4 &&
+    new Set(ids('vms')).size === 12 && new Set(ids('disks')).size === 12 &&
+    active.machines.length === 12 && active.points.length === 3 &&
+    active.machines.every(m => m.phase === 'running' && ids('vms').includes(m.id)) &&
+    ids('disks').every(id => active.disks.some(d => d.id === id)))
+  const { epoch, sourceProof } = report.proofs.checkpoints[0]
+  const receipts = report.receipts[0].receipts
+  ok('F85 reciprocal receipts', ['app-a', 'app-b'].every(id => {
+    const a = receipts.app[id], db = receipts.db[id]
+    return a.epoch === epoch && db.epoch === epoch && a.generation === db.generation &&
+      a.generation === receipts.generations[id] && a.sent === db.received && a.received === db.sent
+  }))
+  const blocked = proof => proof.graph.summary.edgeCount === 1 && proof.observerBalance === 1000 &&
+    proof.blocker.insideBalance === 900 && compareContentionStates(sourceProof, proof).match
+  ok('F85 restored wait edges', beforeDecisions.length === 3 && blocked(sourceProof) &&
+    beforeDecisions.every(b => b.state === 'verified' && blocked(b.matchedProof)))
+  ok('F85 source after decisions', blocked(final.source))
+  const endings = ['a-commit-b-commit', 'a-rollback-b-commit', 'cancel-b-a-commit']
+  ok('F85 outcomes', [600, 700, 900].every((balance, i) => {
+    const b = report.outcomes.branches[i], child = final.children[i]
+    return b.branchId === beforeDecisions[i].branchId && b.branchId === child.branchId &&
+      b.decision === endings[i] && b.finalObserver === balance && child.balance === balance &&
+      child.graph.edgeCount === 0 && child.backends.length === 2 &&
+      child.backends.every(p => p.state === 'idle' && p.backendXid === null)
+  }))
+  ok('F85 console', e.browser.branchId === beforeDecisions[1].branchId && e.browser.observed === 700)
+  ok('F85 isolation', isolation.publicPorts === 0 && isolation.publicHosts === 0 &&
+    groups.every((g, i) => isolation.ips[i] === g.ip && ['app-a', 'app-b'].every(app => {
+      const test = isolation.tests.find(t => t.i === i && t.app === app)
+      return test?.answers.length === 4 &&
+        test.answers.every((v, j) => v === (i === j ? 'group' + i : 'TimeoutError'))
+    })))
+  ok('F85 baseline restored', cleanup.destroy.state === 'succeeded' && cleanup.check.match &&
+    cleanup.unresolved.length === 0 && ['machines', 'disks', 'networks', 'points'].every(key =>
+      e.baseline.resources[key].length === 0 && cleanup.after.resources[key].length === 0))
+} catch (err) {
+  ok('F85 required artifacts', false, err.message)
+}
+
+const f86 = parsed['F86-local-witness.json']
+try {
+  const w = f86?.witness
+  const n = f86?.negative
+  ok('F86 local witness', f86?.evidenceSource === 'local-postgresql' && w?.ok === true &&
+    w.frameMatches === true && w.unchangedWhileHeld === true && w.readResult === 900 &&
+    w.release?.count === 1 && w.release?.duplicateRejected === true &&
+    w.waiterStillBlocked === true && w.alignedAfter === true &&
+    w.observerBefore === 1000 && w.observerAfter === 1000 &&
+    w.heldFrame?.seq === w.senderUndelivered?.[0]?.seq &&
+    w.heldFrame?.digest === w.senderUndelivered?.[0]?.digest)
+  ok('F86 negative delivered frame', n?.ok === false &&
+    n.reason === 'frame already delivered before hold' && n.readResult === 900 && n.staged === null)
+} catch (err) {
+  ok('F86 required artifacts', false, err.message)
+}
+
+const f91 = parsed['F91-local-framed.json']
+try {
+  const clean = f91?.attempts ?? []
+  const negative = f91?.negative ?? []
+  ok('F91 local framed clean runs', f91?.task === 'F91' &&
+    f91?.evidenceSource === 'local-postgresql' && f91?.providerResources === 'simulated' &&
+    clean.length === 3 && clean.every(a => a.kind === 'clean' && a.transport === 'framed' &&
+      a.proofVersion === 2 && a.readResult === 900 && a.cleanup === 'empty' &&
+      isDeepStrictEqual(a.outcomes, [600, 700, 900]) &&
+      a.heldFrame?.length === 6 && /^[0-9a-f]{64}$/.test(a.heldFrame?.digest ?? '')))
+  ok('F91 local framed negative attempts', negative.some(a => a.kind === 'capture-fault' &&
+      a.captureFailAt === 'after-seal-app-a' && a.checkpointStatus !== 'ready' &&
+      a.cleanup === 'empty') &&
+    negative.some(a => a.kind === 'quarantine' &&
+      isDeepStrictEqual(a.branches, ['verified', 'quarantined', 'verified']) &&
+      a.cleanup === 'empty'))
+} catch (err) {
+  ok('F91 required artifacts', false, err.message)
 }
 
 const failed = checks.filter(c => !c.pass)

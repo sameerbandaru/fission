@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "debit": 100,
+  "policy": "blind",
+  "schedule": [
+    "response-loss"
+  ],
+  "failure": "payment_applied_more_than_once"
+}

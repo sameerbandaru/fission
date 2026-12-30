@@ -1,14 +1,18 @@
 # FISSION
 
-**Counterfactual branching for live multi-VM systems on Virtax.** FISSION cuts a consistent point across cooperating microVMs *while PostgreSQL transactions, active row locks, and framed TCP streams are open*, forks isolated child universes in **~1.5–1.8 s** (**~35–43 MiB real Linux RAM** and **64 MiB CoW disk** per VM), executes divergent endings or failure injections, and leaves every ancestor untouched.
+**Phase 5 · Payment recovery** — Run `npm run explore` locally to search for a duplicate debit. Exit 1 means the invariant failed. [Setup, recorded evidence and replay](docs/09-phase5.md). Verified on live Virtax across [10 discovery trials](docs/evidence/F76-live-discovery.json) and [6 replay trials](docs/evidence/F76-live-replay.json).
 
-Verified live on **Virtax 0.1.21** across **v1 → Phase 4** (total spend **`$0.34`** of `$30.00` credit):
+**Counterfactual branching for live multi-VM systems on Virtax.** FISSION cuts a consistent point across cooperating microVMs while a PostgreSQL transaction is open, forks isolated child universes in **~1.5–1.8 s** (**~35–43 MiB real Linux RAM** and **64 MiB CoW disk** per VM), executes divergent endings or failure injections, and leaves every ancestor untouched.
+
+**Integrated scope today** — The two-VM pair has live CLI and console evidence. The [row-lock workload](docs/10-contention.md) also uses the shared coordinator. Run `npm run test:contention` for real local PostgreSQL with simulated VM resources and child identities. [F43–F44](docs/evidence/F43-live-virtax-contention.json) demonstrated contention separately on Virtax. [F85](docs/evidence/F85-live-virtax-coordinator.json) demonstrated the integrated path once on 12 live VMs. The CLI and console resolved three children to 600, 700 and 900 while the source remained blocked at 1,000. Framed streams ([F53](docs/evidence/F53-live-virtax-inflight.json), [F58](docs/evidence/F58-live-virtax-pg-framed.json), [F61](docs/evidence/F61-live-virtax-psql.json)) and recursive checkpoints have separate live experiments. Phase 7 adds an opt-in `transport=framed` contention mode that holds one genuine PostgreSQL response frame; F86–F91 passed locally (`npm run test:framed`) and F92 live verification is prepared but not authorized. No combined framed live result is claimed.
+
+Verified live on **Virtax 0.1.21** across **v1 → Phase 5**:
 - **Core v1 (8 VMs):** cooperative 2-VM barrier, CLI + web console, 18-point capture recovery, restart reconciliation, foreign-resource cleanup, 6 consecutive live trials.
 - **Active contention & deadlocks (12 → 16 VMs):** preserved `pg_blocking_pids` lock graphs (`600` / `700` / `900`), depth-2 recursive contention branching (`cp-1 → universe-A → cp-2 → A1/A2`), and 4-VM multi-row counterfactuals (`40P01` deadlock vs `600/800` vs `600/1000`).
 - **In-flight framed PostgreSQL & failure lab:** real `psycopg` wire protocol over CRC32-checksummed, ACK-tracked frames with stale-epoch rejection and duplicate suppression; 5-branch failure explorer catching a naive lost-ACK double-debit (`800`) vs idempotent recovery (`900`); live uncoordinated failure + tampered-receipt rejection.
 - **Virtax internals & performance (18 VMs):** flat **1.50–1.83 s** restore latency (vs **26.37 s** cold), **4.53×** faster parallel capture (`167 ms`), **2.44×** faster 4-pair fork storm, dirty 73 MiB write isolation, and documented `cluster.totals.memoryUsed` telemetry finding.
 
-**Start here:** [Interactive offline explorer](docs/evidence/explorer.html) · [Virtax 0.1.21 observations](docs/virtax-observations.md) · [Post-hackathon roadmap](docs/PRODUCT-ROADMAP.md) · [Draft `fission.yaml`](examples/fission.yaml) · `npm run verify:evidence` (**105/105 checks**)
+**Start here:** [Interactive offline explorer](docs/evidence/explorer.html) · [Virtax 0.1.21 observations](docs/virtax-observations.md) · [Post-hackathon roadmap](docs/PRODUCT-ROADMAP.md) · [Draft `fission.yaml`](examples/fission.yaml) · `npm run verify:evidence` (**219/219 checks**)
 
 ## Status
 
@@ -132,6 +136,7 @@ python -m unittest scripts.test_preflight
 python -m unittest test_relay
 python probe.py
 python smoke.py
+npm run test:contention
 docker build -t fission-local:f03-virtax . && python scripts/check_image.py fission-local:f03-virtax
 python -m unittest scripts.test_console -v
 python -m unittest scripts.test_concurrent -v
@@ -341,7 +346,7 @@ All figures below are from the sanitized evidence in `docs/evidence/` and the en
 
 ## Limits and contract
 
-- **Workload:** one synchronous session, one boot disk per guest, one active run at a time. No asynchronous PostgreSQL notifications, background application traffic, client retries, other writers, external services or extra disks.
+- **Workload** — The pair has one synchronous session. Row lock has exactly two registered application sessions and allows only B's verified blocked update at seal. Both workloads use one boot disk per guest and one active run at a time. Exclude asynchronous PostgreSQL notifications, background application traffic, client retries, other writers, external services and extra disks.
 - **Network:** every pair uses a private network with egress disabled on each NIC. The guest database accepts trusted loopback connections only.
 - **Trust model:** the coordinator and console are local loopback only. The relay ticket prevents accidental cross-wiring and provides **no encryption**; use isolated demo networks only.
 - **Storage and recovery:** the journal is a single local SQLite file on one host. Restart reconciliation works on the same intact host. There is no migration, failover, deterministic replay or proof for arbitrary distributed traffic; a worker or host loss can destroy the experiment.

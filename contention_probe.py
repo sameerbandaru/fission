@@ -22,8 +22,10 @@ from pathlib import Path
 
 from contention_guest import (
     ContentionGuest,
+    capture_delivery_baseline,
     coordinate_multi_capture,
     reconnect_multi,
+    require_contention_state,
     wait_for_wait_edge,
 )
 from lock_graph import compare_lock_graphs, inspect_lock_graph
@@ -62,9 +64,17 @@ def run_scenario(port, params, ending):
         assert a_pid != b_pid
 
         app_b.call("debit_async", 300)
+        delivery_baseline = capture_delivery_baseline(db, apps)
         pre_graph = wait_for_wait_edge(db, a_pid, b_pid, timeout=5.0)
+        proof = require_contention_state(db, apps, baseline=delivery_baseline)
         # Observer must still see 1000 while A holds uncommitted lock and B waits.
-        assert db.call("balance") == 1000
+        assert proof["observerBalance"] == 1000
+        assert proof["blocker"]["insideBalance"] == 900
+        assert proof["waiter"]["registeredQueryAmount"] == 300
+        assert proof["expectedEdge"] == {"blocker": a_pid, "waiter": b_pid}
+        assert proof["extraWriters"]["clean"] is True
+        assert proof["delivery"]["unchanged"] is True
+        assert len(proof["graph"]["edges"]) == 1
 
         # Control plane on app-b must remain responsive while its worker thread is blocked.
         b_blocked_status = app_b.call("status")
@@ -135,6 +145,8 @@ def run_scenario(port, params, ending):
             "receipts": capture["receipts"],
             "preEdge": pre_graph["edges"],
             "postEdge": post_graph["edges"],
+            "deliveryMarker": proof["delivery"]["marker"],
+            "extraWritersClean": proof["extraWriters"]["clean"],
             "finalEdgeCount": final_graph["summary"]["edgeCount"],
             "appA": {
                 "backendPid": a_pid,

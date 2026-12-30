@@ -60,9 +60,16 @@ files, commands and task IDs. Report skipped checks and why.
 
 ## Correctness rules
 
-- Support the [documented workload](docs/01-system-design.md) only. Admit one
-  synchronous session. Finish the active query and block new work before sealing.
-  Cover the first barrier operation with recovery handling.
+- Support the [documented workload](docs/01-system-design.md) only. The v1 pair
+  admits one synchronous session and finishes the active query before sealing.
+  The approved contention workload ([docs/10-contention.md](docs/10-contention.md))
+  admits exactly `db`, `app-a` and `app-b` with two registered sessions and may
+  seal only app-b's registered update while it waits on app-a under the R20
+  delivery and wait-edge checks. The opt-in `transport=framed` contention mode
+  ([docs/11-framed-contention.md](docs/11-framed-contention.md)) may additionally
+  hold one genuine app-a response frame before local delivery under the R22/R23
+  receipt, release and reconciliation rules; no other unfinished query is
+  admitted. Cover the first barrier operation with recovery handling.
 - Require both registered roles, the expected epoch and link generation, quiet
   endpoints and reciprocal byte counts. Byte counts alone cannot establish SQL
   completion. Reject missing, stale or ambiguous receipts.

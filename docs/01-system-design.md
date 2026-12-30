@@ -46,6 +46,10 @@ One operator controls one synthetic payments run at a time. Run the coordinator 
 
 The application issues one synchronous operation at a time. The only application channel is the instrumented relay. PostgreSQL listens on loopback. The observer is read-only and local to the database guest. Exclude asynchronous notifications, idle transaction expiry during the test, client retries, other writers, external services and background application messages. PostgreSQL may perform normal internal maintenance. Do not generalize this guarantee to arbitrary VM groups.
 
+**Approved contention exception (F77–F85).** The [contention specification](10-contention.md) admits a three-VM workload with exactly `db`, `app-a` and `app-b` and two registered sessions. It is the only workload allowed to seal with an unfinished query: app-b has delivered its single registered update and is blocked on app-a's row lock, verified under R20 before arming, at seal, on source resume and in every child. The v1 pair rule above still applies to every other run, and the exception does not relax reciprocal receipts, isolation, decision safety or cleanup.
+
+**Framed contention exception (F86–F92).** The opt-in `transport=framed` mode in [Phase 7](11-framed-contention.md) additionally permits one registered read-only response frame on app-a to be staged at the app-a relay before local delivery while app-b waits on app-a's row lock. All four endpoint receipts must reconcile K ≤ D ≤ S with exactly one retained sender frame and one matching staged receiver copy on db → app-a; release is exactly once per universe and ambiguous delivery blocks the branch. Pair and quiet contention defaults are unchanged.
+
 | Invariant | Enforcement | Evidence that would falsify it |
 |---|---|---|
 | Same logical cut | Finish the query, close admission, require two acknowledgements at the same capture epoch and link generation. Keep both sealed until capture settles. | Late traffic, any in-flight query, unexpected EOF, stale acknowledgement or offset mismatch |
@@ -57,7 +61,7 @@ The application issues one synchronous operation at a time. The only application
 
 ### Why the cut works within this workload
 
-An application query has completed before sealing. The application relay half-closes the inter-guest stream, the peer drains until FIN and returns its FIN. Both workers join and check local sockets for unexpected traffic. Match cumulative app TX to DB RX and DB TX to app RX. Count successful socket writes, never infer SQL completion from byte counts alone. The acknowledged completed query plus a quiet protocol supply that condition. A post-restore query over the original connection tests it.
+An application query has completed before sealing, except for the approved contention workload where app-b's registered update is provably waiting on app-a's lock. In both cases the application relay half-closes the inter-guest stream, the peer drains until FIN and returns its FIN. Both workers join and check local sockets for unexpected traffic. Match cumulative app TX to DB RX and DB TX to app RX. Count successful socket writes, never infer SQL completion from byte counts alone. The acknowledged completed query plus a quiet protocol supply that condition; for contention, the independently inspected wait edge and unchanged counters since request delivery supply the unfinished-query condition. A post-restore query over the original connection tests it.
 
 A bare FIN can also mean peer failure. Arm both guests for the same capture before initiating drain. An unarmed close or unprovable boundary fails closed. During sequential point creation the workload cannot exchange messages, so the two captures can occur at different wall times. Guest hooks alone do not establish this barrier.
 

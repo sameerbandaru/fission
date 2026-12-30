@@ -1,3 +1,5 @@
+import { CONTENTION_ENDINGS, compareContentionStates } from '../domain/contention.mjs'
+import { CONTENTION_APPS } from '../domain/workload.mjs'
 import { randomUUID } from 'node:crypto'
 import { pathToFileURL } from 'node:url'
 
@@ -8,7 +10,7 @@ const EXIT_API = 3
 const EXIT_CONFLICT = 4
 const EXIT_NOT_FOUND = 5
 
-const DECISIONS = ['commit', 'rollback', 'extra']
+const DECISIONS = ['commit', 'rollback', 'extra', ...CONTENTION_ENDINGS]
 const DEFAULT_IMAGE = 'fission-guest'
 const DEFAULT_CLUSTER = 'local'
 const DEFAULT_SOURCE_APP = 'source-app'
@@ -21,6 +23,9 @@ Commands:
   init <runId> --debit <n>                 Create a run
       [--image <digest>] [--cluster <id>]
       [--source-app <id>] [--source-db <id>] [--request-id <id>]
+  init <runId> --workload contention       Fixed debits 100 and 300, three children
+      [--transport relay|framed]           Opt-in framed held-frame transport
+  decide <branch> <${CONTENTION_ENDINGS.join('|')}> --run <runId>
   inspect <runId>                          Show run, checkpoint and branch state
   capture <runId> --name <name>            Capture a checkpoint
       [--expected-revision <n>] [--request-id <id>]
@@ -333,11 +338,25 @@ export async function main(argv, options = {}) {
 
     if (command === 'init') {
       const { positionals, flags } = parseCommandArgs(tokens, {
-        valueFlags: ['--debit', '--image', '--cluster', '--source-app', '--source-db', '--request-id'],
+        valueFlags: ['--workload', '--transport', '--debit', '--image', '--cluster', '--source-app', '--source-db', '--request-id'],
       })
       const runId = requirePositional(positionals, 0, 'runId')
       requireNoExtraPositionals(positionals, 1, 'init')
-      const debit = parseIntFlag(requireFlag(flags, '--debit', 'n'), '--debit', { min: 1, max: 800 })
+      const workload = flags['--workload'] ?? 'pair'
+      if (!['pair', 'contention'].includes(workload)) throw usageError('unknown workload')
+      const contention = workload === 'contention'
+      const transportFlag = flags['--transport']
+      if (transportFlag !== undefined && !contention) {
+        throw usageError('--transport is only valid with --workload contention')
+      }
+      if (transportFlag !== undefined && !['relay', 'framed'].includes(transportFlag)) {
+        throw usageError('--transport must be relay or framed')
+      }
+      const transport = contention ? (transportFlag ?? 'relay') : 'relay'
+      if (contention && (flags['--source-app'] || (flags['--debit'] !== undefined && flags['--debit'] !== '100'))) {
+        throw usageError('contention uses app-a and app-b with fixed debits 100 and 300')
+      }
+      const debit = parseIntFlag(contention ? '100' : requireFlag(flags, '--debit', 'n'), '--debit', { min: 1, max: 800 })
       const imageDigest = flags['--image'] ?? DEFAULT_IMAGE
       const clusterId = flags['--cluster'] ?? DEFAULT_CLUSTER
       const sourceApp = flags['--source-app'] ?? DEFAULT_SOURCE_APP
@@ -352,7 +371,11 @@ export async function main(argv, options = {}) {
         runId,
         imageDigest,
         clusterId,
-        source: { app: sourceApp, db: sourceDb },
+        ...(contention ? {
+          workload, transport,
+          source: { 'app-a': 'source-app-a', 'app-b': 'source-app-b', db: sourceDb },
+          sessions: CONTENTION_APPS.map(id => ({ id, appId: id, dbId: 'db' })),
+        } : { source: { app: sourceApp, db: sourceDb } }),
         debit,
       })
       const run = body.run
@@ -383,10 +406,22 @@ export async function main(argv, options = {}) {
           phase: run.phase,
           revision: run.revision,
           checkpoint,
+          ...(run.workload === 'contention' ? { evidenceSource: body.evidenceSource, operations: body.operations,
+            sourceProof: body.events.findLast(e => e.data?.proof)?.data.proof } : {}),
           branches,
         })
       } else {
         writeOut(`run ${run.id} phase ${run.phase} revision ${run.revision}`)
+        if (run.workload === 'contention') {
+          const proof = body.events.findLast(e => e.data?.proof)?.data.proof
+          writeOut(`contention ${body.evidenceSource} transport ${run.transport ?? 'relay'} wait graph ${JSON.stringify(proof?.graph?.edges ?? null)}`)
+          if (proof?.heldFrame) {
+            writeOut(`held frame seq ${proof.heldFrame.seq} length ${proof.heldFrame.length} digest ${proof.heldFrame.digest}`)
+          }
+          const resumed = body.events?.findLast(e => e.type === 'source.resumed' && e.data?.released)
+          if (resumed) writeOut(`released read ${resumed.data.readResult}`)
+          for (const b of branches) writeOut(`${b.branchId} steps ${JSON.stringify(b.steps)}`)
+        }
         if (checkpoint) {
           writeOut(
             `checkpoint epoch ${checkpoint.epoch} status ${checkpoint.status}` +
@@ -550,10 +585,13 @@ export async function main(argv, options = {}) {
           state: branch.state,
           decision: branch.decisionIntent?.decision ?? null,
           finalObserver: branch.finalObserver ?? null,
-          matchedProofMatchesSource: proofsEqual(branch.matchedProof, sourceProof),
+          matchedProofMatchesSource: run.workload === 'contention'
+            ? compareContentionStates(sourceProof, branch.matchedProof).match
+            : proofsEqual(branch.matchedProof, sourceProof),
         }
       })
       const inconsistentBranch = branches.some(branch =>
+        (run.workload === 'contention' && !branch.matchedProofMatchesSource) ||
         ['quarantined', 'unknown', 'deciding'].includes(branch.state))
       const inconsistentOperation = operations.some(op =>
         ['blocked', 'unknown'].includes(op.state))

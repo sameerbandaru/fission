@@ -13,7 +13,33 @@
   const DEFAULT_SOURCE = { app: 'source-app', db: 'source-db' }
   const OPENING_AMOUNT = 1000
   const RUN_STORAGE_KEY = 'fission.runId'
-  const ROLES = ['app', 'db']
+  const APPS = ['app-a', 'app-b']
+  const isContention = snapshot => snapshot?.run?.workload === 'contention'
+  const rolesFor = snapshot => isContention(snapshot) ? [...APPS, 'db'] : ['app', 'db']
+  const endings = { 'a-commit-b-commit': 600, 'a-rollback-b-commit': 700, 'cancel-b-a-commit': 900 }
+  const decisionsFor = snapshot => isContention(snapshot) ? Object.keys(endings) : DECISIONS
+  const sourceReading = snapshot => snapshot?.events?.findLast(e => e.type === 'source.observer')?.data?.observer
+  function lockFacts(proof) {
+    const edge = proof?.graph?.edges?.[0]
+    const facts = { 'Wait edge': edge ? `PID ${edge.blocker} blocks PID ${edge.waiter}` : null }
+    for (const [id, session] of [['A', proof?.blocker], ['B', proof?.waiter]]) {
+      for (const field of ['appPid', 'backendPid', 'xid', 'queryState', 'nonce', 'tempUuid']) {
+        facts[id + ' · ' + field] = session?.[field]
+      }
+    }
+    return facts
+  }
+  function syncWorkload() {
+    const locked = $('workload').value === 'contention'
+    $('lock-hint').hidden = !locked
+    $('debit-label').textContent = locked ? 'A debit (fixed)' : 'Debit (1–800)'
+    els.debit.disabled = locked
+    if ($('transport')) {
+      $('transport').disabled = !locked
+      if (!locked) $('transport').value = 'relay'
+    }
+    if (locked) els.debit.value = '100'
+  }
   const MAPPING_FIELDS = ['point', 'sourceVm', 'disk', 'of']
   const RECEIPT_FIELDS = ['epoch', 'generation', 'sent', 'received']
   const PROOF_FIELDS = ['version', 'appPid', 'nonce', 'backendPid', 'xid', 'tempUuid', 'balance']
@@ -226,6 +252,10 @@
   }
 
   function sourceProofInfo(snapshot) {
+    if (isContention(snapshot)) {
+      const event = snapshot.events.findLast(e => ['source.ready', 'source.resumed', 'capture.started'].includes(e.type) && e.data?.proof)
+      if (event) return { proof: event.data.proof, source: event.type }
+    }
     const started = latestCaptureStarted(snapshot)
     if (started) {
       return {
@@ -329,7 +359,7 @@
     return { present: true, complete: true, positive: true, match: true, rolesOk, line, verdict: 'MATCH', detail: '' }
   }
 
-  function checkMapping(mapping) {
+  function checkMapping(mapping, ROLES) {
     const missing = []
     if (!isPlainObject(mapping)) {
       return { ok: false, missing: ['mapping'] }
@@ -374,7 +404,10 @@
       if (newest !== null && newest.epoch > ready.epoch && busy.length === 0) {
         reasons.push(`latest checkpoint epoch ${newest.epoch} is ${formatValue(newest.status)}, not ready`)
       }
-      const receiptCheck = evaluateReceipts(ready.receipts)
+      if (isContention(snapshot) && snapshot.branches.some(b => b.checkpointId === snapshot.run.id + ':' + ready.epoch)) {
+        reasons.push('three children already requested for this checkpoint')
+      }
+      const receiptCheck = checkReceipts(snapshot, ready)
       if (!receiptCheck.present) {
         reasons.push('checkpoint receipts are missing')
       } else if (!receiptCheck.complete) {
@@ -384,7 +417,7 @@
       } else if (!receiptCheck.match) {
         reasons.push(receiptCheck.detail)
       }
-      const mappingCheck = checkMapping(ready.mapping)
+      const mappingCheck = checkMapping(ready.mapping, rolesFor(snapshot))
       if (!mappingCheck.ok) {
         reasons.push(`checkpoint mapping is incomplete: ${mappingCheck.missing.join(', ')}`)
       }
@@ -471,11 +504,12 @@
 
   function branchDecision(branch) {
     const decision = branch?.decisionIntent?.decision
-    return DECISIONS.includes(decision) ? decision : null
+    return (DECISIONS.includes(decision) || Object.hasOwn(endings, decision)) ? decision : null
   }
 
   function expectedOutcome(debit, decision) {
     if (typeof debit !== 'number' || !Number.isFinite(debit)) return null
+    if (Object.hasOwn(endings, decision)) return endings[decision]
     if (decision === 'commit') return 1000 - debit
     if (decision === 'rollback') return 1000
     if (decision === 'extra') return 800 - debit
@@ -509,6 +543,13 @@
     const run = isPlainObject(snapshot?.run) ? snapshot.run : null
     if (!run) return { stopped: false, reasons }
     if (run.phase === 'blocked') reasons.push('run phase is blocked')
+    if (isContention(snapshot) && snapshot.branches.some(b => b.state === 'quarantined')) {
+      reasons.push('contention comparison requires all three verified children')
+    }
+    if (isContention(snapshot) && run.transport === 'framed' &&
+      snapshot.branches.some(b => b.state === 'verified' && b.matchedProof?.released !== true)) {
+      reasons.push('framed witness must be released before decisions')
+    }
     const branches = Array.isArray(snapshot?.branches) ? snapshot.branches : []
     for (const branch of branches) {
       if (!isPlainObject(branch)) continue
@@ -539,6 +580,10 @@
       (`${formatValue(cp.runId)}:${formatValue(cp.epoch)}` === checkpointId)) || null
     const cpMapping = isPlainObject(checkpoint?.mapping) ? checkpoint.mapping : {}
     const cpTopology = isPlainObject(checkpoint?.topology) ? checkpoint.topology : {}
+    if (isContention(snapshot)) {
+      return [`Network ${formatValue(mapping.network ?? branch.networkId)}`, ...rolesFor(snapshot).map(id =>
+        [id, cpMapping[id]?.sourceVm, cpMapping[id]?.point, mapping.disks?.[id], mapping.vms?.[id]].map(formatValue).join(' → '))].join(' · ')
+    }
     const cpEntry = role => (isPlainObject(cpMapping[role]) ? cpMapping[role] : {})
     const points = {
       app: formatValue(mapping.points?.app ?? cpEntry('app').point),
@@ -557,6 +602,7 @@
   }
 
   function buildTeardownScope(snapshot) {
+    const ROLES = rolesFor(snapshot)
     const items = []
     const notes = []
     const run = isPlainObject(snapshot?.run) ? snapshot.run : null
@@ -664,7 +710,8 @@
   // -------------------------------------------------------------------------
 
   function renderStatus() {
-    els.connectionStatus.textContent = state.connected ? 'Live' : 'Disconnected — reconnecting'
+    els.connectionStatus.textContent = state.connected
+      ? (isContention(state.snapshot) ? 'Connected' : 'Live') : 'Disconnected — reconnecting'
     els.connectionStatus.dataset.state = state.connected ? 'live' : 'disconnected'
   }
 
@@ -1051,6 +1098,17 @@
 
   function renderPreflight(snapshot) {
     const run = isPlainObject(snapshot?.run) ? snapshot.run : null
+    if (run && $('workload').dataset.run !== run.id) {
+      $('workload').dataset.run = run.id
+      $('workload').value = run.workload ?? 'pair'
+      if ($('transport')) $('transport').value = run.transport ?? 'relay'
+      syncWorkload()
+    }
+    els.copies.disabled = isContention(snapshot)
+    if (isContention(snapshot)) els.copies.value = '3'
+    document.querySelector('.brand-sub').textContent = isContention(snapshot)
+      ? `Row lock${(run?.transport ?? 'relay') === 'framed' ? ' · framed' : ''} · ${snapshot.evidenceSource}`
+      : 'Live coordinator console · loopback only'
     els.pfRun.textContent = run ? formatValue(run.id) : 'none'
     els.pfImage.textContent = run ? formatValue(run.imageDigest) : 'unknown'
     els.pfCluster.textContent = run ? formatValue(run.clusterId) : 'unknown'
@@ -1070,6 +1128,42 @@
   function renderEvidence(snapshot) {
     const info = snapshot ? sourceProofInfo(snapshot) : { proof: null, source: 'none' }
     const proof = isPlainObject(info.proof) ? info.proof : {}
+    const locks = $('lock-proof')
+    locks.hidden = !isContention(snapshot)
+    document.querySelector('[data-testid="evidence-proof"]').hidden = !locks.hidden
+    if (!locks.hidden) {
+      locks.replaceChildren()
+      const run = isPlainObject(snapshot?.run) ? snapshot.run : {}
+      const facts = { Transport: run.transport ?? 'relay', 'Proof version': run.proofVersion ?? 1 }
+      if ((run.transport ?? 'relay') === 'framed') {
+        const events = Array.isArray(snapshot?.events) ? snapshot.events : []
+        const checkpointProof = Array.isArray(snapshot?.checkpoints)
+          ? snapshot.checkpoints.findLast(c => c?.sourceProof?.heldFrame)?.sourceProof
+          : null
+        const held = proof.heldFrame ?? checkpointProof?.heldFrame ??
+          events.findLast(e => e?.data?.proof?.heldFrame)?.data?.proof?.heldFrame
+        const resumed = events.findLast(e => e.type === 'source.resumed' && e.data?.released)
+        const releasedBranch = Array.isArray(snapshot?.branches)
+          ? snapshot.branches.find(b => b?.matchedProof?.released)
+          : null
+        facts['Held direction'] = held ? 'db → app-a' : 'released/none'
+        facts['Held sequence'] = held?.seq
+        facts['Held byte length'] = held?.length
+        facts['Held digest'] = held?.digest
+        facts['Release count'] = resumed ? 1 : releasedBranch?.matchedProof?.releaseCount ?? 0
+        facts['Read result'] = resumed?.data?.readResult ?? releasedBranch?.matchedProof?.readResult ?? null
+      }
+      for (const [key, value] of Object.entries({ ...facts, ...lockFacts(proof) })) {
+        const fact = document.createElement('div')
+        fact.className = 'fact'
+        fact.textContent = key + ' · ' + formatValue(value)
+        locks.append(fact)
+      }
+      els.proofBalanceBig.textContent = formatValue(proof.blocker?.insideBalance ?? proof.blocker?.debitBalance)
+      els.observerOpening.textContent = formatValue(proof.observerBalance)
+      els.proofSource.textContent = `${snapshot.evidenceSource} · contention · ${info.source}`
+      return
+    }
     els.proofSource.textContent = info.proof
       ? `Live server observations · ${info.source}`
       : 'Live server observations · none recorded yet'
@@ -1112,6 +1206,76 @@
     row.dataset.complete = complete ? 'true' : 'false'
   }
 
+  function evaluateFramedReceipts(receipts, checkpoint) {
+    const base = {
+      present: true, complete: true, positive: true, match: false, rolesOk: true,
+      line: 'framed receipts unknown', verdict: 'UNKNOWN', detail: '',
+    }
+    if (!isPlainObject(receipts) || receipts.transport !== 'framed' ||
+      !isPlainObject(receipts.endpoints) || !isPlainObject(receipts.generations)) {
+      return { ...base, detail: 'framed receipts are missing' }
+    }
+    const errors = []
+    for (const id of APPS) {
+      const app = receipts.endpoints?.[id]?.app
+      const db = receipts.endpoints?.[id]?.db
+      if (!isPlainObject(app) || !isPlainObject(db)) {
+        errors.push(id + ' endpoint missing')
+        continue
+      }
+      if (app.role !== 'app' || db.role !== 'db') errors.push(id + ' roles invalid')
+      const gen = receipts.generations[id]
+      if (app.epoch !== checkpoint?.epoch || db.epoch !== checkpoint?.epoch) {
+        errors.push(id + ' epoch mismatch')
+      }
+      if ((app.linkGeneration ?? app.generation) !== gen ||
+        (db.linkGeneration ?? db.generation) !== gen) {
+        errors.push(id + ' generation mismatch')
+      }
+      if (!(app.ackedOffset === app.sentOffset && app.sentOffset === db.receivedOffset)) {
+        errors.push(id + ' app->db offsets invalid')
+      }
+      if (!(db.ackedOffset === app.receivedOffset && db.sentOffset >= app.receivedOffset)) {
+        errors.push(id + ' db->app offsets invalid')
+      }
+      if (id === 'app-a') {
+        if (db.sentOffset !== app.receivedOffset + 1 || db.undelivered?.length !== 1 ||
+          !isPlainObject(app.staged) || app.staged.seq !== db.sentOffset ||
+          app.staged.seq !== db.undelivered[0]?.seq ||
+          app.staged.digest !== db.undelivered[0]?.digest ||
+          app.staged.length !== db.undelivered[0]?.length) {
+          errors.push('app-a held frame does not match')
+        }
+      } else if (db.sentOffset !== app.receivedOffset) {
+        errors.push(id + ' db->app offsets not aligned')
+      }
+    }
+    const match = errors.length === 0
+    return {
+      ...base, match,
+      line: `framed four-endpoint receipts · ${errors.length === 0 ? 'held frame matched' : errors[0]}`,
+      verdict: match ? 'MATCH' : 'MISMATCH',
+      detail: errors.join('; '),
+    }
+  }
+
+  function checkReceipts(snapshot, checkpoint) {
+    const receipts = checkpoint?.receipts
+    if (!isContention(snapshot)) return evaluateReceipts(receipts)
+    if (receipts?.transport === 'framed') return evaluateFramedReceipts(receipts, checkpoint)
+    const checks = APPS.map(id => {
+      const app = receipts?.app?.[id]
+      const db = receipts?.db?.[id]
+      const check = evaluateReceipts({ app, db })
+      if (!check.match || [app, db].some(r => r.epoch !== checkpoint.epoch ||
+          r.generation !== receipts.generations?.[id])) {
+        return { ...check, match: false, verdict: 'MISMATCH', detail: id + ' has inconsistent endpoint receipts' }
+      }
+      return check
+    })
+    return checks.find(c => !c.match || !c.positive) ?? { ...checks[0], line: checks.map((c, i) => APPS[i] + ' · ' + c.line).join(' / ') }
+  }
+
   function renderCapture(snapshot) {
     const captureOp = snapshot ? latestCaptureOp(snapshot) : null
     const captureState = captureOp ? formatValue(captureOp.state) : 'idle'
@@ -1131,14 +1295,49 @@
     els.topologyNetwork.textContent = topology ? formatValue(topology.network) : 'unknown'
 
     const receipts = checkpoint ? checkpoint.receipts : null
-    renderReceiptRow(els.receiptApp, 'app', receipts)
-    renderReceiptRow(els.receiptDb, 'db', receipts)
-    const receiptCheck = evaluateReceipts(receipts)
+    document.querySelectorAll('[data-lock-row]').forEach(row => row.remove())
+    const locked = isContention(snapshot)
+    for (const [role, row] of [['app', els.receiptApp], ['db', els.receiptDb]]) {
+      row.hidden = locked
+      if (!locked) renderReceiptRow(row, role, receipts)
+    }
+    if (locked) {
+      for (const id of APPS) for (const role of ['app', 'db']) {
+        const row = els.receiptApp.cloneNode(true)
+        row.removeAttribute('id')
+        row.hidden = false
+        row.dataset.lockRow = id
+        row.cells[0].textContent = id + ' / ' + role
+        const framedEntry = receipts?.transport === 'framed' ? receipts?.endpoints?.[id]?.[role] : null
+        const entry = framedEntry
+          ? {
+              epoch: framedEntry.epoch,
+              generation: framedEntry.linkGeneration ?? framedEntry.generation,
+              sent: framedEntry.sentOffset,
+              received: framedEntry.receivedOffset,
+              role: framedEntry.role,
+            }
+          : receipts?.[role]?.[id]
+        renderReceiptRow(row, role, { [role]: entry })
+        els.receiptApp.parentNode.append(row)
+      }
+    }
+    const receiptCheck = checkReceipts(snapshot, checkpoint)
     els.reciprocalLine.textContent = receiptCheck.line
     els.reciprocalVerdict.textContent = receiptCheck.verdict
     els.reciprocalBox.dataset.verdict = receiptCheck.verdict.toLowerCase()
 
     const mapping = checkpoint ? checkpoint.mapping : null
+    els.mappingApp.hidden = locked
+    if (locked) for (const id of APPS) {
+      const row = els.mappingApp.cloneNode(true)
+      row.removeAttribute('id')
+      row.hidden = false
+      row.dataset.lockRow = id
+      row.querySelector('.role-tag').textContent = id
+      renderMappingRow(row, id, mapping)
+      els.mappingDb.before(row)
+    }
     renderMappingRow(els.mappingApp, 'app', mapping)
     renderMappingRow(els.mappingDb, 'db', mapping)
   }
@@ -1208,8 +1407,8 @@
     if (!proof) {
       unknowns.push('source proof is unknown — no capture recorded')
     } else {
-      for (const field of PROOF_FIELDS) {
-        if (formatValue(proof[field]) === 'unknown') unknowns.push(`source proof ${field} is unknown`)
+      for (const field of isContention(snapshot) ? ['blocker', 'waiter', 'graph'] : PROOF_FIELDS) {
+        if (isContention(snapshot) ? !proof[field] : formatValue(proof[field]) === 'unknown') unknowns.push(`source proof ${field} is unknown`)
       }
     }
     const run = isPlainObject(snapshot?.run) ? snapshot.run : null
@@ -1223,7 +1422,7 @@
       if (!matched) {
         unknowns.push(`branch ${formatValue(branch.branchId)} matched proof is unknown`)
       } else {
-        const missing = MATCHED_PROOF_FIELDS.filter(field => formatValue(matched[field]) === 'unknown')
+        const missing = (isContention(snapshot) ? ['blocker', 'waiter', 'graph'] : MATCHED_PROOF_FIELDS).filter(field => isContention(snapshot) ? !matched[field] : formatValue(matched[field]) === 'unknown')
         if (missing.length > 0) {
           unknowns.push(`branch ${formatValue(branch.branchId)} matched proof unknown: ${missing.join(', ')}`)
         }
@@ -1302,7 +1501,8 @@
     const proofGrid = document.createElement('dl')
     proofGrid.className = 'proof-grid'
     proofGrid.setAttribute('aria-label', `Matched proof for ${branchId}`)
-    for (const field of MATCHED_PROOF_FIELDS) {
+    const fields = isContention(snapshot) ? lockFacts(proof) : proof
+    for (const field of isContention(snapshot) ? Object.keys(fields) : MATCHED_PROOF_FIELDS) {
       const wrap = document.createElement('div')
       wrap.className = 'fact'
       const dt = document.createElement('dt')
@@ -1310,7 +1510,7 @@
       const dd = document.createElement('dd')
       const code = document.createElement('code')
       code.dataset.testid = `matched-proof-${branchId}-${field}`
-      code.textContent = formatValue(proof[field])
+      code.textContent = formatValue(fields[field])
       dd.append(code)
       wrap.append(dt, dd)
       proofGrid.append(wrap)
@@ -1329,6 +1529,9 @@
       ['Final observer', branch.finalObserver === null || branch.finalObserver === undefined ? 'unknown' : observed],
       ['Expected observer', expected === null ? 'unknown' : String(expected)],
     ]
+    for (const step of branch.steps ?? []) {
+      metaRows.push([step.stepId, step.state + ' · ' + (step.receipt ? JSON.stringify(step.receipt) : 'no receipt')])
+    }
     for (const [label, value] of metaRows) {
       const wrap = document.createElement('div')
       wrap.className = 'fact'
@@ -1367,15 +1570,15 @@
       const select = document.createElement('select')
       select.dataset.testid = `decision-select-${branchId}`
       select.setAttribute('aria-label', `Decision for ${branchId}`)
-      for (const action of DECISIONS) {
+      for (const action of decisionsFor(snapshot)) {
         const option = document.createElement('option')
         option.value = action
         option.textContent = action
         select.append(option)
       }
-      const chosen = DECISIONS.includes(state.decisionChoices[branchId])
+      const chosen = decisionsFor(snapshot).includes(state.decisionChoices[branchId])
         ? state.decisionChoices[branchId]
-        : 'commit'
+        : decisionsFor(snapshot)[0]
       select.value = chosen
       select.disabled = controlsDisabled
       select.addEventListener('change', () => {
@@ -1389,7 +1592,7 @@
       button.disabled = controlsDisabled
       button.addEventListener('click', () => {
         const decision = select.value
-        if (!DECISIONS.includes(decision)) return
+        if (!decisionsFor(snapshot).includes(decision)) return
         state.decisionChoices[branchId] = decision
         state.staleNotice = ''
         state.pendingConfirm = { branchId, decision }
@@ -1431,7 +1634,7 @@
       const pending = state.pendingConfirm
       const branch = branches.find(item => isPlainObject(item) && item.branchId === pending.branchId)
       const intentSet = branch !== undefined && branch.decisionIntent !== null && branch.decisionIntent !== undefined
-      if (!branch || branch.state !== 'verified' || intentSet || !DECISIONS.includes(pending.decision) || stop.stopped) {
+      if (!branch || branch.state !== 'verified' || intentSet || !decisionsFor(snapshot).includes(pending.decision) || stop.stopped) {
         state.pendingConfirm = null
       }
     }
@@ -1485,8 +1688,9 @@
     els.comparisonBody.textContent = ''
     const run = isPlainObject(snapshot?.run) ? snapshot.run : null
     if (!run) return
-    const opening = Number.isFinite(run.openingAmount) ? String(run.openingAmount) : 'unknown'
-    const sourceMatch = Number.isFinite(run.openingAmount) && run.openingAmount === OPENING_AMOUNT
+    const reading = isContention(snapshot) ? sourceReading(snapshot) : run.openingAmount
+    const opening = formatNumber(reading)
+    const sourceMatch = reading === OPENING_AMOUNT
       ? { key: 'pass', label: 'PASS' }
       : { key: 'unknown', label: 'UNKNOWN' }
     els.comparisonBody.append(buildComparisonRow({
@@ -1497,7 +1701,7 @@
       observed: opening,
       matchKey: sourceMatch.key,
       matchLabel: sourceMatch.label,
-      lineage: `source observer opening amount ${opening} · source VMs app ${formatValue(run.source?.app)}, db ${formatValue(run.source?.db)}`,
+      lineage: isContention(snapshot) ? JSON.stringify(run.source) : `source observer opening amount ${opening} · source VMs app ${formatValue(run.source?.app)}, db ${formatValue(run.source?.db)}`,
     }))
 
     const branches = Array.isArray(snapshot?.branches) ? snapshot.branches.slice() : []
@@ -1603,6 +1807,7 @@
     const busy = anyBusy() || active
 
     els.initBtn.disabled = !connected || state.busy.init || stop.stopped
+    $('export-report').disabled = !connected || !snapshot || !state.runId
     els.captureBtn.disabled = !connected || state.busy.capture || !snapshot || !state.runId || active || stop.stopped
     els.forkBtn.disabled = !connected || state.busy.fork || !eligibility.eligible || stop.stopped
     // Reconcile stays available while a queued/running operation is present:
@@ -1686,7 +1891,12 @@
           runId,
           imageDigest: DEFAULT_IMAGE_DIGEST,
           clusterId: DEFAULT_CLUSTER_ID,
-          source: { ...DEFAULT_SOURCE },
+          ...($('workload').value === 'contention' ? {
+            workload: 'contention',
+            transport: $('transport')?.value ?? 'relay',
+            source: { 'app-a': 'source-app-a', 'app-b': 'source-app-b', db: 'source-db' },
+            sessions: APPS.map(id => ({ id, appId: id, dbId: 'db' })),
+          } : { source: { ...DEFAULT_SOURCE } }),
           debit,
         },
       })
@@ -1952,7 +2162,30 @@
   // Boot
   // -------------------------------------------------------------------------
 
+  async function exportReport() {
+    const runId = state.runId
+    if (!runId || !state.connected) return
+    clearInline($('report-error'))
+    try {
+      const report = await api(`/v1/runs/${encodeURIComponent(runId)}/report`)
+      const json = JSON.stringify(report, null, 2)
+      if (report?.redacted !== true || report.run?.id !== runId || (secret && json.includes(secret))) {
+        throw new Error('Could not verify the redacted report.')
+      }
+      const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }))
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `fission-${runId.replace(/[^a-zA-Z0-9_-]/g, '_')}-r${report.revision}.json`
+      link.click()
+      setTimeout(() => URL.revokeObjectURL(url), 1000)
+    } catch (error) {
+      setInline($('report-error'), messageOf(error))
+    }
+  }
+
   function bindEvents() {
+    $('export-report').addEventListener('click', exportReport)
+    $('workload').addEventListener('change', syncWorkload)
     els.sourceForm.addEventListener('submit', onInit)
     els.captureForm.addEventListener('submit', onCapture)
     els.forkForm.addEventListener('submit', onFork)

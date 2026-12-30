@@ -1,5 +1,23 @@
 # FISSION · Engineering handoff
 
+## 2026-12-29 · F83 and F84
+
+**F83 · Shared clients.** [CLI/API regression](../server/cli/cli.test.mjs) and [console checks](../scripts/test_console.py) cover the contention selector, lock proof, four receipts, three ordered endings and the redacted report. Chromium and concurrency tests passed 25/25 including the keyboard, 390 px and 1440 px layouts, duplicate confirmation and disconnects.
+
+**F84 · Local coordinator.** Run `npm run test:contention` from the repository root. [Harness and limitations](10-contention.md#local-coordinator-test--f84). Observed the three SQL endings at 600, 700 and 900. The source remained blocked at 1,000 and the other databases were rechecked after each ending. The test verified the report and empty simulated inventory. The children are freshly initialized PostgreSQL workloads with mapped identities. This is no evidence of a VM fork.
+
+The first local run quarantined a child without a detailed reason. A later attempt hit the guest startup timeout and another reached all three endings before the report rejected the inventory fixture. The harness now logs quarantine diagnostics, allows more time for cluster creation and supplies the versioned inventory envelope. Two subsequent full runs passed. The initial quarantine remains unexplained. On recurrence inspect the reported branch reason and native wait proof before changing any admission check.
+
+**F84 follow-up.** Three further baseline runs reached 600/700/900 without a quarantine. The third guest process exited with Windows status 0xC0000005 during teardown. The guest now wakes and joins the blocked worker before closing its SQL connection. Separately, a template-database regression reproduced a false extra-writer result when a sibling held a lock with the same relation OID. The query now scopes relation locks to the observed database. The original quarantine cannot be attributed to either finding. New diagnostics identify the branch and native proof failure. All three post-change runs passed through cleanup. See the [two regression tests](../test_contention.py) and [local harness](../scripts/contention_local.mjs).
+
+**Regression checks.** Node passed 307/307 including SDK argument encoding, stale seal receipts and proof drift between restore and dispatch. The 34 Python relay and contention tests, pair probe, smoke check and standalone contention probe passed. The Phase 2 image built locally before the F84 follow-up. An isolated Docker test started all three roles, verified the wait and observed 900 after cancelling B, rolling it back and committing A. The test containers and internal network were removed. The plan check covered 85 tasks and 21 requirements. The offline evidence verifier passed 209/209.
+
+**F85 · Open.** No paid operations or image publication were performed. Obtain owner authorization, verify tariff, balance and stop time, then verify the new contention image and baseline inventory before the 12-VM run. The historical F43 image cannot supply the new guest proof. The last recorded host state below was not rechecked during local testing.
+
+**2026-12-28 · F64–F75** — [Local discovery and replay](09-phase5.md) found a duplicate payment after a lost COMMIT reply. [F76 passed on live Virtax](09-phase5.md#f76-live-results). Both runs returned to baseline with no unresolved IDs. The host is hibernated and disk charges continue. At 22:09 IST the usage API reported $0.424083 cumulative, up from $0.385564, with billing incomplete. The 21:55 IST hibernation target was missed. Hibernation was confirmed at 22:08 IST.
+
+## Historical handoff through Phase 4
+
 Last updated: 2026-12-26 (IST)
 
 ## Current state

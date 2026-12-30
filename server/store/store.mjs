@@ -1,11 +1,16 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
 import { validateCommand, validateDebit } from '../domain/contracts.mjs'
+import { validateWorkload } from '../domain/workload.mjs'
+import { endingSteps, isContentionEnding } from '../domain/contention.mjs'
 
 const OPERATION_STATES = ['queued', 'running', 'succeeded', 'failed', 'blocked', 'unknown']
 const CHECKPOINT_STATUSES = ['capturing', 'pending', 'ready', 'aborted', 'failed', 'blocked']
 const TERMINAL_CHECKPOINT_STATUSES = ['aborted', 'blocked', 'failed']
-const DECISIONS = ['commit', 'rollback', 'extra']
+const DECISIONS = [
+  'commit', 'rollback', 'extra',
+  'a-commit-b-commit', 'a-rollback-b-commit', 'cancel-b-a-commit',
+]
 
 // ---------------------------------------------------------------------------
 // Errors
@@ -172,6 +177,48 @@ const MIGRATIONS = [
       `)
     },
   },
+  {
+    // F77: add the contention workload without touching existing pair rows.
+    // Existing journals default to workload='pair' and null workload_spec, so
+    // mapRun keeps returning the exact v1 shape for pair runs.
+    version: 2,
+    up(db) {
+      db.exec(`
+        ALTER TABLE runs ADD COLUMN workload TEXT NOT NULL DEFAULT 'pair';
+        ALTER TABLE runs ADD COLUMN workload_spec TEXT;
+      `)
+    },
+  },
+  {
+    // F81: durable ordered steps for a reserved multi-session contention ending.
+    version: 3,
+    up(db) {
+      db.exec(`
+        CREATE TABLE branch_steps (
+          branch_id TEXT NOT NULL REFERENCES branches(branch_id),
+          step_index INTEGER NOT NULL,
+          step_id TEXT NOT NULL,
+          state TEXT NOT NULL,
+          intent TEXT,
+          receipt TEXT,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL,
+          PRIMARY KEY(branch_id, step_index)
+        );
+      `)
+    },
+  },
+  {
+    // F88: opt-in framed transport and proof version for contention runs.
+    // Older runs keep relay transport and proof version 1.
+    version: 4,
+    up(db) {
+      db.exec(`
+        ALTER TABLE runs ADD COLUMN transport TEXT NOT NULL DEFAULT 'relay';
+        ALTER TABLE runs ADD COLUMN proof_version INTEGER NOT NULL DEFAULT 1;
+      `)
+    },
+  },
 ]
 
 export const SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version
@@ -261,6 +308,29 @@ function isMemoryPath(path) {
 // ---------------------------------------------------------------------------
 
 function mapRun(row) {
+  if (row.workload === 'contention') {
+    const spec = parseJsonOrNull(row.workload_spec)
+    if (!isPlainObject(spec) || !isPlainObject(spec.source) || !Array.isArray(spec.sessions)) {
+      throw new ValidationError(`run ${row.id} has invalid contention workload data`)
+    }
+    return {
+      id: row.id,
+      revision: Number(row.revision),
+      phase: row.phase,
+      imageDigest: row.image_digest,
+      clusterId: row.cluster_id,
+      workload: 'contention',
+      transport: row.transport ?? 'relay',
+      proofVersion: Number(row.proof_version ?? 1),
+      source: spec.source,
+      sessions: spec.sessions,
+      nextEpoch: Number(row.next_epoch),
+      openingAmount: Number(row.opening_amount),
+      debit: Number(row.debit),
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
+    }
+  }
   return {
     id: row.id,
     revision: Number(row.revision),
@@ -333,6 +403,19 @@ function mapBranch(row) {
     decisionReceipt: parseJsonOrNull(row.decision_receipt),
     finalObserver: row.final_observer === null || row.final_observer === undefined ? null : Number(row.final_observer),
     state: row.state,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  }
+}
+
+function mapStep(row) {
+  return {
+    branchId: row.branch_id,
+    stepIndex: Number(row.step_index),
+    stepId: row.step_id,
+    state: row.state,
+    intent: parseJsonOrNull(row.intent),
+    receipt: parseJsonOrNull(row.receipt),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   }
@@ -598,14 +681,19 @@ class Store {
 
   createRun(input) {
     this.#requireWritable()
-    const { id, imageDigest, clusterId, source, debit, openingAmount = 1000 } = requireObject(input, 'createRun')
+    const {
+      id, imageDigest, clusterId, source, debit, openingAmount = 1000, workload, sessions,
+      transport,
+    } = requireObject(input, 'createRun')
     requireString(id, 'run.id')
     requireString(imageDigest, 'run.imageDigest')
     requireString(clusterId, 'run.clusterId')
-    requireObject(source, 'run.source')
-    requireString(source.app, 'run.source.app')
-    requireString(source.db, 'run.source.db')
-    if (source.app === source.db) throw new ValidationError('run.source must name distinct guests')
+    let spec
+    try {
+      spec = validateWorkload({ workload, source, sessions, transport })
+    } catch (error) {
+      throw new ValidationError(error.message)
+    }
     try {
       validateDebit(debit)
     } catch (error) {
@@ -617,24 +705,55 @@ class Store {
       const existing = db.prepare('SELECT id FROM runs WHERE id = ?').get(id)
       if (existing) throw new ValidationError(`run ${id} already exists`)
       const at = this.#timestamp()
-      db.prepare(
-        `INSERT INTO runs (
-           id, revision, phase, image_digest, cluster_id, source_app, source_db,
-           next_epoch, opening_amount, debit, created_at, updated_at
-         ) VALUES (?, 0, 'source', ?, ?, ?, ?, 1, ?, ?, ?, ?)`,
-      ).run(id, imageDigest, clusterId, source.app, source.db, openingAmount, debit, at, at)
-      this.#insertEvent(
-        id,
-        'run.created',
-        {
-          imageDigest,
-          clusterId,
-          source: { app: source.app, db: source.db },
-          debit,
-          openingAmount,
-        },
-        null,
-      )
+      if (spec.kind === 'contention') {
+        const workloadSpec = JSON.stringify({ source: spec.source, sessions: spec.sessions })
+        const proofVersion = spec.transport === 'framed' ? 2 : 1
+        db.prepare(
+          `INSERT INTO runs (
+             id, revision, phase, image_digest, cluster_id, source_app, source_db,
+             next_epoch, opening_amount, debit, created_at, updated_at, workload, workload_spec,
+             transport, proof_version
+           ) VALUES (?, 0, 'source', ?, ?, ?, ?, 1, ?, ?, ?, ?, 'contention', ?, ?, ?)`,
+        ).run(
+          id, imageDigest, clusterId, spec.source['app-a'], spec.source.db,
+          openingAmount, debit, at, at, workloadSpec, spec.transport, proofVersion,
+        )
+        this.#insertEvent(
+          id,
+          'run.created',
+          {
+            workload: 'contention',
+            transport: spec.transport,
+            proofVersion,
+            imageDigest,
+            clusterId,
+            source: spec.source,
+            sessions: spec.sessions,
+            debit,
+            openingAmount,
+          },
+          null,
+        )
+      } else {
+        db.prepare(
+          `INSERT INTO runs (
+             id, revision, phase, image_digest, cluster_id, source_app, source_db,
+             next_epoch, opening_amount, debit, created_at, updated_at
+           ) VALUES (?, 0, 'source', ?, ?, ?, ?, 1, ?, ?, ?, ?)`,
+        ).run(id, imageDigest, clusterId, spec.source.app, spec.source.db, openingAmount, debit, at, at)
+        this.#insertEvent(
+          id,
+          'run.created',
+          {
+            imageDigest,
+            clusterId,
+            source: { app: spec.source.app, db: spec.source.db },
+            debit,
+            openingAmount,
+          },
+          null,
+        )
+      }
       return this.#runById(id)
     })
   }
@@ -697,7 +816,9 @@ class Store {
         branches: db
           .prepare('SELECT * FROM branches WHERE run_id = ? ORDER BY branch_id ASC')
           .all(runId)
-          .map(mapBranch),
+          .map(row => run.workload === 'contention'
+            ? { ...mapBranch(row), steps: this.branchSteps(row.branch_id) }
+            : mapBranch(row)),
         events: db
           .prepare('SELECT * FROM events WHERE run_id = ? ORDER BY seq ASC')
           .all(runId)
@@ -1333,6 +1454,169 @@ class Store {
         )
       }
       return this.#branchById(branchId)
+    })
+  }
+
+  reserveEnding(branchId, options = {}) {
+    this.#requireWritable()
+    requireString(branchId, 'branchId')
+    const { ending } = requireObject(options, 'reserveEnding')
+    if (!isContentionEnding(ending)) {
+      throw new ValidationError(`unknown contention ending ${JSON.stringify(ending)}`)
+    }
+    const steps = endingSteps(ending)
+    return this.#mutate(() => {
+      const db = this.#db
+      const existing = db.prepare('SELECT * FROM branches WHERE branch_id = ?').get(branchId)
+      if (!existing) throw new NotFoundError(`branch ${branchId} not found`)
+      if (existing.decision_intent !== null) {
+        throw new ImmutableError(`branch ${branchId} already has a reserved ending`)
+      }
+      if (existing.state !== 'verified') {
+        throw new ValidationError(`branch ${branchId} is ${existing.state} and cannot reserve an ending`)
+      }
+      const at = this.#timestamp()
+      const intent = { decision: ending, ending, steps }
+      db.prepare(
+        "UPDATE branches SET decision_intent = ?, state = 'deciding', updated_at = ? WHERE branch_id = ?",
+      ).run(JSON.stringify(intent), at, branchId)
+      for (let index = 0; index < steps.length; index++) {
+        db.prepare(
+          `INSERT INTO branch_steps (
+             branch_id, step_index, step_id, state, intent, receipt, created_at, updated_at
+           ) VALUES (?, ?, ?, 'pending', ?, NULL, ?, ?)`,
+        ).run(
+          branchId, index, steps[index].stepId,
+          JSON.stringify({ ...steps[index], stepIndex: index }), at, at,
+        )
+      }
+      this.#insertEvent(
+        existing.run_id,
+        'branch.resolution.reserved',
+        { branchId, ending, steps },
+        null,
+      )
+      return { branch: this.#branchById(branchId), steps: this.branchSteps(branchId) }
+    })
+  }
+
+  branchSteps(branchId) {
+    this.#ensureOpen()
+    requireString(branchId, 'branchId')
+    return this.#db
+      .prepare('SELECT * FROM branch_steps WHERE branch_id = ? ORDER BY step_index ASC')
+      .all(branchId)
+      .map(mapStep)
+  }
+
+  beginStep(branchId, stepIndex, options = {}) {
+    this.#requireWritable()
+    requireString(branchId, 'branchId')
+    requireInteger(stepIndex, 'stepIndex', 0)
+    const { intent = null } = requireObject(options, 'beginStep')
+    if (intent !== null) requireObject(intent, 'intent')
+    return this.#mutate(() => {
+      const db = this.#db
+      const existing = db.prepare('SELECT * FROM branches WHERE branch_id = ?').get(branchId)
+      if (!existing) throw new NotFoundError(`branch ${branchId} not found`)
+      if (existing.state !== 'deciding') {
+        throw new ValidationError(`branch ${branchId} is ${existing.state} and cannot begin a step`)
+      }
+      const steps = this.branchSteps(branchId)
+      const step = steps[stepIndex]
+      if (!step) throw new NotFoundError(`branch ${branchId} step ${stepIndex} not found`)
+      if (step.state !== 'pending') {
+        throw new ImmutableError(`branch ${branchId} step ${stepIndex} is ${step.state}`)
+      }
+      if (steps.slice(0, stepIndex).some(previous => previous.state !== 'done')) {
+        throw new ValidationError(`branch ${branchId} step ${stepIndex} has unconfirmed predecessors`)
+      }
+      const at = this.#timestamp()
+      const payload = { ...(intent ?? {}), stepId: step.stepId, stepIndex }
+      db.prepare(
+        "UPDATE branch_steps SET state = 'running', intent = ?, updated_at = ? WHERE branch_id = ? AND step_index = ?",
+      ).run(JSON.stringify(payload), at, branchId, stepIndex)
+      this.#insertEvent(
+        existing.run_id,
+        'branch.step.intent',
+        { branchId, stepIndex, stepId: step.stepId, intent: payload },
+        null,
+      )
+      return mapStep(
+        db.prepare('SELECT * FROM branch_steps WHERE branch_id = ? AND step_index = ?').get(branchId, stepIndex),
+      )
+    })
+  }
+
+  completeStep(branchId, stepIndex, options = {}) {
+    this.#requireWritable()
+    requireString(branchId, 'branchId')
+    requireInteger(stepIndex, 'stepIndex', 0)
+    const { receipt } = requireObject(options, 'completeStep')
+    requireObject(receipt, 'receipt')
+    return this.#mutate(() => {
+      const db = this.#db
+      const existing = db.prepare('SELECT * FROM branches WHERE branch_id = ?').get(branchId)
+      if (!existing) throw new NotFoundError(`branch ${branchId} not found`)
+      if (existing.state !== 'deciding') {
+        throw new ValidationError(`branch ${branchId} is ${existing.state} and cannot complete a step`)
+      }
+      const row = db
+        .prepare('SELECT * FROM branch_steps WHERE branch_id = ? AND step_index = ?')
+        .get(branchId, stepIndex)
+      if (!row) throw new NotFoundError(`branch ${branchId} step ${stepIndex} not found`)
+      if (row.state !== 'running') {
+        throw new ValidationError(`branch ${branchId} step ${stepIndex} is ${row.state}, expected running`)
+      }
+      const at = this.#timestamp()
+      db.prepare(
+        "UPDATE branch_steps SET state = 'done', receipt = ?, updated_at = ? WHERE branch_id = ? AND step_index = ?",
+      ).run(JSON.stringify(receipt), at, branchId, stepIndex)
+      this.#insertEvent(
+        existing.run_id,
+        'branch.step.completed',
+        { branchId, stepIndex, stepId: row.step_id, receipt },
+        null,
+      )
+      return mapStep(
+        db.prepare('SELECT * FROM branch_steps WHERE branch_id = ? AND step_index = ?').get(branchId, stepIndex),
+      )
+    })
+  }
+
+  markStepUnknown(branchId, stepIndex, options = {}) {
+    this.#requireWritable()
+    requireString(branchId, 'branchId')
+    requireInteger(stepIndex, 'stepIndex', 0)
+    const { reason, receipt = null } = requireObject(options, 'markStepUnknown')
+    requireString(reason, 'reason')
+    if (receipt !== null) requireObject(receipt, 'receipt')
+    return this.#mutate(() => {
+      const db = this.#db
+      const existing = db.prepare('SELECT * FROM branches WHERE branch_id = ?').get(branchId)
+      if (!existing) throw new NotFoundError(`branch ${branchId} not found`)
+      const row = db
+        .prepare('SELECT * FROM branch_steps WHERE branch_id = ? AND step_index = ?')
+        .get(branchId, stepIndex)
+      if (!row) throw new NotFoundError(`branch ${branchId} step ${stepIndex} not found`)
+      if (row.state !== 'running') {
+        throw new ValidationError(`branch ${branchId} step ${stepIndex} is ${row.state}, expected running`)
+      }
+      const at = this.#timestamp()
+      const receiptText = receipt === null ? null : JSON.stringify({ ...receipt, reason })
+      db.prepare(
+        "UPDATE branch_steps SET state = 'unknown', receipt = ?, updated_at = ? WHERE branch_id = ? AND step_index = ?",
+      ).run(receiptText, at, branchId, stepIndex)
+      db.prepare("UPDATE branches SET state = 'unknown', updated_at = ? WHERE branch_id = ?").run(at, branchId)
+      this.#insertEvent(
+        existing.run_id,
+        'branch.step.unknown',
+        { branchId, stepIndex, stepId: row.step_id, reason, receipt },
+        null,
+      )
+      return mapStep(
+        db.prepare('SELECT * FROM branch_steps WHERE branch_id = ? AND step_index = ?').get(branchId, stepIndex),
+      )
     })
   }
 
