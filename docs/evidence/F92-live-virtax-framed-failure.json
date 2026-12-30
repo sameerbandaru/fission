@@ -1,0 +1,9 @@
+{
+  "task": "F92",
+  "evidenceSource": "live-virtax",
+  "ok": false,
+  "runId": "framed-live",
+  "failures": [
+    "CLI init failed (3): {\"ok\":false,\"error\":\"contention group source failed: guest app-a ping timeout: guest app-a image does not support framed transport\",\"code\":\"create-failed\"}"
+  ]
+}

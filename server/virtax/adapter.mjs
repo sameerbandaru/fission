@@ -359,19 +359,6 @@ export function createAdapter(client, options = {}) {
                 `guest ${id} ping answered ${JSON.stringify(answer)}, expected role=${role} session=${id}`,
               )
             }
-            if (transport === 'framed') {
-              if (role === 'app') {
-                const status = await rpcContention(vm, 'status')
-                if (!status || !status.relay || status.relay.sentOffset === undefined) {
-                  throw new Error(`guest ${id} image does not support framed transport`)
-                }
-              } else {
-                const receipts = await rpcContention(vm, 'framed_receipts')
-                if (receipts === null || typeof receipts !== 'object' || Array.isArray(receipts)) {
-                  throw new Error(`guest ${id} image does not support framed transport`)
-                }
-              }
-            }
             break
           } catch (error) {
             if (clock.elapsed(pingStart) >= pingTimeoutMs || attempt > maxPings) {
@@ -397,6 +384,18 @@ export function createAdapter(client, options = {}) {
         }
       }
       await linkContention(group)
+      if (transport === 'framed') {
+        for (const sid of CONTENTION_SESSIONS) {
+          const status = await rpcContention(group.resources.vms[sid], 'status')
+          if (!status || !status.relay || status.relay.sentOffset === undefined) {
+            throw new Error(`guest ${sid} image does not support framed transport`)
+          }
+        }
+        const receipts = await rpcContention(group.resources.vms.db, 'framed_receipts')
+        if (receipts === null || typeof receipts !== 'object' || Array.isArray(receipts)) {
+          throw new Error('db guest image does not support framed transport')
+        }
+      }
       return group
     } catch (error) {
       const extra = error instanceof ProviderError ? error.providerIds : []

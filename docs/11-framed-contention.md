@@ -1,6 +1,6 @@
 # Phase 7 proposal · Framed PostgreSQL contention
 
-**Status** F86 feasibility, F87 bounded framed transport/guest packaging, F88 framed capture/recovery, F89 restore/decisions/reconciliation, F90 shared clients/report, and F91 local end-to-end regression passed locally. Follow-up local audit fixed released-proof validation to enforce the full core proof and per-endpoint release counters, made seal fail closed on unread links or socket errors, made staged/pump delivery advance state only after a successful local write with fail-closed errors, added strict resume role/generation/session validation, released-receipt epoch matching, regression tests for those failures, backend idle/no-XID checks in resolution and reconciliation, a coordinator-level framed release-ACK quarantine test, and a file-backed store reopen restart test. F92 is prepared and remains open pending separate owner authorization for paid work and image publication. F86–F92 and R22–R23 are registered. The [F85 contract](10-contention.md) remains the supported behavior. No combined live result exists.
+**Status** F86 feasibility, F87 bounded framed transport/guest packaging, F88 framed capture/recovery, F89 restore/decisions/reconciliation, F90 shared clients/report, and F91 local end-to-end regression passed locally. Follow-up local audit fixed released-proof validation to enforce the full core proof and per-endpoint release counters, made seal fail closed on unread links or socket errors, made staged/pump delivery advance state only after a successful local write with fail-closed errors, added strict resume role/generation/session validation, released-receipt epoch matching, regression tests for those failures, backend idle/no-XID checks in resolution and reconciliation, a coordinator-level framed release-ACK quarantine test, and a file-backed store reopen restart test. F92 passed one authorized live 12-VM framed-contention run on 2026-12-30 ([F92-live-virtax-framed.json](evidence/F92-live-virtax-framed.json)); one live demonstration is claimed, repetition is not. F86–F92 and R22–R23 are registered. The [F85 contract](10-contention.md) remains the supported behavior.
 
 ## Goal and users
 
@@ -78,9 +78,20 @@ F92 requires separate owner authorization for paid work and image publication. F
 The proposed witness is one controlled server-to-client response on A. Whether the installed driver waits for the final message is the first feasibility question. The read is the only added workload operation. No extra session, arbitrary application, generic protocol, TLS, notifications, multi-host recovery, deterministic replay, spec runner or recursive branch support is included. W4–W6 remain separate. The unexplained F84 quarantine remains a regression risk.
 
 
-## F92 · Prepared live verification (not authorized)
+## F92 · Live verification (runbook and result)
 
 Do not wake or provision a host, spend credits, publish an image, release the repository or submit an entry based on this section alone. Earlier F85 authorization does not carry forward.
+
+
+### F92 live result (2026-12-30)
+
+One authorized 12-VM run passed on Virtax 0.1.21 build `8c7846ee18fee6db` with image `10.45.225.97:5000/fission-guest:f92-framed` (digest `sha256:597e6d705afdd37e44e158ba49eed9d3339ef8d8846747e750477dca1cc0bef2`). Evidence: [F92-live-virtax-framed.json](evidence/F92-live-virtax-framed.json); the first attempt failed safely at init (adapter compatibility check ran before sessions linked), cleaned back to zero resources, and its diagnostic is kept in [F92-live-virtax-framed-failure.json](evidence/F92-live-virtax-framed-failure.json).
+
+- 12 running VMs, 4 isolated networks, 3 ready points; source and three children mapped to distinct networks, VMs and disks.
+- One genuine held `ReadyForQuery(T)` frame on `db → app-a` (seq 40, length 6, digest `312937e680607b0dc6247d76377b2e285da7dcdf987557903c180d8846ebe696`) matched the sender-retained copy; source read released once returning 900, then all three children verified staged state and released once each.
+- Child observers 600 / 700 / 900; source observer 1,000 with wait edge intact (`edgeCount=1`); child wait edges cleared and both backends idle with no XID after endings.
+- Isolation: own-group positive controls answered for all 8 app/group probes; every cross-network probe was rejected; public ports 0, public hosts 0.
+- Cleanup matched baseline with zero unresolved IDs. Host `fission-host` was hibernated after the run; `boxd manage usage` reported **$0.52 estimated** org usage (billing incomplete); disk-only billing continues while hibernated.
 
 After separate owner authorization, confirm tariff, remaining balance, stop time, host capacity, cluster identity and baseline inventory first. Use only synthetic data and the private Phase 7 image built from this revision.
 

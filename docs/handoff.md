@@ -14,6 +14,8 @@ The first local run quarantined a child without a detailed reason. A later attem
 
 **F85 · Open.** No paid operations or image publication were performed. Obtain owner authorization, verify tariff, balance and stop time, then verify the new contention image and baseline inventory before the 12-VM run. The historical F43 image cannot supply the new guest proof. The last recorded host state below was not rechecked during local testing.
 
+**2026-12-30 · F92 live** — One authorized framed-contention run passed on live Virtax: [F92-live-virtax-framed.json](evidence/F92-live-virtax-framed.json). 12 VMs, 4 networks, held `ReadyForQuery(T)` frame seq 40, source + 3 child releases, 600/700/900, source 1,000 with edge intact, 8 isolation probes (own answered, cross rejected), public exposure 0, baseline cleanup match true. First attempt failed safely at init and cleaned to zero; diagnostic kept. Host `fission-host` hibernated after run; `boxd manage usage` $0.52 estimated (incomplete).
+
 **2026-12-28 · F64–F75** — [Local discovery and replay](09-phase5.md) found a duplicate payment after a lost COMMIT reply. [F76 passed on live Virtax](09-phase5.md#f76-live-results). Both runs returned to baseline with no unresolved IDs. The host is hibernated and disk charges continue. At 22:09 IST the usage API reported $0.424083 cumulative, up from $0.385564, with billing incomplete. The 21:55 IST hibernation target was missed. Hibernation was confirmed at 22:08 IST.
 
 ## Historical handoff through Phase 4
