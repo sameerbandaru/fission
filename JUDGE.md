@@ -1,0 +1,89 @@
+# Judging FISSION in 2 minutes
+
+**Claim.** FISSION branches a live PostgreSQL application across cooperating Virtax microVMs while a row lock is held and one genuine PostgreSQL response frame is still undelivered. Three isolated child universes receive that frame exactly once, choose different endings (600 / 700 / 900), and leave the source blocked at 1,000 with its original wait edge intact.
+
+All FISSION code and evidence in this repository was built during the hackathon. Third-party components (Virtax SDK, PostgreSQL, psycopg, Playwright) remain under their own licenses.
+
+## The path
+
+1. **Read the live result.** [F92-live-virtax-framed.json](docs/evidence/F92-live-virtax-framed.json) is one authorized 12-VM run on Virtax 0.1.21 build `8c7846ee18fee6db` with image `10.45.225.97:5000/fission-guest:f92-framed`.
+   - 12 running VMs, 4 isolated networks, 3 ready points.
+   - One genuine held `ReadyForQuery(T)` frame on `db → app-a` (seq 40, length 6, digest `312937e680607b0dc6247d76377b2e285da7dcdf987557903c180d8846ebe696`) matched the sender-retained copy.
+   - Source released once returning 900; each of three children verified staged state and released once.
+   - Child observers **600 / 700 / 900**; source observer **1,000** with wait edge intact (`edgeCount=1`); child wait edges cleared and both backends idle with no XID.
+   - Isolation: all 8 own-group probes answered; every cross-network probe rejected; public ports 0, public hosts 0.
+   - Cleanup matched baseline with zero unresolved IDs. The first attempt failed safely at init and cleaned to zero; its diagnostic is kept in [F92-live-virtax-framed-failure.json](docs/evidence/F92-live-virtax-framed-failure.json).
+
+2. **Check the evidence.** From the repository root:
+
+   ```sh
+   npm ci
+   npm run verify:evidence
+   ```
+
+   Expected: `236/236` checks pass, including F92 schema, held-frame, outcomes, isolation and cleanup checks.
+
+3. **Run the real local PostgreSQL witness (no cloud spend).** Requires Python 3.11+, `psycopg`, and PostgreSQL 15+ `initdb`/`pg_ctl` on `PATH`:
+
+   ```sh
+   python -m pip install -r requirements.txt
+   python -m unittest test_framed_witness -v
+   ```
+
+   Expected: two tests pass. One holds a genuine `ReadyForQuery(T)` frame while app-b is blocked and releases it exactly once with 900; the negative test rejects a frame already delivered before the hold.
+
+4. **Run the full local framed-contention workflow (real PostgreSQL, simulated VM resources).**
+
+   ```sh
+   npm run test:framed
+   ```
+
+   Expected: three consecutive clean coordinator runs at 600 / 700 / 900, plus a capture-fault attempt and a quarantine attempt; every attempt cleans up with empty inventory. Output is recorded in [F91-local-framed.json](docs/evidence/F91-local-framed.json).
+
+5. **Read the code.** Each guarantee has a direct entry point:
+
+   | Guarantee | Where |
+   |---|---|
+   | Genuine held frame, staged vs delivered, resume/duplicate rules | `framed_relay.py`, `framed_transport.py`, `contention_guest.py` |
+   | Exact wait edge, PIDs, XIDs, extra-writer exclusion | `lock_graph.py` |
+   | Cut/released proof validation, receipt bounds `K ≤ D ≤ S` | `server/domain/framed.mjs` |
+   | Four-endpoint capture, source resume, held-frame release, recovery | `server/operations/framed-capture.mjs` |
+   | Three-child restore, exactly-once release, quarantine | `server/operations/framed-restore.mjs` |
+   | Ordered endings and interrupted-resolution reconciliation | `server/operations/contention-decide.mjs`, `contention-reconcile.mjs`, `framed-reconcile.mjs` |
+   | Durable transport/proof versions and journal | `server/store/store.mjs` (migration v4) |
+   | Shared coordinator, API, CLI, console and report | `server/coordinator.mjs`, `server/api/server.mjs`, `server/cli/cli.mjs`, `server/console/` |
+   | Authorized live runner with dry-run and cleanup guards | `scripts/live_framed_f92.mjs` |
+
+6. **See the architecture and limits.** [docs/11-framed-contention.md](docs/11-framed-contention.md) gives the full contract, rejection tests and F92 runbook; [README.md](README.md) has the architecture diagram and earlier phases.
+
+## What is new beyond the upstream Virtax fork example
+
+The upstream Virtax fork example captures one machine and reconstructs its devices. FISSION adds:
+
+- a coordinated multi-VM cut across **db + two app guests** with per-session generations and a common epoch;
+- an **explicitly held PostgreSQL response frame** (`ReadyForQuery(T)`) reconciled against the sender's retained copy by sequence, length, digest and byte gap;
+- **row-lock dependency preservation** across capture, source resume and every child;
+- **three counterfactual resolutions** from one cut, with ordered per-session steps, exactly-once release and branch-wide ambiguity blocking;
+- **fail-closed recovery, quarantine and reconciliation** for interrupted capture, restore and decisions;
+- **one shared coordinator** with durable SQLite journal, CLI, API and web console;
+- **reproducible evidence**: local real-PostgreSQL suites, an authorized live runner, sanitized live reports and a 236-check evidence verifier.
+
+## Evidence map
+
+| Evidence | What it proves |
+|---|---|
+| [F92-live-virtax-framed.json](docs/evidence/F92-live-virtax-framed.json) | One live 12-VM framed-contention run: held frame, 4 releases, 600/700/900, source 1,000 with edge, isolation, cleanup |
+| [F86-local-witness.json](docs/evidence/F86-local-witness.json) | Real local PostgreSQL held-frame witness plus already-delivered negative case |
+| [F91-local-framed.json](docs/evidence/F91-local-framed.json) | Three clean local coordinator runs + capture-fault and quarantine attempts |
+| [F85-live-virtax-coordinator.json](docs/evidence/F85-live-virtax-coordinator.json) | One live 12-VM quiet-relay contention run (before framed mode) |
+| [F43-live-virtax-contention.json](docs/evidence/F43-live-virtax-contention.json) | Standalone live lock-graph contention and 600/700/900 endings |
+| [F10-live-probe-2026-12-26.json](docs/evidence/F10-live-probe-2026-12-26.json), [F29-live-cli-debit100-report.json](docs/evidence/F29-live-cli-debit100-report.json) | Core two-VM open-transaction fork and client acceptance |
+| [F53](docs/evidence/F53-live-virtax-inflight.json), [F58](docs/evidence/F58-live-virtax-pg-framed.json), [F61](docs/evidence/F61-live-virtax-psql.json) | Framed in-flight transport research and transparent PostgreSQL proxy |
+| [F76-live-discovery.json](docs/evidence/F76-live-discovery.json), [F76-live-replay.json](docs/evidence/F76-live-replay.json) | Live discovery/replay of a duplicate debit after a lost COMMIT reply |
+
+## Honest limits
+
+- Supported workload is bounded: one synchronous PostgreSQL session per registered app, one boot disk per guest, egress-off private networks, one local coordinator, one host. It is not arbitrary application migration or production failover.
+- The framed claim is a controlled complete frame retained by a relay at the cut with an outstanding client read — not packets in physical transit, partial frames or arbitrary TCP snapshots.
+- F92 is **one** live 12-VM demonstration, not a repeatability claim. The local F91 run is real PostgreSQL with simulated VM resources, not VM-fork continuity.
+- The relay ticket prevents cross-wiring; it is not encryption. The coordinator and console are loopback-only.

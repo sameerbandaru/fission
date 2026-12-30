@@ -127,3 +127,36 @@ Evidence: `docs/evidence/F34-rehearsal-report.json`,
 - Owner authorization: per the owner's instruction, F32 and F34 were delegated to the
   orchestrator and completed; public repository/video publication and submission remain the
   owner's steps (F35, F36).
+
+## F92 addendum (2026-12-30): framed contention live review
+
+This addendum records the Phase 7/F92 claim and narrows it honestly. The earlier F32/F34 review remains historical.
+
+### Live evidence
+
+| ID | Claim | Tasks | Artifact / evidence | Reproduction | Expected → observed | Status |
+|---|---|---|---|---|---|---|
+| V5 | One 12-VM framed-contention run: source + three isolated 3-VM children on 4 networks, 3 ready points, held `ReadyForQuery(T)` frame matched sender-retained copy, 4 independent releases, isolation and baseline cleanup | F86–F92 | `F92-live-virtax-framed.json`, `F92-live-virtax-framed-failure.json` | Authorized `scripts/live_framed_f92.mjs --run-id framed-live --confirm-live framed-live` | 12 running VMs, 4 networks, 3 ready points; held seq 40 len 6 matched; source + 3 child releases; isolation 8/8; public 0/0; cleanup match true → observed | Verified (one run) |
+| D6 | Genuine response frame is held before local delivery while app-b waits on app-a's row lock; receipts satisfy `K ≤ D ≤ S` with one retained sender frame and one staged receiver copy; restore releases exactly once; lost ACK/quarantine and ambiguity block | F86–F91 | `test_framed_witness.py`, `test_framed_guest.py`, `framed-capture/restore/reconcile.test.mjs`, `F91-local-framed.json` | `python -m unittest test_framed_witness test_framed_guest -v`; `npm run test:framed` | Witness holds/releases once; 3 clean local coordinator runs 600/700/900; capture-fault and quarantine attempts clean; framed release-ACK quarantine; ambiguity blocks with zero duplicate dispatch | Verified (local real PG + one live run) |
+| Q7 | Reproducible evidence and fail-closed implementation: 342 Node tests, framed Python suites, 236/236 evidence checks, sanitized live evidence, runner dry-run/authorization/cleanup guards | F86–F92 | `npm test`, `npm run verify:evidence`, `scripts/live_framed_f92.mjs`, `scripts/f92_runner.test.mjs` | Fresh checkout commands in `README.md` / `JUDGE.md` | 342 Node pass; 236/236 verifier pass; dry-run/refusal guards pass; live cleanup verified | Verified |
+
+### Charges and host state (2026-12-30)
+
+- boxd cloud org `TBDS`, host `fission-host` (`785c2fa3-5db7-420f-90a2-48240994c9b4`).
+- `boxd manage usage` after F92: **$0.52 estimated** of the $30.00 credit (billing incomplete).
+- Host was woken for F92 and **hibernated** after the run; disk-only billing continues. Delete `fission-host` to stop all host billing.
+- F92 live image: `10.45.225.97:5000/fission-guest:f92-framed` (digest `sha256:597e6d705afdd37e44e158ba49eed9d3339ef8d8846747e750477dca1cc0bef2`), Virtax 0.1.21 build `8c7846ee18fee6db`.
+
+### Narrowed claims
+
+1. **One live demonstration, not repetition.** F92 is a single authorized 12-VM run; no repeatability or p95 claim is made for framed contention.
+2. **Controlled frame hold.** The claim is one complete server-to-client `ReadyForQuery(T)` frame retained by a relay at the cut with an outstanding client read; it is not packets in physical transit, arbitrary TCP snapshots, partial frames or arbitrary application migration.
+3. **Local F91 is real PostgreSQL with simulated VM resources**, not live VM-fork continuity; only F92/F85 are live Virtax continuity evidence.
+4. **Bounded workload:** one synchronous session per registered app, one boot disk per guest, egress-off private networks, one local coordinator, one host; no arbitrary apps, async traffic, multi-host failover or encryption.
+5. **First F92 attempt failed safely at init** (adapter framed compatibility check ran before sessions linked); it cleaned to zero resources and its diagnostic is retained. The successful rerun is the F92 live evidence.
+
+### Revision
+
+- Local checkpoint: `1addf7f` (`phase7-local-complete`)
+- F92 runner: `7933a93` (`f92-runner-prepared`)
+- F92 live evidence: `50a5df1` (`f92-live`)

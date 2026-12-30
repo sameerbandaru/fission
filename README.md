@@ -1,25 +1,27 @@
 # FISSION
 
-**Phase 5 · Payment recovery** — Run `npm run explore` locally to search for a duplicate debit. Exit 1 means the invariant failed. [Setup, recorded evidence and replay](docs/09-phase5.md). Verified on live Virtax across [10 discovery trials](docs/evidence/F76-live-discovery.json) and [6 replay trials](docs/evidence/F76-live-replay.json).
+**Phase 7 · Framed contention — live** — [F92](docs/evidence/F92-live-virtax-framed.json) passed one authorized 12-VM Virtax run: a genuine PostgreSQL `ReadyForQuery(T)` frame was held on `db → app-a` while app-b waited on a row lock, then three isolated children released it once each and resolved to 600 / 700 / 900 while the source stayed at 1,000 with its wait edge intact. Start with [JUDGE.md](JUDGE.md). Earlier phases remain: [Phase 5 payment discovery](docs/09-phase5.md), [Phase 6 contention](docs/10-contention.md), [Phase 7 framed contention](docs/11-framed-contention.md).
 
 **Counterfactual branching for live multi-VM systems on Virtax.** FISSION cuts a consistent point across cooperating microVMs while a PostgreSQL transaction is open, forks isolated child universes in **~1.5–1.8 s** (**~35–43 MiB real Linux RAM** and **64 MiB CoW disk** per VM), executes divergent endings or failure injections, and leaves every ancestor untouched.
 
 **Integrated scope today** — The two-VM pair has live CLI and console evidence. The [row-lock workload](docs/10-contention.md) also uses the shared coordinator. Run `npm run test:contention` for real local PostgreSQL with simulated VM resources and child identities. [F43–F44](docs/evidence/F43-live-virtax-contention.json) demonstrated contention separately on Virtax. [F85](docs/evidence/F85-live-virtax-coordinator.json) demonstrated the integrated path once on 12 live VMs. The CLI and console resolved three children to 600, 700 and 900 while the source remained blocked at 1,000. Framed streams ([F53](docs/evidence/F53-live-virtax-inflight.json), [F58](docs/evidence/F58-live-virtax-pg-framed.json), [F61](docs/evidence/F61-live-virtax-psql.json)) and recursive checkpoints have separate live experiments. Phase 7 adds an opt-in `transport=framed` contention mode that holds one genuine PostgreSQL response frame; F86–F91 passed locally (`npm run test:framed`) and [F92](docs/evidence/F92-live-virtax-framed.json) passed one authorized live 12-VM run on 2026-12-30 (held frame, 4 releases, 600/700/900, source 1,000, isolation, clean inventory). Repetition is not claimed.
 
-Verified live on **Virtax 0.1.21** across **v1 → Phase 5**:
+Verified live on **Virtax 0.1.21** across **v1 → Phase 7**:
 - **Core v1 (8 VMs):** cooperative 2-VM barrier, CLI + web console, 18-point capture recovery, restart reconciliation, foreign-resource cleanup, 6 consecutive live trials.
 - **Active contention & deadlocks (12 → 16 VMs):** preserved `pg_blocking_pids` lock graphs (`600` / `700` / `900`), depth-2 recursive contention branching (`cp-1 → universe-A → cp-2 → A1/A2`), and 4-VM multi-row counterfactuals (`40P01` deadlock vs `600/800` vs `600/1000`).
 - **In-flight framed PostgreSQL & failure lab:** real `psycopg` wire protocol over CRC32-checksummed, ACK-tracked frames with stale-epoch rejection and duplicate suppression; 5-branch failure explorer catching a naive lost-ACK double-debit (`800`) vs idempotent recovery (`900`); live uncoordinated failure + tampered-receipt rejection.
+- **Framed contention (Phase 7 · F92, 12 VMs):** one genuine held `ReadyForQuery(T)` frame on `db → app-a` while app-b waited; source + three children released exactly once; observers **600 / 700 / 900**; source **1,000** with edge intact; isolation controls passed; clean inventory.
 - **Virtax internals & performance (18 VMs):** flat **1.50–1.83 s** restore latency (vs **26.37 s** cold), **4.53×** faster parallel capture (`167 ms`), **2.44×** faster 4-pair fork storm, dirty 73 MiB write isolation, and documented `cluster.totals.memoryUsed` telemetry finding.
 
-**Start here:** [Interactive offline explorer](docs/evidence/explorer.html) · [Virtax 0.1.21 observations](docs/virtax-observations.md) · [Post-hackathon roadmap](docs/PRODUCT-ROADMAP.md) · [Draft `fission.yaml`](examples/fission.yaml) · `npm run verify:evidence` (**219/219 checks**)
+**Start here:** [JUDGE.md — 2-minute path](JUDGE.md) · [F92 live framed-contention evidence](docs/evidence/F92-live-virtax-framed.json) · [Interactive offline explorer](docs/evidence/explorer.html) · [Virtax 0.1.21 observations](docs/virtax-observations.md) · [Post-hackathon roadmap](docs/PRODUCT-ROADMAP.md) · [Draft `fission.yaml`](examples/fission.yaml) · `npm run verify:evidence` (**236/236 checks**)
 
 ## Status
 
-Live results were achieved on **Virtax 0.1.21 (2026-12-26)** on one boxd cloud host. Local PostgreSQL probes, Docker guest-image checks and SDK-simulated tests are kept separate from live evidence.
+Live results were achieved on **Virtax 0.1.21 (2026-12-26 through 2026-12-30)** on one boxd cloud host. Local PostgreSQL probes, Docker guest-image checks and SDK-simulated tests are kept separate from live evidence.
 
 | Source | What it proves | Where |
 |---|---|---|
+| **Live Virtax (Phase 7 · F92)** | **Framed contention:** one genuine held `ReadyForQuery(T)` frame on `db → app-a` (seq 40, length 6, digest `312937e6…`) matched the sender-retained copy; 12 running VMs, 4 networks, 3 ready points; source and 3 children released once; observers **600 / 700 / 900**, source **1,000** with edge intact; 8 isolation probes (own answered, cross rejected); public ports/hosts 0; baseline cleanup. | [`F92-live-virtax-framed.json`](docs/evidence/F92-live-virtax-framed.json), [`F92-live-virtax-framed-failure.json`](docs/evidence/F92-live-virtax-framed-failure.json) |
 | **Live Virtax** | Four-VM probe: forked app + PostgreSQL resumed the same open transaction and committed independently while the source stayed open. Full three-branch run gave 900 / 1000 / 700. | [`docs/evidence/F10-live-probe-2026-12-26.json`](docs/evidence/F10-live-probe-2026-12-26.json), [`F10-live-three-branch-2026-12-26.log`](docs/evidence/F10-live-three-branch-2026-12-26.log) |
 | **Live Virtax** | Acceptance through both clients: debit 100 via CLI and debit 125 via the web console (Playwright), 8 guests per trial, all proofs matched before decisions, no public ports, networks or hosts left. | [`F29-live-cli-debit100-report.json`](docs/evidence/F29-live-cli-debit100-report.json), [`F29-live-web-debit125-report.json`](docs/evidence/F29-live-web-debit125-report.json), [`F29-after-100-inventory-check.json`](docs/evidence/F29-after-100-inventory-check.json), [`F29-after-125-inventory-check.json`](docs/evidence/F29-after-125-inventory-check.json) |
 | **Live Virtax** | Failure drills: partial capture after the DB point aborted with the orphan removed; coordinator killed mid-capture reconciled; duplicate decision after restart rejected with no second intent; foreign network survived cleanup and appeared in the inventory diff. | [`F30-drill-partial-capture-report.json`](docs/evidence/F30-drill-partial-capture-report.json), [`F30-drill-restart-reconcile-report.json`](docs/evidence/F30-drill-restart-reconcile-report.json), [`F30-drill-duplicate-decision-report.json`](docs/evidence/F30-drill-duplicate-decision-report.json), [`F30-drill-foreign-inventory-diff.json`](docs/evidence/F30-drill-foreign-inventory-diff.json), [`F30-drill-foreign-cleaned-inventory.json`](docs/evidence/F30-drill-foreign-cleaned-inventory.json) |
@@ -58,6 +60,10 @@ The upstream [Virtax fork example](https://github.com/boxd-sh/virtax/blob/main/s
 - **Two-phase decision intent/receipt.** The intent and expected observer balance are persisted before guest dispatch. A lost reply is reconciled from the guest receipt, transaction status and observer; an ambiguous outcome stays `unknown`/blocked, no second SQL dispatch is issued, and competing decisions are rejected.
 - **Restart reconciliation.** On restart the coordinator takes the writer lock, inspects outstanding operations and guest phases, resumes interrupted capture recovery, removes owned orphans, recovers provable decisions from observers, or blocks with specific unresolved IDs.
 - **Reverse-dependency teardown** (child VMs → disks → networks → points → source on whole-run destroy) with foreign-resource preservation and inventory verification.
+- **Multi-participant contention workload:** three VMs (`db`, `app-a`, `app-b`) with two registered sessions, exact lock-graph/wait-edge admission, ordered multi-session endings, branch-wide ambiguity blocking and restart reconciliation.
+- **Framed contention transport:** opt-in `transport=framed` holds one genuine PostgreSQL `ReadyForQuery(T)` frame before local delivery, with exact `K ≤ D ≤ S` receipt rules, one retained sender frame, staged receiver copy, duplicate suppression, resume-before-DATA and exactly-once release per universe.
+- **Framed restore and recovery:** staged-witness verification, release-ACK quarantine, source-first verification, failed-resume blocking and reverse-dependency cleanup.
+- **Shared clients and evidence:** CLI/API/console/report support `--transport relay|framed`, an authorized live runner with dry-run and cleanup guards, and a 236-check evidence verifier including negative fixtures.
 - **Redacted report** with monotonic timing samples, evidence-source tagging, VM lineage, receipts, proofs, outcomes, failures, unknowns and inventory diff.
 - **Three clients on one coordinator:** CLI, loopback HTTP API with authenticated mutations and resumable SSE, and a same-origin web console that shares the same run, revision and event history.
 
@@ -137,6 +143,8 @@ python -m unittest test_relay
 python probe.py
 python smoke.py
 npm run test:contention
+npm run test:framed
+python -m unittest test_framed_witness test_framed_guest -v
 docker build -t fission-local:f03-virtax . && python scripts/check_image.py fission-local:f03-virtax
 python -m unittest scripts.test_console -v
 python -m unittest scripts.test_concurrent -v
@@ -145,11 +153,14 @@ python -m unittest scripts.test_concurrent -v
 | Command | What it checks |
 |---|---|
 | `npm test` | Node unit and contract suites: domain, store, adapter, capture, restore, decide, reconcile, report, API, CLI, inventory, coordinator and the legacy `demo.mjs` contracts, against synthetic replies |
+| `npm run test:framed` | Real local PostgreSQL framed contention: 3 clean coordinator runs (600/700/900), capture-fault and quarantine attempts, empty cleanup; simulated VM resources |
+| `python -m unittest test_framed_witness test_framed_guest -v` | Real PostgreSQL held-frame witness (release once, negative delivered frame) and framed transport/guest tests |
 | `python -m unittest test_relay` | 24 relay tests: phases, roles, peer/generation/epoch checks, reciprocal counters across generations, partial seal, unarmed EOF, barrier traffic, disarm, timeout, `verify()` negatives |
 | `python probe.py` | Three separate transactions on one real PostgreSQL session, replacing the middle connection during each |
 | `python smoke.py` | Both guest roles in one process, verifying continuity across a link replacement for debits 100 and 125 |
 | `python scripts/preflight.py` | Node/Python/PostgreSQL/psycopg/port checks; `--live` adds env-var presence without printing values or contacting Virtax |
 | `python scripts/check_image.py <tag>` | Starts one container per role on a temporary internal network with no published ports, replaces the link mid-transaction, commits and checks the observer |
+| `python scripts/check_image.py <tag> --phase7` | Boots framed contention db/app-a/app-b containers on an internal network, connects both framed sessions, verifies debit proof and teardown |
 | `python -m unittest scripts.test_console -v` | Headless Chromium console tests: preflight, capture, fork, decisions, unknowns, quarantine, disconnect, mobile, keyboard, same-origin and secret handling |
 | `python -m unittest scripts.test_concurrent -v` | CLI + console concurrency: double-click/competing decisions dispatch once, SSE ordering, reconnect, stale revisions |
 
