@@ -294,6 +294,53 @@ try {
   ok('F91 required artifacts', false, err.message)
 }
 
+// F92 is optional until the separately authorized live run saves evidence.
+const f92 = parsed['F92-live-virtax-framed.json']
+if (f92) {
+  try {
+    const cleanDecisions = f92.decisions ?? []
+    const cleanChildren = f92.final?.children ?? []
+    ok('F92 live framed run', f92.task === 'F92' && f92.evidenceSource === 'live-virtax' &&
+      f92.ok === true && f92.cleanup?.check?.match === true &&
+      (f92.cleanup?.unresolved ?? []).length === 0 &&
+      f92.cleanup?.publicPortsAfter === 0 && f92.cleanup?.publicHostsAfter === 0 &&
+      f92.baseline?.resources && ['machines', 'disks', 'networks', 'points'].every(kind =>
+        f92.baseline.resources[kind].length === 0))
+    const active = f92.active?.resources ?? {}
+    ok('F92 live lineage', (active.machines ?? []).length === 12 &&
+      active.machines.every(m => m.phase === 'running') &&
+      (active.networks ?? []).length === 4 && (active.points ?? []).length === 3 &&
+      active.points.every(p => p.ready === true) &&
+      f92.sourceProof?.transport === 'framed' && f92.sourceProof?.heldFrame?.length === 6 &&
+      f92.sourceRelease?.readResult === 900 &&
+      (f92.beforeDecisions ?? []).length === 3 &&
+      f92.beforeDecisions.every(b => b.readResult === 900 && b.releaseCount === 1 &&
+        b.observerBalance === 1000 && b.proof?.blocker?.readState === 'done'))
+    ok('F92 live isolation', f92.isolation?.publicPorts === 0 && f92.isolation?.publicHosts === 0 &&
+      (f92.isolation?.tests ?? []).length === 8 &&
+      f92.isolation.tests.every(t => t.answers?.[t.i] === 'group' + t.i &&
+        t.answers.every((a, j) => j === t.i || (a !== 'group' + j && a !== 'group' + t.i))))
+    ok('F92 live outcomes', cleanDecisions.length === 3 &&
+      isDeepStrictEqual(cleanDecisions.map(d => d.ending),
+        ['a-commit-b-commit', 'a-rollback-b-commit', 'cancel-b-a-commit']) &&
+      isDeepStrictEqual(cleanDecisions.map(d => d.observer), [600, 700, 900]) &&
+      cleanDecisions.every(d => d.graphEdgeCount === 0 && d.sourceBalance === 1000 &&
+        d.sourceEdgeCount === 1 &&
+        d.backends.every(b => b.state === 'idle' && b.backendXid === null)) &&
+      f92.final?.source?.balance === 1000 && f92.final?.source?.edgeCount === 1 &&
+      cleanChildren.length === 3 &&
+      isDeepStrictEqual(cleanChildren.map(c => c.balance), [600, 700, 900]) &&
+      cleanChildren.every(c => c.graphEdgeCount === 0 &&
+        c.backends.every(b => b.state === 'idle' && b.backendXid === null)))
+    ok('F92 live report', f92.report?.run?.transport === 'framed' &&
+      f92.report?.run?.proofVersion === 2 &&
+      f92.report?.outcomes?.source?.observer === 1000 &&
+      isDeepStrictEqual(f92.report?.outcomes?.branches?.map(b => b.finalObserver), [600, 700, 900]))
+  } catch (err) {
+    ok('F92 required artifacts', false, err.message)
+  }
+}
+
 const failed = checks.filter(c => !c.pass)
 console.log(JSON.stringify({ totalChecks: checks.length, passed: checks.length - failed.length, failed: failed.length, failures: failed }, null, 2))
 if (failed.length > 0) process.exitCode = 1

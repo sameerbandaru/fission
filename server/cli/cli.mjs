@@ -1,4 +1,5 @@
 import { CONTENTION_ENDINGS, compareContentionStates } from '../domain/contention.mjs'
+import { compareFramedReleased } from '../domain/framed.mjs'
 import { CONTENTION_APPS } from '../domain/workload.mjs'
 import { randomUUID } from 'node:crypto'
 import { pathToFileURL } from 'node:url'
@@ -586,7 +587,10 @@ export async function main(argv, options = {}) {
           decision: branch.decisionIntent?.decision ?? null,
           finalObserver: branch.finalObserver ?? null,
           matchedProofMatchesSource: run.workload === 'contention'
-            ? compareContentionStates(sourceProof, branch.matchedProof).match
+            ? (run.transport === 'framed'
+              ? (branch.matchedProof?.released === true &&
+                compareFramedReleased(sourceProof, { proof: branch.matchedProof }).match)
+              : compareContentionStates(sourceProof, branch.matchedProof).match)
             : proofsEqual(branch.matchedProof, sourceProof),
         }
       })

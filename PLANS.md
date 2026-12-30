@@ -16,7 +16,7 @@ Allow 26 engineering hours locally and 2 for live verification, excluding troubl
 
 ## Framed contention · W3 (Phase 7)
 
-The [Phase 7 specification](docs/11-framed-contention.md) defines an opt-in framed contention transport that preserves one genuine PostgreSQL response frame held before local delivery while app-b remains blocked on app-a's row lock. F86–F91 passed local gates: real-PostgreSQL held-frame witness, bounded framed transport and guest packaging, framed capture/recovery, restore with exactly-once release, shared clients/report and three consecutive local coordinator runs (docs/evidence/F91-local-framed.json). F92 is prepared and remains open pending separate owner authorization for paid work and image publication. No combined live result is claimed yet. The pair and quiet contention rules remain in force.
+The [Phase 7 specification](docs/11-framed-contention.md) defines an opt-in framed contention transport that preserves one genuine PostgreSQL response frame held before local delivery while app-b remains blocked on app-a's row lock. F86–F91 passed local gates: real-PostgreSQL held-frame witness, bounded framed transport and guest packaging, framed capture/recovery, restore with exactly-once release, shared clients/report and three consecutive local coordinator runs (docs/evidence/F91-local-framed.json). F92 is prepared with `scripts/live_framed_f92.mjs` (dry-run and authorization guards) and remains open pending separate owner authorization for paid work and image publication. No combined live result is claimed yet. The pair and quiet contention rules remain in force.
 
 ## Design package
 
