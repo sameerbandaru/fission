@@ -1,0 +1,256 @@
+{
+  "project": "Raftiverse-Redis-VXLAN",
+  "evidenceSource": "live-virtax",
+  "engine": "unmodified redis-server 7 (zero restart, reusable kernel VXLAN mesh + tc netem + iptables)",
+  "build": "8c7846ee18fee6db",
+  "image": "10.45.225.97:5000/raftiverse-redis:v1",
+  "date": "2026-12-31T04:36:20.847Z",
+  "runId": "rdx-e6a02e",
+  "cold3VmMs": 10718.52,
+  "capturePause3VmMs": 177.55,
+  "fork5x3VMsMs": 1366.74,
+  "coldVsWarmSpeedup": 18.45,
+  "zeroRestartProof": {
+    "samePids": true,
+    "sameTcpSockets": true,
+    "before": {
+      "redis-1": {
+        "pid": "16",
+        "alive": true,
+        "tcpSockets": [
+          "10.99.0.1:6379->10.99.0.2:40902",
+          "10.99.0.1:6379->10.99.0.2:40916",
+          "10.99.0.1:6379->10.99.0.3:55044"
+        ]
+      },
+      "redis-2": {
+        "pid": "16",
+        "alive": true,
+        "tcpSockets": [
+          "10.99.0.2:40902->10.99.0.1:6379",
+          "10.99.0.2:40916->10.99.0.1:6379"
+        ]
+      },
+      "redis-3": {
+        "pid": "16",
+        "alive": true,
+        "tcpSockets": [
+          "10.99.0.3:55044->10.99.0.1:6379"
+        ]
+      }
+    },
+    "afterBranchA": {
+      "redis-1": {
+        "pid": "16",
+        "alive": true,
+        "tcpSockets": [
+          "10.99.0.1:6379->10.99.0.2:40902",
+          "10.99.0.1:6379->10.99.0.2:40916",
+          "10.99.0.1:6379->10.99.0.3:55044"
+        ]
+      },
+      "redis-2": {
+        "pid": "16",
+        "alive": true,
+        "tcpSockets": [
+          "10.99.0.2:40902->10.99.0.1:6379",
+          "10.99.0.2:40916->10.99.0.1:6379"
+        ]
+      },
+      "redis-3": {
+        "pid": "16",
+        "alive": true,
+        "tcpSockets": [
+          "10.99.0.3:55044->10.99.0.1:6379"
+        ]
+      }
+    }
+  },
+  "pubsubContinuity": {
+    "branchAReceived": true,
+    "sourceClean": true,
+    "branchAReplicaValue": "branch-A-diverged",
+    "sourceValue": "v0-initial"
+  },
+  "asyncDataLossBug": {
+    "writeAckedByPartitionedPrimary": "OK",
+    "valueBeforeDemote": "lost-on-failover",
+    "valueAfterRejoin": "new-primary-wins",
+    "dataLossCaught": true
+  },
+  "waitMitigation": {
+    "command": "SET + WAIT 1 800 (same TCP connection)",
+    "replicasAckedUnderPartition": 0,
+    "separateConnectionFootgunReturned": 2,
+    "protected": true
+  },
+  "powerCutPrimary": {
+    "killMs": 160.54,
+    "promotedValue": "power-cut-ok"
+  },
+  "kernelNetem": {
+    "qdisc": "delay 40ms 10ms loss 5%",
+    "convergedMs": 137.98,
+    "value": "converged-under-loss"
+  },
+  "reliability20x3VMs": {
+    "passed": 20,
+    "total": 20,
+    "restoreStats": {
+      "n": 20,
+      "minMs": 508.73,
+      "medianMs": 581.01,
+      "p95Ms": 661.53,
+      "p99Ms": 662.48,
+      "maxMs": 662.48
+    },
+    "trials": [
+      {
+        "trial": 1,
+        "ok": true,
+        "restoreMs": 601.29,
+        "pid": "16",
+        "sockets": 3
+      },
+      {
+        "trial": 2,
+        "ok": true,
+        "restoreMs": 575.96,
+        "pid": "16",
+        "sockets": 3
+      },
+      {
+        "trial": 3,
+        "ok": true,
+        "restoreMs": 579.7,
+        "pid": "16",
+        "sockets": 3
+      },
+      {
+        "trial": 4,
+        "ok": true,
+        "restoreMs": 552.13,
+        "pid": "16",
+        "sockets": 3
+      },
+      {
+        "trial": 5,
+        "ok": true,
+        "restoreMs": 526.9,
+        "pid": "16",
+        "sockets": 3
+      },
+      {
+        "trial": 6,
+        "ok": true,
+        "restoreMs": 584.93,
+        "pid": "16",
+        "sockets": 3
+      },
+      {
+        "trial": 7,
+        "ok": true,
+        "restoreMs": 575.22,
+        "pid": "16",
+        "sockets": 3
+      },
+      {
+        "trial": 8,
+        "ok": true,
+        "restoreMs": 619.58,
+        "pid": "16",
+        "sockets": 3
+      },
+      {
+        "trial": 9,
+        "ok": true,
+        "restoreMs": 594.6,
+        "pid": "16",
+        "sockets": 3
+      },
+      {
+        "trial": 10,
+        "ok": true,
+        "restoreMs": 614.49,
+        "pid": "16",
+        "sockets": 3
+      },
+      {
+        "trial": 11,
+        "ok": true,
+        "restoreMs": 553.22,
+        "pid": "16",
+        "sockets": 3
+      },
+      {
+        "trial": 12,
+        "ok": true,
+        "restoreMs": 573.34,
+        "pid": "16",
+        "sockets": 3
+      },
+      {
+        "trial": 13,
+        "ok": true,
+        "restoreMs": 623.42,
+        "pid": "16",
+        "sockets": 3
+      },
+      {
+        "trial": 14,
+        "ok": true,
+        "restoreMs": 573.07,
+        "pid": "16",
+        "sockets": 3
+      },
+      {
+        "trial": 15,
+        "ok": true,
+        "restoreMs": 508.73,
+        "pid": "16",
+        "sockets": 3
+      },
+      {
+        "trial": 16,
+        "ok": true,
+        "restoreMs": 582.32,
+        "pid": "16",
+        "sockets": 3
+      },
+      {
+        "trial": 17,
+        "ok": true,
+        "restoreMs": 662.48,
+        "pid": "16",
+        "sockets": 3
+      },
+      {
+        "trial": 18,
+        "ok": true,
+        "restoreMs": 661.53,
+        "pid": "16",
+        "sockets": 3
+      },
+      {
+        "trial": 19,
+        "ok": true,
+        "restoreMs": 573.84,
+        "pid": "16",
+        "sockets": 3
+      },
+      {
+        "trial": 20,
+        "ok": true,
+        "restoreMs": 584.91,
+        "pid": "16",
+        "sockets": 3
+      }
+    ]
+  },
+  "ok": true,
+  "cleanup": {
+    "errors": [],
+    "match": true,
+    "poolUsedAfter": 0
+  }
+}

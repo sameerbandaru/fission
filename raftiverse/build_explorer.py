@@ -39,6 +39,7 @@ def main():
     # Attach optional companion live suites for unified explorer view
     data["mega"] = load_json(os.path.join(HERE, "evidence-mega-live.json"))
     data["etcdVxlan"] = load_json(os.path.join(HERE, "evidence-etcd-vxlan-live.json"))
+    data["redisVxlan"] = load_json(os.path.join(HERE, "evidence-redis-vxlan-live.json"))
     data["explore"] = load_json(os.path.join(HERE, "evidence-explore-12500.json"))
     data["minimized"] = load_json(os.path.join(HERE, "minimized-counterexamples.json"))
 

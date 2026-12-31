@@ -1,0 +1,27 @@
+engine: redis-7
+image: 10.45.225.97:5000/raftiverse-redis:v1
+overlay:
+  type: vxlan
+  vni: 42
+  subnet: 10.99.0.0/24
+  freeze: iptables-drop
+nodes:
+  - redis-1
+  - redis-2
+  - redis-3
+branches:
+  - name: diverge-pubsub-continuity
+    fault: none
+    assert: pre-fork SUBSCRIBE receives branch publish; source untouched
+  - name: async-replication-data-loss
+    fault: iptables-partition-primary + failover + rejoin
+    assert: reproduces silent truncation of ACKed write
+  - name: wait-mitigation
+    fault: iptables-partition-primary + WAIT 1 800
+    assert: WAIT returns 0 replicas acked before committing to client
+  - name: primary-power-cut
+    fault: virtax-stop-force primary
+    assert: promoted replica survives and serves new writes
+  - name: kernel-netem-lag
+    fault: tc-netem delay=40ms jitter=10ms loss=5%
+    assert: replication converges cleanly

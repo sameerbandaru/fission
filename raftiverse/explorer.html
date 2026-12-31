@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>Raftiverse · Live Virtax Fault-Space &amp; Zero-Restart etcd Explorer</title>
+<title>Raftiverse · Live Virtax Multi-Engine Consensus &amp; Replication Explorer</title>
 <style>
   :root {
     --bg: #0b0e14; --panel: #131823; --panel2: #1a2130; --border: #283247;
@@ -65,7 +65,7 @@
 <header>
   <div>
     <h1>Raftiverse · Live Virtax Consensus Fault-Space Explorer</h1>
-    <div class="sub">Zero PostgreSQL · Unmodified etcd v3.5.17 over Kernel VXLAN (Zero Restart) · Go Raft · 60 VMs · 12,500 Fault Schedules</div>
+    <div class="sub">Zero PostgreSQL · Unmodified etcd v3.5.17 &amp; Redis 7 over Reusable Kernel VXLAN (Zero Restart) · Go Raft · 60 VMs · 12,500 Fault Schedules</div>
   </div>
   <div id="header-badges" style="display:flex;gap:8px;flex-wrap:wrap"></div>
 </header>
@@ -73,10 +73,12 @@
   <div id="stats" class="stats"></div>
   <div class="tabs">
     <button class="tab active" data-tab="etcd">Zero-Restart etcd v3.5.17 (VXLAN TCP)</button>
+    <button class="tab" data-tab="redis">Zero-Restart Redis 7 (Data-Loss + WAIT)</button>
     <button class="tab" data-tab="scale">20/20 · 60-VM CoW · 12,500 Explorer</button>
     <button class="tab" data-tab="raft">Go Raft 12-Universe Inspector</button>
   </div>
   <div id="view-etcd"></div>
+  <div id="view-redis" style="display:none"></div>
   <div id="view-scale" style="display:none"></div>
   <div id="view-raft" style="display:none">
     <div class="layout">
@@ -112,10 +114,12 @@ function renderTop() {
   const s = document.getElementById('stats');
   s.innerHTML = '';
   const vx = DATA.etcdVxlan;
+  const rd = DATA.redisVxlan;
   const mg = DATA.mega;
   const ex = DATA.explore;
   const cards = [
     ['Zero-Restart etcd', vx ? `${vx.reliability20x3VMs.passed}/${vx.reliability20x3VMs.total}` : 'pending', vx ? `med ${(vx.reliability20x3VMs.restoreStats.medianMs/1000).toFixed(2)}s · same PID+TCP` : ''],
+    ['Zero-Restart Redis 7', rd ? `${rd.reliability20x3VMs.passed}/${rd.reliability20x3VMs.total}` : 'pending', rd ? `med ${(rd.reliability20x3VMs.restoreStats.medianMs/1000).toFixed(2)}s · data-loss+WAIT` : ''],
     ['Go Raft 20/20 Forks', mg ? `${mg.reliability20x4VMs.passed}/20` : '—', mg ? `med ${(mg.reliability20x4VMs.restoreStats.medianMs/1000).toFixed(2)}s · ${mg.coldVsWarmSpeedup}× vs cold` : ''],
     ['Peak CoW Density', mg ? `${mg.scaling60VMs.peakVMs} VMs` : '—', mg ? `${mg.scaling60VMs.realRamDeltaMiB.toFixed(0)} MiB RAM (${mg.scaling60VMs.sharingRatio}× shared)` : ''],
     ['Fault Schedules', ex ? `${ex.totalSchedules.toLocaleString()}` : '—', ex ? `safe 2,500/2,500 clean` : ''],
@@ -161,6 +165,45 @@ function renderEtcd() {
           [`Kernel tc netem (${nm.qdisc})`, `${nm.value} (${nm.writeReadMs} ms)`, nm.value === 'survived-5pct-loss'],
           [`Power-cut leader ${pc.killedLeader} (${pc.killMs} ms)`, `new=${pc.newLeader}, durable=${pc.durableKeySurvived}`, pc.durableKeySurvived],
           ['20/20 zero-restart 3-VM forks', `med ${vx.reliability20x3VMs.restoreStats.medianMs} ms · p95 ${vx.reliability20x3VMs.restoreStats.p95Ms} ms`, vx.reliability20x3VMs.passed === 20],
+        ].map(([k, v, ok]) => el('tr', {}, [
+          el('td', { text: k }),
+          el('td', { class: 'mono', style: `color:${ok ? '#34d399' : '#f87171'}`, text: v }),
+        ]))),
+      ]),
+    ]),
+  ]));
+}
+
+function renderRedis() {
+  const root = document.getElementById('view-redis');
+  root.innerHTML = '';
+  const rd = DATA.redisVxlan;
+  if (!rd) { root.append(el('div', { class: 'card', text: 'No Redis VXLAN evidence embedded.' })); return; }
+  const zr = rd.zeroRestartProof;
+  const ps = rd.pubsubContinuity;
+  const dl = rd.asyncDataLossBug;
+  const wm = rd.waitMitigation;
+  root.append(el('div', { class: 'grid2' }, [
+    el('div', { class: 'card' }, [
+      el('h3', { style: 'margin:0 0 8px', text: 'Zero-Restart Redis 7 Kernel VXLAN TCP Survival' }),
+      el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px' }, [
+        el('span', { class: 'pill ' + (zr.samePids ? 'ok' : 'bad'), text: `same PIDs: ${zr.samePids}` }),
+        el('span', { class: 'pill ' + (zr.sameTcpSockets ? 'ok' : 'bad'), text: `same TCP sockets: ${zr.sameTcpSockets}` }),
+      ]),
+      el('div', { class: 'mono', style: 'font-size:12px;color:var(--muted)', text: `capture pause: ${rd.capturePause3VmMs} ms · 5×3 fork: ${rd.fork5x3VMsMs} ms · cold/warm: ${rd.coldVsWarmSpeedup}×` }),
+      el('pre', { class: 'mono', text: Object.entries(zr.afterBranchA).map(([n, v]) => `${n} pid=${v.pid} sockets=${v.tcpSockets.length}\n  ${v.tcpSockets.slice(0,4).join(', ')}`).join('\n') }),
+    ]),
+    el('div', { class: 'card' }, [
+      el('h3', { style: 'margin:0 0 8px', text: 'Unmodified Redis 7 Split-Brain & Counterfactual Fix' }),
+      el('table', {}, [
+        el('tbody', {}, [
+          ['Live pre-fork SUBSCRIBE socket', ps.branchAReceived && ps.sourceClean ? 'PASS — Branch A received PUBLISH, source untouched' : 'FAIL', ps.branchAReceived],
+          ['Partitioned primary SET critical', `ACKed "${dl.writeAckedByPartitionedPrimary}" (before=${dl.valueBeforeDemote})`, true],
+          ['After failover + rejoin', `SILENTLY TRUNCATED to "${dl.valueAfterRejoin}" (BUG CAUGHT!)`, dl.dataLossCaught],
+          [`Counterfactual ${wm.command}`, `Same-conn returned ${wm.replicasAckedUnderPartition} (protected!)${wm.separateConnectionFootgunReturned != null ? ` · separate-conn footgun returned ${wm.separateConnectionFootgunReturned}` : ''}`, wm.protected],
+          [`Primary power-cut (${rd.powerCutPrimary.killMs} ms)`, `promoted value="${rd.powerCutPrimary.promotedValue}"`, rd.powerCutPrimary.promotedValue === 'power-cut-ok'],
+          [`Kernel tc netem (${rd.kernelNetem.qdisc})`, `${rd.kernelNetem.value} (${rd.kernelNetem.convergedMs} ms)`, rd.kernelNetem.value === 'converged-under-loss'],
+          ['20/20 zero-restart 3-VM forks', `med ${rd.reliability20x3VMs.restoreStats.medianMs} ms · p95 ${rd.reliability20x3VMs.restoreStats.p95Ms} ms`, rd.reliability20x3VMs.passed === 20],
         ].map(([k, v, ok]) => el('tr', {}, [
           el('td', { text: k }),
           el('td', { class: 'mono', style: `color:${ok ? '#34d399' : '#f87171'}`, text: v }),
@@ -279,12 +322,13 @@ document.querySelectorAll('.tab').forEach(btn => btn.addEventListener('click', (
   btn.classList.add('active');
   const t = btn.dataset.tab;
   document.getElementById('view-etcd').style.display = t === 'etcd' ? 'block' : 'none';
+  document.getElementById('view-redis').style.display = t === 'redis' ? 'block' : 'none';
   document.getElementById('view-scale').style.display = t === 'scale' ? 'block' : 'none';
   document.getElementById('view-raft').style.display = t === 'raft' ? 'block' : 'none';
 }));
 
 const embedded = JSON.parse(document.getElementById('embedded-data').textContent);
-if (embedded) { DATA = embedded; renderTop(); renderEtcd(); renderScale(); renderList(); renderDetail(); }
+if (embedded) { DATA = embedded; renderTop(); renderEtcd(); renderRedis(); renderScale(); renderList(); renderDetail(); }
 </script>
 </body>
 </html>

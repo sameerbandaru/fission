@@ -19,6 +19,17 @@ jobs:
         with:
           python-version: '3.12'
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Reusable VXLAN mesh engine & CLI spec tests
+        run: |
+          node --test raftiverse/mesh/vxlan.test.mjs
+          node raftiverse/cli.mjs spec raftiverse/specs/etcd-vxlan.yaml
+          node raftiverse/cli.mjs spec raftiverse/specs/redis-failover.yaml
+          node raftiverse/cli.mjs status
+
       - name: Go Raft unit tests (safe, stale-read, no-dedup, Figure 8, split-brain)
         working-directory: raftiverse/node
         run: |

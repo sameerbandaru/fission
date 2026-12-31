@@ -43,6 +43,26 @@ def main():
         ok("etcd-vxlan:20x3-zero-restart", r20.get("passed") == 20 and r20.get("total") == 20, f"{r20.get('passed')}/{r20.get('total')}")
         ok("etcd-vxlan:cleanup", cl.get("match") is True and cl.get("poolUsedAfter") == 0 and len(cl.get("errors") or []) == 0)
 
+    # 1b. Zero-restart VXLAN Redis 7 proof
+    redis_path = os.path.join(HERE, "evidence-redis-vxlan-live.json")
+    if os.path.exists(redis_path):
+        clean, rd = check_file_no_secrets(redis_path)
+        rzr = rd.get("zeroRestartProof") or {}
+        rps = rd.get("pubsubContinuity") or {}
+        rdl = rd.get("asyncDataLossBug") or {}
+        rw = rd.get("waitMitigation") or {}
+        r20 = rd.get("reliability20x3VMs") or {}
+        rcl = rd.get("cleanup") or {}
+        ok("redis-vxlan:no-secrets", clean)
+        ok("redis-vxlan:same-pids-tcp", rzr.get("samePids") and rzr.get("sameTcpSockets"))
+        ok("redis-vxlan:pubsub-continuity", rps.get("branchAReceived") and rps.get("sourceClean"))
+        ok("redis-vxlan:async-data-loss-caught", rdl.get("dataLossCaught") is True)
+        ok("redis-vxlan:wait-mitigation", rw.get("protected") is True and rw.get("replicasAckedUnderPartition") == 0)
+        ok("redis-vxlan:power-cut-primary", (rd.get("powerCutPrimary") or {}).get("promotedValue") == "power-cut-ok")
+        ok("redis-vxlan:kernel-netem", (rd.get("kernelNetem") or {}).get("value") == "converged-under-loss")
+        ok("redis-vxlan:20x3-zero-restart", r20.get("passed") == 20 and r20.get("total") == 20, f"{r20.get('passed')}/{r20.get('total')}")
+        ok("redis-vxlan:cleanup", rcl.get("match") is True and rcl.get("poolUsedAfter") == 0 and len(rcl.get("errors") or []) == 0)
+
     # 2. Mega-campaign (20/20 Go Raft + 60-VM CoW + live split-brain)
     mega_path = os.path.join(HERE, "evidence-mega-live.json")
     clean, m = check_file_no_secrets(mega_path)

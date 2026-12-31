@@ -1,0 +1,24 @@
+engine: etcd-v3.5.17
+image: 10.45.225.97:5000/raftiverse-etcd:v1
+overlay:
+  type: vxlan
+  vni: 42
+  subnet: 10.99.0.0/24
+  freeze: iptables-drop
+nodes:
+  - etcd-1
+  - etcd-2
+  - etcd-3
+branches:
+  - name: diverge-watch-continuity
+    fault: none
+    assert: pre-fork watch receives branch write; source untouched
+  - name: serializable-stale-read
+    fault: iptables-partition-follower
+    assert: consistency=s returns stale value; consistency=l rejects
+  - name: kernel-netem-wan
+    fault: tc-netem delay=40ms jitter=10ms loss=5%
+    assert: linearizable put/get succeeds
+  - name: leader-power-cut
+    fault: virtax-stop-force leader
+    assert: new leader elected; durable key survives
