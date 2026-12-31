@@ -1,0 +1,44 @@
+{
+  "project": "Raftiverse-etcd",
+  "evidenceSource": "live-virtax",
+  "engine": "unmodified etcd v3.5.17",
+  "build": "8c7846ee18fee6db",
+  "image": "10.45.225.97:5000/raftiverse-etcd:v1",
+  "date": "2026-12-30T19:52:01.731Z",
+  "runId": "etcd-a9ab5b",
+  "peakLiveVMs": 12,
+  "captureMs": 283.1,
+  "fork3x3VMsMs": 971.35,
+  "source": {
+    "leader": "etcd-3",
+    "initial": "source-v0",
+    "final": "source-v0"
+  },
+  "branches": {
+    "diverge": {
+      "leader": "etcd-2",
+      "value": "branch-A-diverged",
+      "restoreMs": 677.71
+    },
+    "powerCutLeader": {
+      "killedLeader": "etcd-3",
+      "newLeader": "etcd-2",
+      "killMs": 231.8,
+      "value": "branch-B-survived-powercut",
+      "restoreMs": 528.81
+    },
+    "iptablesPartition": {
+      "isolated": "etcd-1",
+      "minorityReadRejected": true,
+      "majorityValue": "branch-C-majority",
+      "healedValue": "branch-C-majority",
+      "restoreMs": 595.35
+    }
+  },
+  "ok": true,
+  "cleanup": {
+    "errors": [],
+    "match": true,
+    "poolUsedAfter": 0
+  }
+}

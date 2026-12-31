@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 380" font-family="ui-sans-serif, system-ui, sans-serif">
+  <rect width="820" height="380" rx="12" fill="#0d111a"/>
+  <text x="70" y="28" fill="#e6edf7" font-size="16" font-weight="700">Raftiverse Live CoW Scaling — 60 MicroVMs (15 × 4-VM Go Raft Clusters)</text>
+  <text x="70" y="46" fill="#8ea0b8" font-size="12">Virtax 0.1.21 · Real Linux MemAvailable: 1632 MiB vs 15360 MiB logical (9.41× shared) · poolUsed returns to 0</text>
+  <line x1="70" y1="324.0" x2="750" y2="324.0" stroke="#263145" stroke-dasharray="4 4"/><text x="62" y="328.0" fill="#8ea0b8" font-size="11" text-anchor="end">0.0G</text><line x1="70" y1="257.0" x2="750" y2="257.0" stroke="#263145" stroke-dasharray="4 4"/><text x="62" y="261.0" fill="#8ea0b8" font-size="11" text-anchor="end">4.1G</text><line x1="70" y1="190.0" x2="750" y2="190.0" stroke="#263145" stroke-dasharray="4 4"/><text x="62" y="194.0" fill="#8ea0b8" font-size="11" text-anchor="end">8.2G</text><line x1="70" y1="123.0" x2="750" y2="123.0" stroke="#263145" stroke-dasharray="4 4"/><text x="62" y="127.0" fill="#8ea0b8" font-size="11" text-anchor="end">12.4G</text><line x1="70" y1="56.0" x2="750" y2="56.0" stroke="#263145" stroke-dasharray="4 4"/><text x="62" y="60.0" fill="#8ea0b8" font-size="11" text-anchor="end">16.5G</text>
+  <text x="115.3" y="344" fill="#8ea0b8" font-size="11" text-anchor="middle">4</text><text x="206.0" y="344" fill="#8ea0b8" font-size="11" text-anchor="middle">12</text><text x="296.7" y="344" fill="#8ea0b8" font-size="11" text-anchor="middle">20</text><text x="387.3" y="344" fill="#8ea0b8" font-size="11" text-anchor="middle">28</text><text x="478.0" y="344" fill="#8ea0b8" font-size="11" text-anchor="middle">36</text><text x="614.0" y="344" fill="#8ea0b8" font-size="11" text-anchor="middle">48</text><text x="750.0" y="344" fill="#8ea0b8" font-size="11" text-anchor="middle">60</text>
+  <text x="410.0" y="366" fill="#8ea0b8" font-size="12" text-anchor="middle">Simultaneous Live Virtax MicroVMs</text>
+  <polyline fill="none" stroke="#64748b" stroke-width="2" stroke-dasharray="6 4" points="115.3,307.8 206.0,275.3 296.7,242.8 387.3,210.3 478.0,177.8 614.0,129.1 750.0,80.4"/>
+  <polyline fill="none" stroke="#a855f7" stroke-width="2.5" points="115.3,294.6 206.0,286.4 296.7,278.3 387.3,270.2 478.0,262.1 614.0,249.9 750.0,237.7"/>
+  <polyline fill="none" stroke="#34d399" stroke-width="3" points="115.3,314.1 206.0,312.1 296.7,309.5 387.3,306.7 478.0,304.4 614.0,301.0 750.0,298.1"/>
+  <circle cx="115.3" cy="314.1" r="4" fill="#34d399"/><circle cx="206.0" cy="312.1" r="4" fill="#34d399"/><circle cx="296.7" cy="309.5" r="4" fill="#34d399"/><circle cx="387.3" cy="306.7" r="4" fill="#34d399"/><circle cx="478.0" cy="304.4" r="4" fill="#34d399"/><circle cx="614.0" cy="301.0" r="4" fill="#34d399"/><circle cx="750.0" cy="298.1" r="4" fill="#34d399"/>
+  <g font-size="11" fill="#e6edf7">
+    <line x1="80" y1="70" x2="102" y2="70" stroke="#64748b" stroke-width="2" stroke-dasharray="5 3"/>
+    <text x="108" y="74">Logical RAM (256 MiB/VM)</text>
+    <line x1="80" y1="88" x2="102" y2="88" stroke="#a855f7" stroke-width="2.5"/>
+    <text x="108" y="92">Virtax poolUsed (CoW disks)</text>
+    <line x1="80" y1="106" x2="102" y2="106" stroke="#34d399" stroke-width="3"/>
+    <text x="108" y="110">Real Host RAM (/proc/meminfo MemAvailable delta)</text>
+  </g>
+</svg>

@@ -1,0 +1,90 @@
+[
+  {
+    "name": "stale-leader-read",
+    "mode": "stale-read",
+    "invariants": [
+      "linearizability"
+    ],
+    "originalLen": 9,
+    "minimalLen": 5,
+    "removed": 4,
+    "trials": 23,
+    "minimalSchedule": [
+      {
+        "action": "elect",
+        "node": "node-1"
+      },
+      {
+        "action": "partition",
+        "from": "node-1",
+        "to": "node-2",
+        "symmetric": true
+      },
+      {
+        "action": "elect",
+        "node": "node-2"
+      },
+      {
+        "action": "submit",
+        "node": "node-2",
+        "command": {
+          "kind": "set",
+          "key": "x",
+          "value": 2,
+          "clientId": "c1",
+          "seq": 2,
+          "opId": "w2"
+        }
+      },
+      {
+        "action": "read",
+        "node": "node-1",
+        "key": "x",
+        "opId": "r1"
+      }
+    ]
+  },
+  {
+    "name": "duplicate-retry-no-dedup",
+    "mode": "no-dedup",
+    "invariants": [
+      "at_most_once"
+    ],
+    "originalLen": 6,
+    "minimalLen": 3,
+    "removed": 3,
+    "trials": 11,
+    "minimalSchedule": [
+      {
+        "action": "elect",
+        "node": "node-1"
+      },
+      {
+        "action": "submit",
+        "node": "node-1",
+        "async": true,
+        "recordFailed": true,
+        "command": {
+          "kind": "incr",
+          "key": "bal",
+          "value": 10,
+          "clientId": "c1",
+          "seq": 7,
+          "opId": "i1"
+        }
+      },
+      {
+        "action": "submit",
+        "node": "node-1",
+        "command": {
+          "kind": "incr",
+          "key": "bal",
+          "value": 10,
+          "clientId": "c1",
+          "seq": 7,
+          "opId": "i1-retry"
+        }
+      }
+    ]
+  }
+]

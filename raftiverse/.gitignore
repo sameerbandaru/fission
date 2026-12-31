@@ -1,0 +1,4 @@
+__pycache__/
+*.pyc
+raft-node
+raftiverse-live-virtax*.json

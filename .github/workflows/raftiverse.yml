@@ -1,0 +1,38 @@
+name: Raftiverse Verification
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  raftiverse-local:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Go Raft unit tests (safe, stale-read, no-dedup, Figure 8, split-brain)
+        working-directory: raftiverse/node
+        run: |
+          go test -v ./...
+          CGO_ENABLED=0 go build -o ../raft-node .
+
+      - name: Exhaustive 12,500-schedule multi-node fault-space explorer
+        working-directory: raftiverse
+        run: ./raft-node --explore evidence-explore-12500.json --explore-per-mode 2500
+
+      - name: Standalone formal verifier unit tests
+        working-directory: raftiverse
+        run: python3 -m unittest test_verify -v
+
+      - name: End-to-end real Go Raft + CRC32 switch fault matrix
+        working-directory: raftiverse
+        run: python3 -u local_sim.py

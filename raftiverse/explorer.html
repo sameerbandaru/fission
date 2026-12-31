@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Raftiverse · Live Virtax Fault-Space Replay Explorer</title>
+<style>
+  :root {
+    --bg: #0b0e14; --panel: #131823; --panel2: #1a2130; --border: #283247;
+    --text: #e6edf7; --muted: #8ea0b8; --accent: #5eead4; --ok: #34d399;
+    --bad: #f87171; --warn: #fbbf24; --t1: #3b82f6; --t2: #a855f7;
+    --t3: #f97316; --t4: #14b8a6; --t5: #ef4444;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); }
+  header { padding: 18px 24px; border-bottom: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+  header h1 { margin: 0; font-size: 20px; letter-spacing: -0.02em; }
+  header .sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .pill { font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--panel2); }
+  .pill.ok { border-color: rgba(52,211,153,.4); color: var(--ok); }
+  .pill.bad { border-color: rgba(248,113,113,.45); color: var(--bad); }
+  .container { max-width: 1280px; margin: 0 auto; padding: 20px 24px 60px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .stat { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+  .stat .label { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .stat .value { font-size: 20px; font-weight: 700; margin-top: 4px; color: var(--accent); }
+  .stat .hint { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .layout { display: grid; grid-template-columns: 300px 1fr; gap: 16px; }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+  .u-list { display: flex; flex-direction: column; gap: 8px; }
+  .u-btn { width: 100%; text-align: left; background: var(--panel2); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 10px 12px; cursor: pointer; font: inherit; }
+  .u-btn:hover { border-color: var(--accent); }
+  .u-btn.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+  .u-btn .top { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; font-size: 13px; }
+  .u-btn .meta { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .nodes { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 12px; }
+  .node { background: var(--panel2); border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+  .node.killed { opacity: 0.6; border-style: dashed; border-color: var(--bad); }
+  .node h3 { margin: 0 0 6px; font-size: 14px; display: flex; justify-content: space-between; }
+  .log-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .entry { font-size: 11px; padding: 3px 7px; border-radius: 6px; background: #0d1420; border: 1px solid var(--border); }
+  .entry.t1 { border-color: var(--t1); } .entry.t2 { border-color: var(--t2); }
+  .entry.t3 { border-color: var(--t3); } .entry.t4 { border-color: var(--t4); }
+  .entry.t5 { border-color: var(--t5); }
+  .entry.committed { box-shadow: 0 0 0 1px rgba(52,211,153,.45) inset; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .ev-rpc\.hold { color: var(--warn); font-weight: 600; }
+  .ev-rpc\.drop { color: var(--bad); }
+  .ev-rpc\.release, .ev-rpc\.duplicate { color: var(--accent); font-weight: 600; }
+  .ev-fault\.partition, .ev-fault\.heal { color: #c084fc; font-weight: 600; }
+  .dropzone { border: 1px dashed var(--border); border-radius: 8px; padding: 14px; color: var(--muted); font-size: 13px; text-align: center; margin-bottom: 14px; }
+  pre { background: #090c11; border: 1px solid var(--border); padding: 10px; border-radius: 8px; overflow: auto; font-size: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Raftiverse · Live Virtax Fault-Space Explorer</h1>
+    <div class="sub">Zero PostgreSQL · Multi-VM Go Raft KV · CRC32 Fault Switch · Real Power-Cuts · Formal Linearizability &amp; Figure 8 Verification</div>
+  </div>
+  <div id="header-badges" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+</header>
+<div class="container">
+  <div id="load-box" class="dropzone" style="display:none">
+    Load a Raftiverse evidence JSON (<code>raftiverse-live-virtax.json</code> or <code>evidence-local.json</code>):
+    <input type="file" id="file-input" accept=".json" />
+  </div>
+  <div id="stats" class="stats"></div>
+  <div class="layout">
+    <div class="card">
+      <div style="font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:10px">Counterfactual Universes</div>
+      <div id="u-list" class="u-list"></div>
+    </div>
+    <div class="card">
+      <div id="detail"></div>
+    </div>
+  </div>
+</div>
+<script id="embedded-data" type="application/json">null</script>
+<script>
+let DATA = null;
+let SELECTED = 0;
+
+function el(tag, attrs = {}, children = []) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') n.className = v;
+    else if (k === 'text') n.textContent = v;
+    else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v);
+  }
+  for (const c of children) if (c != null) n.append(typeof c === 'string' ? document.createTextNode(c) : c);
+  return n;
+}
+
+function fmtBytes(b) {
+  if (b == null) return '—';
+  return (b / (1024 * 1024)).toFixed(0) + ' MiB';
+}
+
+function renderStats() {
+  const badges = document.getElementById('header-badges');
+  badges.innerHTML = '';
+  badges.append(el('span', { class: 'pill', text: `source: ${DATA.evidenceSource || 'unknown'}` }));
+  if (DATA.build) badges.append(el('span', { class: 'pill mono', text: `virtax: ${DATA.build}` }));
+  if (DATA.cleanup) {
+    badges.append(el('span', {
+      class: 'pill ' + (DATA.cleanup.match ? 'ok' : 'bad'),
+      text: `cleanup: ${DATA.cleanup.match ? 'exact baseline' : 'DRIFT'}`,
+    }));
+  }
+  const s = document.getElementById('stats');
+  s.innerHTML = '';
+  const us = DATA.universes || [];
+  const bugs = us.filter(u => u.verify && !u.verify.ok).length;
+  const safeOk = us.filter(u => u.mode === 'safe' && u.verify && u.verify.ok).length;
+  const safeAll = us.filter(u => u.mode === 'safe').length;
+  const storm = DATA.parallelStorm6x4VMs;
+  const peakMem = (DATA.telemetry || []).find(t => t.label === 'safe-28vm-storm');
+  const cards = [
+    ['Universes Verified', `${us.length}`, `${safeOk}/${safeAll} safe clean · ${bugs} real bugs caught`],
+    ['Peak Live VMs', DATA.peakLiveVMs != null ? `${DATA.peakLiveVMs} VMs` : 'local TCP', storm ? `6×4 storm in ${(storm.totalMs/1000).toFixed(2)}s` : 'real Go binaries'],
+    ['CoW Host RAM (28 VMs)', peakMem ? fmtBytes(peakMem.hostMemDeltaBytes) : '—', peakMem ? `poolUsed: ${fmtBytes(peakMem.poolUsed)}` : 'measured via /proc/meminfo'],
+    ['Virtax Cleanup', DATA.cleanup ? (DATA.cleanup.match ? '0 leaked' : 'DRIFT') : '—', DATA.cleanup ? `poolAfter: ${DATA.cleanup.poolUsedAfter} B` : ''],
+  ];
+  for (const [label, value, hint] of cards) {
+    s.append(el('div', { class: 'stat' }, [
+      el('div', { class: 'label', text: label }),
+      el('div', { class: 'value', text: value }),
+      el('div', { class: 'hint', text: hint }),
+    ]));
+  }
+}
+
+function renderList() {
+  const list = document.getElementById('u-list');
+  list.innerHTML = '';
+  (DATA.universes || []).forEach((u, idx) => {
+    const ok = u.verify ? u.verify.ok : true;
+    const invs = (u.verify?.violations || []).map(v => v.invariant);
+    const btn = el('button', { class: 'u-btn' + (idx === SELECTED ? ' active' : ''), onclick: () => { SELECTED = idx; renderList(); renderDetail(); } }, [
+      el('div', { class: 'top' }, [
+        el('span', { text: u.name }),
+        el('span', { class: 'pill ' + (ok ? 'ok' : 'bad'), text: ok ? 'SAFE' : 'VIOLATION' }),
+      ]),
+      el('div', { class: 'meta', text: `mode=${u.mode} · ${u.scenario || ''}${u.restoreMs ? ` · restore ${(u.restoreMs/1000).toFixed(2)}s` : ''}` }),
+      invs.length ? el('div', { class: 'meta', style: 'color:#f87171', text: [...new Set(invs)].join(', ') }) : null,
+    ]);
+    list.append(btn);
+  });
+}
+
+function renderDetail() {
+  const d = document.getElementById('detail');
+  d.innerHTML = '';
+  const u = (DATA.universes || [])[SELECTED];
+  if (!u) return;
+  const ok = u.verify ? u.verify.ok : true;
+  d.append(el('div', { style: 'display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap' }, [
+    el('div', {}, [
+      el('h2', { style: 'margin:0;font-size:18px', text: u.name }),
+      el('div', { style: 'color:var(--muted);font-size:12px;margin-top:4px', text: `scenario: ${u.scenario || ''} · mode: ${u.mode}${u.restoreMs ? ` · restore: ${(u.restoreMs/1000).toFixed(2)}s` : ''}${u.killMs ? ` · power-cut: ${(u.killMs/1000).toFixed(2)}s` : ''}` }),
+    ]),
+    el('span', { class: 'pill ' + (ok ? 'ok' : 'bad'), text: ok ? '0 VIOLATIONS' : `${u.verify.violations.length} VIOLATION(S)` }),
+  ]));
+
+  if (u.verify && !u.verify.ok) {
+    d.append(el('div', { style: 'margin-top:12px' }, [
+      el('div', { style: 'font-size:12px;color:var(--bad);font-weight:700;margin-bottom:4px', text: 'FORMAL VERIFIER COUNTEREXAMPLE' }),
+      el('pre', { class: 'mono', text: JSON.stringify(u.verify.violations, null, 2) }),
+    ]));
+  }
+
+  if (u.cut) {
+    const held = u.cut.heldFrames || [];
+    d.append(el('div', { style: 'margin-top:12px;font-size:12px;color:var(--muted)' }, [
+      el('span', { text: `Cut epoch=${u.cut.epoch} · sealed in ${u.cut.sealMs ?? '?'} ms · held frames=${held.length}` }),
+      held.length ? el('div', { class: 'mono', style: 'color:var(--warn);margin-top:4px', text: held.map(h => `#${h.frameId} ${h.type} ${h.from}->${h.to} term=${h.term} len=${h.length} digest=${h.digest}`).join('\n') }) : null,
+    ]));
+  }
+
+  const nodesWrap = el('div', { class: 'nodes' });
+  const finalNodes = u.finalNodes || {};
+  for (const nid of ['node-1', 'node-2', 'node-3']) {
+    const st = finalNodes[nid];
+    if (!st) {
+      nodesWrap.append(el('div', { class: 'node killed' }, [
+        el('h3', {}, [el('span', { text: nid }), el('span', { class: 'pill bad', text: 'POWER-CUT' })]),
+        el('div', { style: 'font-size:12px;color:var(--muted)', text: 'VM stopped (force=true)' }),
+      ]));
+      continue;
+    }
+    const logRow = el('div', { class: 'log-row' });
+    for (const e of (st.log || []).slice(1)) {
+      const tCls = 't' + Math.min(5, e.term);
+      const cCls = e.index <= st.commitIndex ? ' committed' : '';
+      const txt = e.command?.kind === 'noop' ? `[${e.index}] t${e.term} noop` : `[${e.index}] t${e.term} ${e.command?.kind}(${e.command?.key}=${e.command?.value})`;
+      logRow.append(el('span', { class: `entry mono ${tCls}${cCls}`, text: txt }));
+    }
+    nodesWrap.append(el('div', { class: 'node' }, [
+      el('h3', {}, [el('span', { text: nid }), el('span', { class: 'pill', text: `${st.role} · t${st.term}` })]),
+      el('div', { class: 'mono', style: 'font-size:12px;color:var(--muted)', text: `commit=${st.commitIndex} applied=${st.lastApplied} walFsync=${st.walFsyncCount}` }),
+      el('div', { class: 'mono', style: 'font-size:12px;margin-top:4px', text: `KV: ${JSON.stringify(st.kv)}` }),
+      logRow,
+    ]));
+  }
+  d.append(nodesWrap);
+
+  const trace = u.trace || [];
+  if (trace.length) {
+    const tbl = el('table', {}, [
+      el('thead', {}, [el('tr', {}, ['#', 'Event', 'From → To', 'RPC / Term', 'Detail'].map(h => el('th', { text: h })))]),
+      el('tbody', {}, trace.slice(-40).map(ev => el('tr', {}, [
+        el('td', { class: 'mono', text: String(ev.seq ?? '') }),
+        el('td', { class: `mono ev-${ev.event}`, text: ev.event || '' }),
+        el('td', { class: 'mono', text: ev.rpcFrom ? `${ev.rpcFrom} → ${ev.rpcTo}` : (ev.src ? `${ev.src} ↔ ${ev.dst}` : (ev.nodeId || '')) }),
+        el('td', { class: 'mono', text: ev.rpcType ? `${ev.rpcType} (t${ev.term ?? '?'})` : (ev.epoch ? `ep ${ev.epoch}` : '') }),
+        el('td', { class: 'mono', style: 'color:var(--muted)', text: ev.digest ? `d=${ev.digest}${ev.reason ? ' ' + ev.reason : ''}` : (ev.reason || (ev.heldCount != null ? `held=${ev.heldCount}` : '')) }),
+      ]))),
+    ]);
+    d.append(el('div', { style: 'margin-top:18px' }, [
+      el('div', { style: 'font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)', text: `Switch Frame Trace (showing last ${Math.min(40, trace.length)} of ${trace.length})` }),
+      tbl,
+    ]));
+  }
+}
+
+function load(obj) {
+  DATA = obj;
+  SELECTED = 0;
+  renderStats();
+  renderList();
+  renderDetail();
+}
+
+const embedded = JSON.parse(document.getElementById('embedded-data').textContent);
+if (embedded) {
+  load(embedded);
+} else {
+  document.getElementById('load-box').style.display = 'block';
+  document.getElementById('file-input').addEventListener('change', async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    load(JSON.parse(await f.text()));
+  });
+}
+</script>
+</body>
+</html>

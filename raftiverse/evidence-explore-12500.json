@@ -1,0 +1,111 @@
+{
+  "project": "Raftiverse",
+  "evidenceSource": "local-go-raft-exhaustive-explorer",
+  "totalSchedules": 12500,
+  "totalDurationMs": 17532,
+  "modes": [
+    {
+      "mode": "safe",
+      "schedules": 2500,
+      "crashSchedules": 1250,
+      "recoveryCrashes": 1250,
+      "clean": 2500,
+      "violationsByType": {},
+      "durationMs": 3574
+    },
+    {
+      "mode": "stale-read",
+      "schedules": 2500,
+      "crashSchedules": 1250,
+      "recoveryCrashes": 1250,
+      "clean": 2209,
+      "violationsByType": {
+        "linearizability": 291
+      },
+      "firstExample": {
+        "scheduleIndex": 12,
+        "steps": [
+          "partition(n1,n2)",
+          "write(n2,x=2)",
+          "stale_read(n1)=1"
+        ],
+        "violations": [
+          "linearizability"
+        ]
+      },
+      "durationMs": 1740
+    },
+    {
+      "mode": "no-dedup",
+      "schedules": 2500,
+      "crashSchedules": 1250,
+      "recoveryCrashes": 1250,
+      "clean": 1875,
+      "violationsByType": {
+        "at_most_once": 625
+      },
+      "firstExample": {
+        "scheduleIndex": 2,
+        "steps": [
+          "submit(i1)",
+          "retry(i1)",
+          "replay_rpc"
+        ],
+        "violations": [
+          "at_most_once"
+        ]
+      },
+      "durationMs": 3891
+    },
+    {
+      "mode": "figure8",
+      "schedules": 2500,
+      "crashSchedules": 1250,
+      "recoveryCrashes": 1250,
+      "clean": 1875,
+      "violationsByType": {
+        "committed_durability": 625,
+        "state_machine_safety": 625
+      },
+      "firstExample": {
+        "scheduleIndex": 3,
+        "steps": [
+          "crash(n3)",
+          "local_x2(n1)",
+          "crash(n1)",
+          "local_x3(n3)",
+          "crash(n3)",
+          "t4_replicate(n1)",
+          "crash(n1)",
+          "t5_overwrite(n3)"
+        ],
+        "violations": [
+          "state_machine_safety",
+          "committed_durability"
+        ]
+      },
+      "durationMs": 3795
+    },
+    {
+      "mode": "no-persist-vote",
+      "schedules": 2500,
+      "crashSchedules": 1250,
+      "recoveryCrashes": 1250,
+      "clean": 2427,
+      "violationsByType": {
+        "election_safety": 73
+      },
+      "firstExample": {
+        "scheduleIndex": 13,
+        "steps": [
+          "crash(n2)",
+          "restart(n2)"
+        ],
+        "violations": [
+          "election_safety"
+        ]
+      },
+      "durationMs": 3671
+    }
+  ]
+}

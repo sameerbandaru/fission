@@ -1,0 +1,337 @@
+{
+  "project": "Raftiverse-Mega",
+  "evidenceSource": "live-virtax",
+  "build": "8c7846ee18fee6db",
+  "image": "10.45.225.97:5000/raftiverse:v3",
+  "date": "2026-12-30T19:49:28.956Z",
+  "runId": "rvm-58eeab",
+  "cold4VmMs": 16288.12,
+  "capturePause4VmMs": 3094.13,
+  "coldVsWarmSpeedup": 8.43,
+  "reliability20x4VMs": {
+    "passed": 20,
+    "total": 20,
+    "restoreStats": {
+      "n": 20,
+      "minMs": 1882.19,
+      "medianMs": 1931.78,
+      "p95Ms": 1996.66,
+      "p99Ms": 2010.15,
+      "maxMs": 2010.15
+    },
+    "killLeaderStats": {
+      "n": 20,
+      "minMs": 171.46,
+      "medianMs": 207,
+      "p95Ms": 220.18,
+      "p99Ms": 229.17,
+      "maxMs": 229.17
+    },
+    "trials": [
+      {
+        "trial": 1,
+        "ok": true,
+        "restoreMs": 2010.15,
+        "term": 1,
+        "commitIndex": 1,
+        "k": 777,
+        "killLeaderMs": 196.18
+      },
+      {
+        "trial": 2,
+        "ok": true,
+        "restoreMs": 1884.33,
+        "term": 1,
+        "commitIndex": 1,
+        "k": 777,
+        "killLeaderMs": 195.21
+      },
+      {
+        "trial": 3,
+        "ok": true,
+        "restoreMs": 1919.37,
+        "term": 1,
+        "commitIndex": 1,
+        "k": 777,
+        "killLeaderMs": 211.88
+      },
+      {
+        "trial": 4,
+        "ok": true,
+        "restoreMs": 1906.06,
+        "term": 1,
+        "commitIndex": 1,
+        "k": 777,
+        "killLeaderMs": 216.62
+      },
+      {
+        "trial": 5,
+        "ok": true,
+        "restoreMs": 1969.66,
+        "term": 1,
+        "commitIndex": 1,
+        "k": 777,
+        "killLeaderMs": 218.45
+      },
+      {
+        "trial": 6,
+        "ok": true,
+        "restoreMs": 1983.25,
+        "term": 1,
+        "commitIndex": 1,
+        "k": 777,
+        "killLeaderMs": 212.09
+      },
+      {
+        "trial": 7,
+        "ok": true,
+        "restoreMs": 1882.19,
+        "term": 1,
+        "commitIndex": 1,
+        "k": 777,
+        "killLeaderMs": 209.68
+      },
+      {
+        "trial": 8,
+        "ok": true,
+        "restoreMs": 1907.42,
+        "term": 1,
+        "commitIndex": 1,
+        "k": 777,
+        "killLeaderMs": 192.79
+      },
+      {
+        "trial": 9,
+        "ok": true,
+        "restoreMs": 1978.95,
+        "term": 1,
+        "commitIndex": 1,
+        "k": 777,
+        "killLeaderMs": 220.18
+      },
+      {
+        "trial": 10,
+        "ok": true,
+        "restoreMs": 1908.17,
+        "term": 1,
+        "commitIndex": 1,
+        "k": 777,
+        "killLeaderMs": 171.46
+      },
+      {
+        "trial": 11,
+        "ok": true,
+        "restoreMs": 1965.42,
+        "term": 1,
+        "commitIndex": 1,
+        "k": 777,
+        "killLeaderMs": 214.36
+      },
+      {
+        "trial": 12,
+        "ok": true,
+        "restoreMs": 1944.2,
+        "term": 1,
+        "commitIndex": 1,
+        "k": 777,
+        "killLeaderMs": 176.55
+      },
+      {
+        "trial": 13,
+        "ok": true,
+        "restoreMs": 1915.08,
+        "term": 1,
+        "commitIndex": 1,
+        "k": 777,
+        "killLeaderMs": 193.03
+      },
+      {
+        "trial": 14,
+        "ok": true,
+        "restoreMs": 1965.04,
+        "term": 1,
+        "commitIndex": 1,
+        "k": 777,
+        "killLeaderMs": 204.31
+      },
+      {
+        "trial": 15,
+        "ok": true,
+        "restoreMs": 1910.34,
+        "term": 1,
+        "commitIndex": 1,
+        "k": 777,
+        "killLeaderMs": 191.06
+      },
+      {
+        "trial": 16,
+        "ok": true,
+        "restoreMs": 1983.2,
+        "term": 1,
+        "commitIndex": 1,
+        "k": 777,
+        "killLeaderMs": 216.16
+      },
+      {
+        "trial": 17,
+        "ok": true,
+        "restoreMs": 1971.19,
+        "term": 1,
+        "commitIndex": 1,
+        "k": 777,
+        "killLeaderMs": 198.85
+      },
+      {
+        "trial": 18,
+        "ok": true,
+        "restoreMs": 1907.61,
+        "term": 1,
+        "commitIndex": 1,
+        "k": 777,
+        "killLeaderMs": 211.59
+      },
+      {
+        "trial": 19,
+        "ok": true,
+        "restoreMs": 1906.28,
+        "term": 1,
+        "commitIndex": 1,
+        "k": 777,
+        "killLeaderMs": 177.02
+      },
+      {
+        "trial": 20,
+        "ok": true,
+        "restoreMs": 1996.66,
+        "term": 1,
+        "commitIndex": 1,
+        "k": 777,
+        "killLeaderMs": 229.17
+      }
+    ]
+  },
+  "scaling60VMs": {
+    "peakVMs": 60,
+    "teardownMs": 4345.15,
+    "logicalRamMiB": 15360,
+    "realRamDeltaMiB": 1632.5,
+    "sharingRatio": 9.41,
+    "waves": [
+      {
+        "wave": 0,
+        "clusters": 1,
+        "vms": 4,
+        "logicalRamMiB": 1024,
+        "realRamDeltaMiB": 626.7,
+        "poolUsedMiB": 1856,
+        "virtaxMemUsed": 5046730752,
+        "waveMs": 0
+      },
+      {
+        "wave": 1,
+        "clusters": 3,
+        "vms": 12,
+        "logicalRamMiB": 3072,
+        "realRamDeltaMiB": 749.7,
+        "poolUsedMiB": 2368,
+        "virtaxMemUsed": 5046730752,
+        "waveMs": 1090.8,
+        "verifiedAll": true
+      },
+      {
+        "wave": 2,
+        "clusters": 5,
+        "vms": 20,
+        "logicalRamMiB": 5120,
+        "realRamDeltaMiB": 915.9,
+        "poolUsedMiB": 2880,
+        "virtaxMemUsed": 5046730752,
+        "waveMs": 1261.62,
+        "verifiedAll": true
+      },
+      {
+        "wave": 3,
+        "clusters": 7,
+        "vms": 28,
+        "logicalRamMiB": 7168,
+        "realRamDeltaMiB": 1093.4,
+        "poolUsedMiB": 3392,
+        "virtaxMemUsed": 5046730752,
+        "waveMs": 1359.84,
+        "verifiedAll": true
+      },
+      {
+        "wave": 4,
+        "clusters": 9,
+        "vms": 36,
+        "logicalRamMiB": 9216,
+        "realRamDeltaMiB": 1233.7,
+        "poolUsedMiB": 3904,
+        "virtaxMemUsed": 5046730752,
+        "waveMs": 1284.09,
+        "verifiedAll": true
+      },
+      {
+        "wave": 5,
+        "clusters": 12,
+        "vms": 48,
+        "logicalRamMiB": 12288,
+        "realRamDeltaMiB": 1449.3,
+        "poolUsedMiB": 4672,
+        "virtaxMemUsed": 5046730752,
+        "waveMs": 1607.94,
+        "verifiedAll": true
+      },
+      {
+        "wave": 6,
+        "clusters": 15,
+        "vms": 60,
+        "logicalRamMiB": 15360,
+        "realRamDeltaMiB": 1632.5,
+        "poolUsedMiB": 5440,
+        "virtaxMemUsed": 5046730752,
+        "waveMs": 1658.25,
+        "verifiedAll": true
+      }
+    ]
+  },
+  "splitBrainProof": [
+    {
+      "mode": "safe",
+      "n1": {
+        "role": "leader",
+        "term": 1
+      },
+      "n3": {
+        "role": "candidate",
+        "term": 1
+      },
+      "splitBrain": false,
+      "killNode2Ms": 233,
+      "restartNode2Ms": 2623.08,
+      "expectedSplitBrain": false
+    },
+    {
+      "mode": "no-persist-vote",
+      "n1": {
+        "role": "leader",
+        "term": 1
+      },
+      "n3": {
+        "role": "leader",
+        "term": 1
+      },
+      "splitBrain": true,
+      "killNode2Ms": 190.38,
+      "restartNode2Ms": 2547.01,
+      "expectedSplitBrain": true
+    }
+  ],
+  "totalRealPowerCutKills": 22,
+  "ok": true,
+  "cleanup": {
+    "errors": [],
+    "match": true,
+    "poolUsedAfter": 0
+  }
+}

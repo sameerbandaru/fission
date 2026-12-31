@@ -1,4 +1,16 @@
-# Judging FISSION in 2 minutes
+# Judging FISSION & Raftiverse in 2 minutes
+
+**Headline (Raftiverse — zero PostgreSQL, live on Virtax 0.1.21).** Multi-VM consensus counterfactual fault-space explorer running both a static Go Raft KV cluster (`fsync` WAL + CRC32 fault switch) **and unmodified Kubernetes `etcd` v3.5.17** on egress-off private networks. See [raftiverse/README.md](raftiverse/README.md), open [raftiverse/explorer-live.html](raftiverse/explorer-live.html) offline, or inspect CI at [.github/workflows/raftiverse.yml](.github/workflows/raftiverse.yml):
+
+- **`20/20` consecutive 4-VM Raft forks** — median **`1.93 s`**, `p95=2.00 s`, `p99=2.01 s`, **`8.43×` faster than cold boot (`16.29 s`)** ([evidence-mega-live.json](raftiverse/evidence-mega-live.json), [cold-vs-warm.svg](raftiverse/charts/cold-vs-warm.svg)).
+- **`60` simultaneous live microVMs (`15 × 4-VM` clusters)** — **`1,632.5 MiB`** real Linux RAM vs `15,360 MiB` logical (**`9.41×` CoW RAM sharing**), exact `+64 MiB/disk` `poolUsed`, torn down in **`4.35 s`** to `poolUsed=0` ([scaling.svg](raftiverse/charts/scaling.svg)).
+- **Unmodified `etcd` v3.5.17** — 3 live VMs captured in **`283.1 ms`**, **3 isolated clusters (12 VMs) forked in `971.35 ms`**, diverge + real `machine.stop(force=true)` leader power-cut (`231.8 ms`) + real `iptables` partition & heal ([evidence-etcd-live.json](raftiverse/evidence-etcd-live.json)).
+- **All 5 formal Raft invariants proven live & across 12,500 explorer schedules** — `election_safety` (live `no-persist-vote` split-brain: **`leader@t1 / leader@t1`** vs `safe` `leader@t1 / candidate@t1`), `linearizability` (`291`), `at_most_once` (`625`), `committed_durability` (`625`), `state_machine_safety` (`625`) including Raft §5.4.2 Figure 8 across real power-cuts + depth-2 recovery; `safe` passed **`2,500/2,500`** local schedules and **`6/6`** live storm branches ([evidence-live-virtax.json](raftiverse/evidence-live-virtax.json), [evidence-explore-12500.json](raftiverse/evidence-explore-12500.json), [minimized-counterexamples.json](raftiverse/minimized-counterexamples.json)).
+- **One-command check:** `npm run judge` runs `verify:evidence` (`236/236`) and the standalone Python Raftiverse verifier (`all_expected=True`).
+
+---
+
+## Earlier baseline · Phase 7 PostgreSQL framed contention (retained intact)
 
 **Claim.** FISSION branches a live PostgreSQL application across cooperating Virtax microVMs while a row lock is held and one genuine PostgreSQL response frame is still undelivered. Three isolated child universes receive that frame exactly once, choose different endings (600 / 700 / 900), and leave the source blocked at 1,000 with its original wait edge intact.
 

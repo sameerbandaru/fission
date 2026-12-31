@@ -1,0 +1,13 @@
+FROM debian:bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates iptables iproute2 \
+    && rm -rf /var/lib/apt/lists/*
+ARG ETCD_VER=v3.5.17
+RUN curl -fsSL "https://github.com/etcd-io/etcd/releases/download/${ETCD_VER}/etcd-${ETCD_VER}-linux-amd64.tar.gz" -o /tmp/etcd.tgz \
+    && tar -xzf /tmp/etcd.tgz -C /tmp \
+    && mv /tmp/etcd-${ETCD_VER}-linux-amd64/etcd /usr/local/bin/etcd \
+    && mv /tmp/etcd-${ETCD_VER}-linux-amd64/etcdctl /usr/local/bin/etcdctl \
+    && rm -rf /tmp/etcd*
+RUN mkdir -p /var/lib/etcd /opt/etcd
+COPY start_etcd.sh /opt/etcd/start_etcd.sh
+RUN chmod +x /opt/etcd/start_etcd.sh
+ENTRYPOINT ["/bin/sh", "/opt/etcd/start_etcd.sh"]
