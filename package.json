@@ -8,7 +8,7 @@
     "demo": "node demo.mjs",
     "verify:evidence": "node scripts/verify_evidence.mjs",
     "test:framed": "node scripts/framed_local.mjs",
-    "judge": "node scripts/verify_evidence.mjs && python raftiverse/build_explorer.py raftiverse/evidence-live-virtax.json raftiverse/explorer-live.html"
+    "judge": "node scripts/verify_evidence.mjs && python raftiverse/build_explorer.py raftiverse/evidence-live-virtax.json raftiverse/explorer-live.html && python raftiverse/verify_all.py"
   },
   "type": "commonjs",
   "dependencies": {

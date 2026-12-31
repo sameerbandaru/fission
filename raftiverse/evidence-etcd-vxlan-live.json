@@ -1,0 +1,356 @@
+{
+  "project": "Raftiverse-etcd-VXLAN",
+  "evidenceSource": "live-virtax",
+  "engine": "unmodified etcd v3.5.17 (zero restart, kernel VXLAN L2/L3 + tc netem + iptables)",
+  "build": "8c7846ee18fee6db",
+  "image": "10.45.225.97:5000/raftiverse-etcd:v1",
+  "date": "2026-12-31T04:02:12.049Z",
+  "runId": "evx-4d30ae",
+  "cold3VmMs": 11654.07,
+  "capturePause3VmMs": 340.75,
+  "fork4x3VMsMs": 1227.22,
+  "coldVsWarmSpeedup": 31.31,
+  "zeroRestartProof": {
+    "samePids": true,
+    "sameMembers": true,
+    "sameTcpSockets": true,
+    "before": {
+      "etcd-1": {
+        "node": "etcd-1",
+        "pid": "17",
+        "alive": true,
+        "tcpPeerSockets": [
+          "10.99.0.1:2380->10.99.0.2:47764",
+          "10.99.0.1:2380->10.99.0.2:47778",
+          "10.99.0.1:2380->10.99.0.3:35106",
+          "10.99.0.1:2380->10.99.0.3:35108",
+          "10.99.0.1:2380->10.99.0.3:35122",
+          "10.99.0.1:46970->10.99.0.3:2380",
+          "10.99.0.1:46978->10.99.0.3:2380",
+          "10.99.0.1:50938->10.99.0.2:2380",
+          "10.99.0.1:50950->10.99.0.2:2380",
+          "10.99.0.1:50960->10.99.0.2:2380"
+        ],
+        "memberId": 2462333776833375000,
+        "leaderId": 12032063083899623000,
+        "raftTerm": 2,
+        "raftIndex": 10
+      },
+      "etcd-2": {
+        "node": "etcd-2",
+        "pid": "17",
+        "alive": true,
+        "tcpPeerSockets": [
+          "10.99.0.2:2380->10.99.0.1:50938",
+          "10.99.0.2:2380->10.99.0.1:50950",
+          "10.99.0.2:2380->10.99.0.1:50960",
+          "10.99.0.2:2380->10.99.0.3:48272",
+          "10.99.0.2:2380->10.99.0.3:48274",
+          "10.99.0.2:2380->10.99.0.3:48288",
+          "10.99.0.2:46142->10.99.0.3:2380",
+          "10.99.0.2:46148->10.99.0.3:2380",
+          "10.99.0.2:46156->10.99.0.3:2380",
+          "10.99.0.2:47764->10.99.0.1:2380",
+          "10.99.0.2:47778->10.99.0.1:2380"
+        ],
+        "memberId": 11517107632101994000,
+        "leaderId": 12032063083899623000,
+        "raftTerm": 2,
+        "raftIndex": 10
+      },
+      "etcd-3": {
+        "node": "etcd-3",
+        "pid": "17",
+        "alive": true,
+        "tcpPeerSockets": [
+          "10.99.0.3:2380->10.99.0.1:46970",
+          "10.99.0.3:2380->10.99.0.1:46978",
+          "10.99.0.3:2380->10.99.0.2:46142",
+          "10.99.0.3:2380->10.99.0.2:46148",
+          "10.99.0.3:2380->10.99.0.2:46156",
+          "10.99.0.3:35106->10.99.0.1:2380",
+          "10.99.0.3:35108->10.99.0.1:2380",
+          "10.99.0.3:35122->10.99.0.1:2380",
+          "10.99.0.3:48272->10.99.0.2:2380",
+          "10.99.0.3:48274->10.99.0.2:2380",
+          "10.99.0.3:48288->10.99.0.2:2380"
+        ],
+        "memberId": 12032063083899623000,
+        "leaderId": 12032063083899623000,
+        "raftTerm": 2,
+        "raftIndex": 10
+      }
+    },
+    "afterBranchA": {
+      "etcd-1": {
+        "node": "etcd-1",
+        "pid": "17",
+        "alive": true,
+        "tcpPeerSockets": [
+          "10.99.0.1:2380->10.99.0.2:47764",
+          "10.99.0.1:2380->10.99.0.2:47778",
+          "10.99.0.1:2380->10.99.0.3:35106",
+          "10.99.0.1:2380->10.99.0.3:35108",
+          "10.99.0.1:2380->10.99.0.3:35122",
+          "10.99.0.1:46970->10.99.0.3:2380",
+          "10.99.0.1:46978->10.99.0.3:2380",
+          "10.99.0.1:50938->10.99.0.2:2380",
+          "10.99.0.1:50950->10.99.0.2:2380",
+          "10.99.0.1:50960->10.99.0.2:2380"
+        ],
+        "memberId": 2462333776833375000,
+        "leaderId": 12032063083899623000,
+        "raftTerm": 2,
+        "raftIndex": 10
+      },
+      "etcd-2": {
+        "node": "etcd-2",
+        "pid": "17",
+        "alive": true,
+        "tcpPeerSockets": [
+          "10.99.0.2:2380->10.99.0.1:50938",
+          "10.99.0.2:2380->10.99.0.1:50950",
+          "10.99.0.2:2380->10.99.0.1:50960",
+          "10.99.0.2:2380->10.99.0.3:48272",
+          "10.99.0.2:2380->10.99.0.3:48274",
+          "10.99.0.2:2380->10.99.0.3:48288",
+          "10.99.0.2:46142->10.99.0.3:2380",
+          "10.99.0.2:46148->10.99.0.3:2380",
+          "10.99.0.2:46156->10.99.0.3:2380",
+          "10.99.0.2:47764->10.99.0.1:2380",
+          "10.99.0.2:47778->10.99.0.1:2380"
+        ],
+        "memberId": 11517107632101994000,
+        "leaderId": 12032063083899623000,
+        "raftTerm": 2,
+        "raftIndex": 10
+      },
+      "etcd-3": {
+        "node": "etcd-3",
+        "pid": "17",
+        "alive": true,
+        "tcpPeerSockets": [
+          "10.99.0.3:2380->10.99.0.1:46970",
+          "10.99.0.3:2380->10.99.0.1:46978",
+          "10.99.0.3:2380->10.99.0.2:46142",
+          "10.99.0.3:2380->10.99.0.2:46148",
+          "10.99.0.3:2380->10.99.0.2:46156",
+          "10.99.0.3:35106->10.99.0.1:2380",
+          "10.99.0.3:35108->10.99.0.1:2380",
+          "10.99.0.3:35122->10.99.0.1:2380",
+          "10.99.0.3:48272->10.99.0.2:2380",
+          "10.99.0.3:48274->10.99.0.2:2380",
+          "10.99.0.3:48288->10.99.0.2:2380"
+        ],
+        "memberId": 12032063083899623000,
+        "leaderId": 12032063083899623000,
+        "raftTerm": 2,
+        "raftIndex": 10
+      }
+    }
+  },
+  "watchContinuity": {
+    "branchAWatchCaughtNewEvent": true,
+    "sourceWatchUntouched": true,
+    "branchAValue": "v1-branch-A-zero-restart",
+    "sourceValue": "v0-before-fork"
+  },
+  "serializableStaleReadAnomaly": {
+    "isolatedNode": "etcd-1",
+    "serializableReturnedStale": true,
+    "serializableValue": "v0-before-fork",
+    "linearizableRejected": true,
+    "healedLinearizableValue": "v2-majority-committed"
+  },
+  "kernelNetemFault": {
+    "qdisc": "delay 40ms 10ms loss 5%",
+    "writeReadMs": 229.86,
+    "value": "survived-5pct-loss"
+  },
+  "powerCutLeader": {
+    "killedLeader": "etcd-3",
+    "newLeader": "etcd-2",
+    "killMs": 224.72,
+    "durableKeySurvived": true
+  },
+  "reliability20x3VMs": {
+    "passed": 20,
+    "total": 20,
+    "restoreStats": {
+      "n": 20,
+      "minMs": 313.03,
+      "medianMs": 372.25,
+      "p95Ms": 396.12,
+      "p99Ms": 401.85,
+      "maxMs": 401.85
+    },
+    "trials": [
+      {
+        "trial": 1,
+        "ok": true,
+        "restoreMs": 313.03,
+        "pid": "17",
+        "sockets": 11,
+        "term": 2
+      },
+      {
+        "trial": 2,
+        "ok": true,
+        "restoreMs": 325.57,
+        "pid": "17",
+        "sockets": 11,
+        "term": 2
+      },
+      {
+        "trial": 3,
+        "ok": true,
+        "restoreMs": 370.87,
+        "pid": "17",
+        "sockets": 11,
+        "term": 2
+      },
+      {
+        "trial": 4,
+        "ok": true,
+        "restoreMs": 373.75,
+        "pid": "17",
+        "sockets": 11,
+        "term": 2
+      },
+      {
+        "trial": 5,
+        "ok": true,
+        "restoreMs": 339.81,
+        "pid": "17",
+        "sockets": 11,
+        "term": 2
+      },
+      {
+        "trial": 6,
+        "ok": true,
+        "restoreMs": 338.61,
+        "pid": "17",
+        "sockets": 11,
+        "term": 2
+      },
+      {
+        "trial": 7,
+        "ok": true,
+        "restoreMs": 347.42,
+        "pid": "17",
+        "sockets": 11,
+        "term": 2
+      },
+      {
+        "trial": 8,
+        "ok": true,
+        "restoreMs": 378.18,
+        "pid": "17",
+        "sockets": 11,
+        "term": 2
+      },
+      {
+        "trial": 9,
+        "ok": true,
+        "restoreMs": 401.85,
+        "pid": "17",
+        "sockets": 11,
+        "term": 2
+      },
+      {
+        "trial": 10,
+        "ok": true,
+        "restoreMs": 385.22,
+        "pid": "17",
+        "sockets": 11,
+        "term": 2
+      },
+      {
+        "trial": 11,
+        "ok": true,
+        "restoreMs": 391.8,
+        "pid": "17",
+        "sockets": 11,
+        "term": 2
+      },
+      {
+        "trial": 12,
+        "ok": true,
+        "restoreMs": 359.2,
+        "pid": "17",
+        "sockets": 11,
+        "term": 2
+      },
+      {
+        "trial": 13,
+        "ok": true,
+        "restoreMs": 394.68,
+        "pid": "17",
+        "sockets": 11,
+        "term": 2
+      },
+      {
+        "trial": 14,
+        "ok": true,
+        "restoreMs": 388.19,
+        "pid": "17",
+        "sockets": 11,
+        "term": 2
+      },
+      {
+        "trial": 15,
+        "ok": true,
+        "restoreMs": 370.66,
+        "pid": "17",
+        "sockets": 11,
+        "term": 2
+      },
+      {
+        "trial": 16,
+        "ok": true,
+        "restoreMs": 319.02,
+        "pid": "17",
+        "sockets": 11,
+        "term": 2
+      },
+      {
+        "trial": 17,
+        "ok": true,
+        "restoreMs": 388.55,
+        "pid": "17",
+        "sockets": 11,
+        "term": 2
+      },
+      {
+        "trial": 18,
+        "ok": true,
+        "restoreMs": 396.12,
+        "pid": "17",
+        "sockets": 11,
+        "term": 2
+      },
+      {
+        "trial": 19,
+        "ok": true,
+        "restoreMs": 373.64,
+        "pid": "17",
+        "sockets": 11,
+        "term": 2
+      },
+      {
+        "trial": 20,
+        "ok": true,
+        "restoreMs": 344.09,
+        "pid": "17",
+        "sockets": 11,
+        "term": 2
+      }
+    ]
+  },
+  "ok": true,
+  "cleanup": {
+    "errors": [],
+    "match": true,
+    "poolUsedAfter": 0
+  }
+}

@@ -33,6 +33,10 @@ jobs:
         working-directory: raftiverse
         run: python3 -m unittest test_verify -v
 
+      - name: Standalone verifier across all Raftiverse live & local artifacts
+        working-directory: raftiverse
+        run: python3 verify_all.py
+
       - name: End-to-end real Go Raft + CRC32 switch fault matrix
         working-directory: raftiverse
         run: python3 -u local_sim.py

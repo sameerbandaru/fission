@@ -602,7 +602,11 @@ async function main() {
       snaps.push({ step: 't3-n3-local-x3', nodes: await allNodeStatus(client, f8) })
       let n3PreCrashPoint = null
       if (mode === 'figure8') {
+        // Seal node-3 cleanly before capturing its Term-3 WAL point so receipts match exact byte-for-byte!
+        await sleep(100)
         await nodeCall(client, f8, 'node-3', '/arm', 'POST', { epoch: 1 })
+        await sleep(80)
+        await nodeCall(client, f8, 'node-3', '/seal', 'POST', { epoch: 1 })
         const rawN3 = await client.machine.capture(f8.vms['node-3'], { name: `${runId}-f8-n3-t3` })
         owned.points.push(rawN3.id)
         n3PreCrashPoint = await client.waitForReady(rawN3, deadline())

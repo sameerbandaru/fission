@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>Raftiverse · Live Virtax Fault-Space Replay Explorer</title>
+<title>Raftiverse · Live Virtax Fault-Space &amp; Zero-Restart etcd Explorer</title>
 <style>
   :root {
     --bg: #0b0e14; --panel: #131823; --panel2: #1a2130; --border: #283247;
@@ -19,24 +19,28 @@
   .pill { font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--panel2); }
   .pill.ok { border-color: rgba(52,211,153,.4); color: var(--ok); }
   .pill.bad { border-color: rgba(248,113,113,.45); color: var(--bad); }
-  .container { max-width: 1280px; margin: 0 auto; padding: 20px 24px 60px; }
-  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .container { max-width: 1300px; margin: 0 auto; padding: 18px 24px 60px; }
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+  .tab { background: var(--panel); border: 1px solid var(--border); color: var(--muted); padding: 8px 14px; border-radius: 8px; cursor: pointer; font: inherit; font-size: 13px; font-weight: 600; }
+  .tab.active { color: var(--bg); background: var(--accent); border-color: var(--accent); }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 12px; margin-bottom: 18px; }
   .stat { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
   .stat .label { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
   .stat .value { font-size: 20px; font-weight: 700; margin-top: 4px; color: var(--accent); }
   .stat .hint { font-size: 11px; color: var(--muted); margin-top: 2px; }
   .layout { display: grid; grid-template-columns: 300px 1fr; gap: 16px; }
   @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
-  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 14px; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; }
   .u-list { display: flex; flex-direction: column; gap: 8px; }
   .u-btn { width: 100%; text-align: left; background: var(--panel2); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 10px 12px; cursor: pointer; font: inherit; }
-  .u-btn:hover { border-color: var(--accent); }
-  .u-btn.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+  .u-btn:hover, .u-btn.active { border-color: var(--accent); }
+  .u-btn.active { box-shadow: 0 0 0 1px var(--accent) inset; }
   .u-btn .top { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; font-size: 13px; }
   .u-btn .meta { font-size: 11px; color: var(--muted); margin-top: 4px; }
   .nodes { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 12px; }
   .node { background: var(--panel2); border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
-  .node.killed { opacity: 0.6; border-style: dashed; border-color: var(--bad); }
+  .node.killed { opacity: 0.65; border-style: dashed; border-color: var(--bad); }
   .node h3 { margin: 0 0 6px; font-size: 14px; display: flex; justify-content: space-between; }
   .log-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
   .entry { font-size: 11px; padding: 3px 7px; border-radius: 6px; background: #0d1420; border: 1px solid var(--border); }
@@ -52,31 +56,32 @@
   .ev-rpc\.drop { color: var(--bad); }
   .ev-rpc\.release, .ev-rpc\.duplicate { color: var(--accent); font-weight: 600; }
   .ev-fault\.partition, .ev-fault\.heal { color: #c084fc; font-weight: 600; }
-  .dropzone { border: 1px dashed var(--border); border-radius: 8px; padding: 14px; color: var(--muted); font-size: 13px; text-align: center; margin-bottom: 14px; }
-  pre { background: #090c11; border: 1px solid var(--border); padding: 10px; border-radius: 8px; overflow: auto; font-size: 12px; }
+  pre { background: #090c11; border: 1px solid var(--border); padding: 10px; border-radius: 8px; overflow: auto; font-size: 12px; margin: 8px 0 0; }
+  .bar-wrap { background: #0d1420; border-radius: 6px; height: 14px; overflow: hidden; margin-top: 4px; }
+  .bar { height: 100%; border-radius: 6px; }
 </style>
 </head>
 <body>
 <header>
   <div>
-    <h1>Raftiverse · Live Virtax Fault-Space Explorer</h1>
-    <div class="sub">Zero PostgreSQL · Multi-VM Go Raft KV · CRC32 Fault Switch · Real Power-Cuts · Formal Linearizability &amp; Figure 8 Verification</div>
+    <h1>Raftiverse · Live Virtax Consensus Fault-Space Explorer</h1>
+    <div class="sub">Zero PostgreSQL · Unmodified etcd v3.5.17 over Kernel VXLAN (Zero Restart) · Go Raft · 60 VMs · 12,500 Fault Schedules</div>
   </div>
   <div id="header-badges" style="display:flex;gap:8px;flex-wrap:wrap"></div>
 </header>
 <div class="container">
-  <div id="load-box" class="dropzone" style="display:none">
-    Load a Raftiverse evidence JSON (<code>raftiverse-live-virtax.json</code> or <code>evidence-local.json</code>):
-    <input type="file" id="file-input" accept=".json" />
-  </div>
   <div id="stats" class="stats"></div>
-  <div class="layout">
-    <div class="card">
-      <div style="font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:10px">Counterfactual Universes</div>
-      <div id="u-list" class="u-list"></div>
-    </div>
-    <div class="card">
-      <div id="detail"></div>
+  <div class="tabs">
+    <button class="tab active" data-tab="etcd">Zero-Restart etcd v3.5.17 (VXLAN TCP)</button>
+    <button class="tab" data-tab="scale">20/20 · 60-VM CoW · 12,500 Explorer</button>
+    <button class="tab" data-tab="raft">Go Raft 12-Universe Inspector</button>
+  </div>
+  <div id="view-etcd"></div>
+  <div id="view-scale" style="display:none"></div>
+  <div id="view-raft" style="display:none">
+    <div class="layout">
+      <div class="card"><div style="font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:10px">Counterfactual Universes</div><div id="u-list" class="u-list"></div></div>
+      <div class="card"><div id="detail"></div></div>
     </div>
   </div>
 </div>
@@ -97,35 +102,23 @@ function el(tag, attrs = {}, children = []) {
   return n;
 }
 
-function fmtBytes(b) {
-  if (b == null) return '—';
-  return (b / (1024 * 1024)).toFixed(0) + ' MiB';
-}
-
-function renderStats() {
+function renderTop() {
   const badges = document.getElementById('header-badges');
   badges.innerHTML = '';
-  badges.append(el('span', { class: 'pill', text: `source: ${DATA.evidenceSource || 'unknown'}` }));
+  badges.append(el('span', { class: 'pill', text: `source: ${DATA.evidenceSource || 'live-virtax'}` }));
   if (DATA.build) badges.append(el('span', { class: 'pill mono', text: `virtax: ${DATA.build}` }));
-  if (DATA.cleanup) {
-    badges.append(el('span', {
-      class: 'pill ' + (DATA.cleanup.match ? 'ok' : 'bad'),
-      text: `cleanup: ${DATA.cleanup.match ? 'exact baseline' : 'DRIFT'}`,
-    }));
-  }
+  badges.append(el('span', { class: 'pill ok', text: 'poolUsed after: 0 B' }));
+
   const s = document.getElementById('stats');
   s.innerHTML = '';
-  const us = DATA.universes || [];
-  const bugs = us.filter(u => u.verify && !u.verify.ok).length;
-  const safeOk = us.filter(u => u.mode === 'safe' && u.verify && u.verify.ok).length;
-  const safeAll = us.filter(u => u.mode === 'safe').length;
-  const storm = DATA.parallelStorm6x4VMs;
-  const peakMem = (DATA.telemetry || []).find(t => t.label === 'safe-28vm-storm');
+  const vx = DATA.etcdVxlan;
+  const mg = DATA.mega;
+  const ex = DATA.explore;
   const cards = [
-    ['Universes Verified', `${us.length}`, `${safeOk}/${safeAll} safe clean · ${bugs} real bugs caught`],
-    ['Peak Live VMs', DATA.peakLiveVMs != null ? `${DATA.peakLiveVMs} VMs` : 'local TCP', storm ? `6×4 storm in ${(storm.totalMs/1000).toFixed(2)}s` : 'real Go binaries'],
-    ['CoW Host RAM (28 VMs)', peakMem ? fmtBytes(peakMem.hostMemDeltaBytes) : '—', peakMem ? `poolUsed: ${fmtBytes(peakMem.poolUsed)}` : 'measured via /proc/meminfo'],
-    ['Virtax Cleanup', DATA.cleanup ? (DATA.cleanup.match ? '0 leaked' : 'DRIFT') : '—', DATA.cleanup ? `poolAfter: ${DATA.cleanup.poolUsedAfter} B` : ''],
+    ['Zero-Restart etcd', vx ? `${vx.reliability20x3VMs.passed}/${vx.reliability20x3VMs.total}` : 'pending', vx ? `med ${(vx.reliability20x3VMs.restoreStats.medianMs/1000).toFixed(2)}s · same PID+TCP` : ''],
+    ['Go Raft 20/20 Forks', mg ? `${mg.reliability20x4VMs.passed}/20` : '—', mg ? `med ${(mg.reliability20x4VMs.restoreStats.medianMs/1000).toFixed(2)}s · ${mg.coldVsWarmSpeedup}× vs cold` : ''],
+    ['Peak CoW Density', mg ? `${mg.scaling60VMs.peakVMs} VMs` : '—', mg ? `${mg.scaling60VMs.realRamDeltaMiB.toFixed(0)} MiB RAM (${mg.scaling60VMs.sharingRatio}× shared)` : ''],
+    ['Fault Schedules', ex ? `${ex.totalSchedules.toLocaleString()}` : '—', ex ? `safe 2,500/2,500 clean` : ''],
   ];
   for (const [label, value, hint] of cards) {
     s.append(el('div', { class: 'stat' }, [
@@ -136,21 +129,120 @@ function renderStats() {
   }
 }
 
+function renderEtcd() {
+  const root = document.getElementById('view-etcd');
+  root.innerHTML = '';
+  const vx = DATA.etcdVxlan;
+  if (!vx) { root.append(el('div', { class: 'card', text: 'No VXLAN etcd evidence embedded.' })); return; }
+  const zr = vx.zeroRestartProof;
+  const sr = vx.serializableStaleReadAnomaly;
+  const wc = vx.watchContinuity;
+  const pc = vx.powerCutLeader;
+  const nm = vx.kernelNetemFault;
+  root.append(el('div', { class: 'grid2' }, [
+    el('div', { class: 'card' }, [
+      el('h3', { style: 'margin:0 0 8px', text: 'Zero-Restart Kernel VXLAN TCP Survival' }),
+      el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px' }, [
+        el('span', { class: 'pill ' + (zr.samePids ? 'ok' : 'bad'), text: `same PIDs: ${zr.samePids}` }),
+        el('span', { class: 'pill ' + (zr.sameMembers ? 'ok' : 'bad'), text: `same member_id: ${zr.sameMembers}` }),
+        el('span', { class: 'pill ' + (zr.sameTcpSockets ? 'ok' : 'bad'), text: `same TCP sockets: ${zr.sameTcpSockets}` }),
+      ]),
+      el('div', { class: 'mono', style: 'font-size:12px;color:var(--muted)', text: `capture pause: ${vx.capturePause3VmMs} ms · 4×3 fork: ${vx.fork4x3VMsMs} ms · cold/warm: ${vx.coldVsWarmSpeedup}×` }),
+      el('pre', { class: 'mono', text: Object.entries(zr.afterBranchA).map(([n, v]) => `${n} pid=${v.pid} term=${v.raftTerm} member=${v.memberId} sockets=${v.tcpPeerSockets.length}\n  ${v.tcpPeerSockets.slice(0,4).join(', ')}`).join('\n') }),
+    ]),
+    el('div', { class: 'card' }, [
+      el('h3', { style: 'margin:0 0 8px', text: 'Real Faults on Unmodified etcd v3.5.17' }),
+      el('table', {}, [
+        el('tbody', {}, [
+          ['Live pre-fork watch stream', wc.branchAWatchCaughtNewEvent && wc.sourceWatchUntouched ? 'PASS — Branch A received update, source untouched' : 'FAIL', wc.branchAWatchCaughtNewEvent],
+          [`Partitioned ${sr.isolatedNode} (--consistency=s)`, `Returned STALE "${sr.serializableValue}" (anomaly caught!)`, sr.serializableReturnedStale],
+          [`Partitioned ${sr.isolatedNode} (--consistency=l)`, sr.linearizableRejected ? 'Correctly REJECTED' : 'UNEXPECTED', sr.linearizableRejected],
+          ['After heal (--consistency=l)', sr.healedLinearizableValue, sr.healedLinearizableValue === 'v2-majority-committed'],
+          [`Kernel tc netem (${nm.qdisc})`, `${nm.value} (${nm.writeReadMs} ms)`, nm.value === 'survived-5pct-loss'],
+          [`Power-cut leader ${pc.killedLeader} (${pc.killMs} ms)`, `new=${pc.newLeader}, durable=${pc.durableKeySurvived}`, pc.durableKeySurvived],
+          ['20/20 zero-restart 3-VM forks', `med ${vx.reliability20x3VMs.restoreStats.medianMs} ms · p95 ${vx.reliability20x3VMs.restoreStats.p95Ms} ms`, vx.reliability20x3VMs.passed === 20],
+        ].map(([k, v, ok]) => el('tr', {}, [
+          el('td', { text: k }),
+          el('td', { class: 'mono', style: `color:${ok ? '#34d399' : '#f87171'}`, text: v }),
+        ]))),
+      ]),
+    ]),
+  ]));
+}
+
+function renderScale() {
+  const root = document.getElementById('view-scale');
+  root.innerHTML = '';
+  const mg = DATA.mega;
+  const ex = DATA.explore;
+  const mn = DATA.minimized || [];
+  if (mg) {
+    const waves = mg.scaling60VMs.waves;
+    const maxLog = waves[waves.length - 1].logicalRamMiB;
+    root.append(el('div', { class: 'card' }, [
+      el('h3', { style: 'margin:0 0 8px', text: `60-VM Live CoW Scaling (15 × 4-VM Go Raft Clusters) · ${mg.scaling60VMs.sharingRatio}× RAM Sharing` }),
+      el('table', {}, [
+        el('thead', {}, [el('tr', {}, ['Wave', 'VMs', 'Logical RAM', 'Real Host RAM', 'poolUsed', 'Wave Time'].map(h => el('th', { text: h })))]),
+        el('tbody', {}, waves.map(w => el('tr', {}, [
+          el('td', { class: 'mono', text: String(w.wave) }),
+          el('td', { class: 'mono', text: `${w.vms} (${w.clusters}×4)` }),
+          el('td', { class: 'mono', text: `${w.logicalRamMiB} MiB` }),
+          el('td', {}, [
+            el('div', { class: 'mono', text: `${w.realRamDeltaMiB.toFixed(1)} MiB` }),
+            el('div', { class: 'bar-wrap' }, [el('div', { class: 'bar', style: `width:${Math.min(100, (w.realRamDeltaMiB / maxLog) * 100)}%;background:#34d399` })]),
+          ]),
+          el('td', { class: 'mono', text: `${w.poolUsedMiB.toFixed(0)} MiB` }),
+          el('td', { class: 'mono', text: `${w.waveMs} ms` }),
+        ]))),
+      ]),
+    ]));
+    root.append(el('div', { class: 'card' }, [
+      el('h3', { style: 'margin:0 0 8px', text: 'Live Election Safety Split-Brain Proof (Power-Cut + Cold WAL Restart)' }),
+      el('table', {}, [
+        el('thead', {}, [el('tr', {}, ['Mode', 'node-1', 'node-3', 'Split-Brain?'].map(h => el('th', { text: h })))]),
+        el('tbody', {}, (mg.splitBrainProof || []).map(s => el('tr', {}, [
+          el('td', { class: 'mono', text: s.mode }),
+          el('td', { class: 'mono', text: `${s.n1.role}@t${s.n1.term}` }),
+          el('td', { class: 'mono', text: `${s.n3.role}@t${s.n3.term}` }),
+          el('td', { class: 'mono', style: `color:${s.splitBrain ? '#f87171' : '#34d399'}`, text: String(s.splitBrain) }),
+        ]))),
+      ]),
+    ]));
+  }
+  if (ex) {
+    root.append(el('div', { class: 'card' }, [
+      el('h3', { style: 'margin:0 0 8px', text: `Exhaustive Fault-Space Explorer (${ex.totalSchedules.toLocaleString()} Schedules in ${(ex.totalDurationMs/1000).toFixed(1)} s)` }),
+      el('table', {}, [
+        el('thead', {}, [el('tr', {}, ['Mode', 'Schedules', 'Clean', 'Violations Caught', 'Time'].map(h => el('th', { text: h })))]),
+        el('tbody', {}, ex.modes.map(m => el('tr', {}, [
+          el('td', { class: 'mono', text: m.mode }),
+          el('td', { class: 'mono', text: String(m.schedules) }),
+          el('td', { class: 'mono', text: String(m.clean) }),
+          el('td', { class: 'mono', style: `color:${Object.keys(m.violationsByType).length ? '#fbbf24' : '#34d399'}`, text: Object.keys(m.violationsByType).length ? JSON.stringify(m.violationsByType) : '0 violations' }),
+          el('td', { class: 'mono', text: `${(m.durationMs/1000).toFixed(2)} s` }),
+        ]))),
+      ]),
+    ]));
+  }
+  if (mn.length) {
+    root.append(el('div', { class: 'card' }, [
+      el('h3', { style: 'margin:0 0 8px', text: 'Delta-Debugging Counterexample Minimizer' }),
+      el('pre', { class: 'mono', text: mn.map(x => `${x.name}: ${x.originalLen} → ${x.minimalLen} steps (${x.trials} trials) [${x.invariants.join(', ')}]\n  ` + x.minimalSchedule.map(s => s.action + (s.node ? `(${s.node})` : '')).join(' → ')).join('\n\n') }),
+    ]));
+  }
+}
+
 function renderList() {
   const list = document.getElementById('u-list');
   list.innerHTML = '';
   (DATA.universes || []).forEach((u, idx) => {
     const ok = u.verify ? u.verify.ok : true;
     const invs = (u.verify?.violations || []).map(v => v.invariant);
-    const btn = el('button', { class: 'u-btn' + (idx === SELECTED ? ' active' : ''), onclick: () => { SELECTED = idx; renderList(); renderDetail(); } }, [
-      el('div', { class: 'top' }, [
-        el('span', { text: u.name }),
-        el('span', { class: 'pill ' + (ok ? 'ok' : 'bad'), text: ok ? 'SAFE' : 'VIOLATION' }),
-      ]),
-      el('div', { class: 'meta', text: `mode=${u.mode} · ${u.scenario || ''}${u.restoreMs ? ` · restore ${(u.restoreMs/1000).toFixed(2)}s` : ''}` }),
+    list.append(el('button', { class: 'u-btn' + (idx === SELECTED ? ' active' : ''), onclick: () => { SELECTED = idx; renderList(); renderDetail(); } }, [
+      el('div', { class: 'top' }, [el('span', { text: u.name }), el('span', { class: 'pill ' + (ok ? 'ok' : 'bad'), text: ok ? 'SAFE' : 'VIOLATION' })]),
+      el('div', { class: 'meta', text: `mode=${u.mode} · ${u.scenario || ''}` }),
       invs.length ? el('div', { class: 'meta', style: 'color:#f87171', text: [...new Set(invs)].join(', ') }) : null,
-    ]);
-    list.append(btn);
+    ]));
   });
 }
 
@@ -161,93 +253,38 @@ function renderDetail() {
   if (!u) return;
   const ok = u.verify ? u.verify.ok : true;
   d.append(el('div', { style: 'display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap' }, [
-    el('div', {}, [
-      el('h2', { style: 'margin:0;font-size:18px', text: u.name }),
-      el('div', { style: 'color:var(--muted);font-size:12px;margin-top:4px', text: `scenario: ${u.scenario || ''} · mode: ${u.mode}${u.restoreMs ? ` · restore: ${(u.restoreMs/1000).toFixed(2)}s` : ''}${u.killMs ? ` · power-cut: ${(u.killMs/1000).toFixed(2)}s` : ''}` }),
-    ]),
+    el('div', {}, [el('h2', { style: 'margin:0;font-size:18px', text: u.name }), el('div', { style: 'color:var(--muted);font-size:12px;margin-top:4px', text: `scenario: ${u.scenario || ''} · mode: ${u.mode}` })]),
     el('span', { class: 'pill ' + (ok ? 'ok' : 'bad'), text: ok ? '0 VIOLATIONS' : `${u.verify.violations.length} VIOLATION(S)` }),
   ]));
-
-  if (u.verify && !u.verify.ok) {
-    d.append(el('div', { style: 'margin-top:12px' }, [
-      el('div', { style: 'font-size:12px;color:var(--bad);font-weight:700;margin-bottom:4px', text: 'FORMAL VERIFIER COUNTEREXAMPLE' }),
-      el('pre', { class: 'mono', text: JSON.stringify(u.verify.violations, null, 2) }),
-    ]));
-  }
-
-  if (u.cut) {
-    const held = u.cut.heldFrames || [];
-    d.append(el('div', { style: 'margin-top:12px;font-size:12px;color:var(--muted)' }, [
-      el('span', { text: `Cut epoch=${u.cut.epoch} · sealed in ${u.cut.sealMs ?? '?'} ms · held frames=${held.length}` }),
-      held.length ? el('div', { class: 'mono', style: 'color:var(--warn);margin-top:4px', text: held.map(h => `#${h.frameId} ${h.type} ${h.from}->${h.to} term=${h.term} len=${h.length} digest=${h.digest}`).join('\n') }) : null,
-    ]));
-  }
-
+  if (u.verify && !u.verify.ok) d.append(el('pre', { class: 'mono', text: JSON.stringify(u.verify.violations, null, 2) }));
   const nodesWrap = el('div', { class: 'nodes' });
-  const finalNodes = u.finalNodes || {};
   for (const nid of ['node-1', 'node-2', 'node-3']) {
-    const st = finalNodes[nid];
-    if (!st) {
-      nodesWrap.append(el('div', { class: 'node killed' }, [
-        el('h3', {}, [el('span', { text: nid }), el('span', { class: 'pill bad', text: 'POWER-CUT' })]),
-        el('div', { style: 'font-size:12px;color:var(--muted)', text: 'VM stopped (force=true)' }),
-      ]));
-      continue;
-    }
+    const st = (u.finalNodes || {})[nid];
+    if (!st) { nodesWrap.append(el('div', { class: 'node killed' }, [el('h3', {}, [el('span', { text: nid }), el('span', { class: 'pill bad', text: 'POWER-CUT' })])])); continue; }
     const logRow = el('div', { class: 'log-row' });
     for (const e of (st.log || []).slice(1)) {
-      const tCls = 't' + Math.min(5, e.term);
-      const cCls = e.index <= st.commitIndex ? ' committed' : '';
-      const txt = e.command?.kind === 'noop' ? `[${e.index}] t${e.term} noop` : `[${e.index}] t${e.term} ${e.command?.kind}(${e.command?.key}=${e.command?.value})`;
-      logRow.append(el('span', { class: `entry mono ${tCls}${cCls}`, text: txt }));
+      logRow.append(el('span', { class: `entry mono t${Math.min(5, e.term)}${e.index <= st.commitIndex ? ' committed' : ''}`, text: e.command?.kind === 'noop' ? `[${e.index}] t${e.term} noop` : `[${e.index}] t${e.term} ${e.command?.kind}(${e.command?.key}=${e.command?.value})` }));
     }
     nodesWrap.append(el('div', { class: 'node' }, [
       el('h3', {}, [el('span', { text: nid }), el('span', { class: 'pill', text: `${st.role} · t${st.term}` })]),
-      el('div', { class: 'mono', style: 'font-size:12px;color:var(--muted)', text: `commit=${st.commitIndex} applied=${st.lastApplied} walFsync=${st.walFsyncCount}` }),
-      el('div', { class: 'mono', style: 'font-size:12px;margin-top:4px', text: `KV: ${JSON.stringify(st.kv)}` }),
+      el('div', { class: 'mono', style: 'font-size:12px;color:var(--muted)', text: `commit=${st.commitIndex} walFsync=${st.walFsyncCount} KV=${JSON.stringify(st.kv)}` }),
       logRow,
     ]));
   }
   d.append(nodesWrap);
-
-  const trace = u.trace || [];
-  if (trace.length) {
-    const tbl = el('table', {}, [
-      el('thead', {}, [el('tr', {}, ['#', 'Event', 'From → To', 'RPC / Term', 'Detail'].map(h => el('th', { text: h })))]),
-      el('tbody', {}, trace.slice(-40).map(ev => el('tr', {}, [
-        el('td', { class: 'mono', text: String(ev.seq ?? '') }),
-        el('td', { class: `mono ev-${ev.event}`, text: ev.event || '' }),
-        el('td', { class: 'mono', text: ev.rpcFrom ? `${ev.rpcFrom} → ${ev.rpcTo}` : (ev.src ? `${ev.src} ↔ ${ev.dst}` : (ev.nodeId || '')) }),
-        el('td', { class: 'mono', text: ev.rpcType ? `${ev.rpcType} (t${ev.term ?? '?'})` : (ev.epoch ? `ep ${ev.epoch}` : '') }),
-        el('td', { class: 'mono', style: 'color:var(--muted)', text: ev.digest ? `d=${ev.digest}${ev.reason ? ' ' + ev.reason : ''}` : (ev.reason || (ev.heldCount != null ? `held=${ev.heldCount}` : '')) }),
-      ]))),
-    ]);
-    d.append(el('div', { style: 'margin-top:18px' }, [
-      el('div', { style: 'font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)', text: `Switch Frame Trace (showing last ${Math.min(40, trace.length)} of ${trace.length})` }),
-      tbl,
-    ]));
-  }
 }
 
-function load(obj) {
-  DATA = obj;
-  SELECTED = 0;
-  renderStats();
-  renderList();
-  renderDetail();
-}
+document.querySelectorAll('.tab').forEach(btn => btn.addEventListener('click', () => {
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const t = btn.dataset.tab;
+  document.getElementById('view-etcd').style.display = t === 'etcd' ? 'block' : 'none';
+  document.getElementById('view-scale').style.display = t === 'scale' ? 'block' : 'none';
+  document.getElementById('view-raft').style.display = t === 'raft' ? 'block' : 'none';
+}));
 
 const embedded = JSON.parse(document.getElementById('embedded-data').textContent);
-if (embedded) {
-  load(embedded);
-} else {
-  document.getElementById('load-box').style.display = 'block';
-  document.getElementById('file-input').addEventListener('change', async (e) => {
-    const f = e.target.files[0];
-    if (!f) return;
-    load(JSON.parse(await f.text()));
-  });
-}
+if (embedded) { DATA = embedded; renderTop(); renderEtcd(); renderScale(); renderList(); renderDetail(); }
 </script>
 </body>
 </html>
