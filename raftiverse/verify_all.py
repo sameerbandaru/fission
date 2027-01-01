@@ -110,6 +110,22 @@ def main():
         ok("durability:aof-no-loses-all", (msum.get("no") or {}).get("totalLost", 0) > 0 and (msum.get("everysec") or {}).get("totalLost", 0) >= 0)
         ok("durability:cleanup", dcl.get("match") is True and dcl.get("poolUsedAfter") == 0 and len(dcl.get("errors") or []) == 0)
 
+    # 1f. 3rd unmodified production engine: NATS JetStream v2.10.22 (R3 vs R1 + 20/20)
+    nats_path = os.path.join(HERE, "evidence-nats-vxlan-live.json")
+    if os.path.exists(nats_path):
+        clean, nd = check_file_no_secrets(nats_path)
+        nzr = nd.get("zeroRestartProof") or {}
+        n20 = nd.get("reliability20x3VMs") or {}
+        ncl = nd.get("cleanup") or {}
+        ok("nats-vxlan:no-secrets", clean)
+        ok("nats-vxlan:same-pids-tcp", nzr.get("samePids") is True and nzr.get("sameTcpSockets") is True)
+        ok("nats-vxlan:stream-isolation", (nd.get("streamIsolation") or {}).get("branchAMessages") == 2 and (nd.get("streamIsolation") or {}).get("sourceMessages") == 1)
+        ok("nats-vxlan:r3-survives-power-cut", (nd.get("r3QuorumPowerCut") or {}).get("survived") is True)
+        ok("nats-vxlan:r1-loses-on-power-cut", (nd.get("r1FragilePowerCut") or {}).get("lostOrUnavailable") is True)
+        ok("nats-vxlan:kernel-netem", (nd.get("kernelNetem") or {}).get("ok") is True)
+        ok("nats-vxlan:20x3-zero-restart", n20.get("passed") == 20 and n20.get("total") == 20, f"{n20.get('passed')}/{n20.get('total')}")
+        ok("nats-vxlan:cleanup", ncl.get("match") is True and ncl.get("poolUsedAfter") == 0 and len(ncl.get("errors") or []) == 0)
+
     # 2. Mega-campaign (20/20 Go Raft + 60-VM CoW + live split-brain)
     mega_path = os.path.join(HERE, "evidence-mega-live.json")
     clean, m = check_file_no_secrets(mega_path)

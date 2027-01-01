@@ -40,6 +40,11 @@ def main():
     data["mega"] = load_json(os.path.join(HERE, "evidence-mega-live.json"))
     data["etcdVxlan"] = load_json(os.path.join(HERE, "evidence-etcd-vxlan-live.json"))
     data["redisVxlan"] = load_json(os.path.join(HERE, "evidence-redis-vxlan-live.json"))
+    data["natsVxlan"] = load_json(os.path.join(HERE, "evidence-nats-vxlan-live.json"))
+    data["runnerEtcd"] = load_json(os.path.join(HERE, "evidence-runner-etcd-live.json"))
+    data["runnerRedis"] = load_json(os.path.join(HERE, "evidence-runner-redis-live.json"))
+    data["showdown"] = load_json(os.path.join(HERE, "evidence-showdown-live.json"))
+    data["durability"] = load_json(os.path.join(HERE, "evidence-durability-live.json"))
     data["explore"] = load_json(os.path.join(HERE, "evidence-explore-12500.json"))
     data["minimized"] = load_json(os.path.join(HERE, "minimized-counterexamples.json"))
 

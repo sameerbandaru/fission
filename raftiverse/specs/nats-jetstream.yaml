@@ -1,0 +1,37 @@
+engine: nats-jetstream-v2.10.22
+image: 10.45.225.97:5000/raftiverse-nats:v1
+overlay:
+  type: vxlan
+  vni: 42
+  subnet: 10.99.0.0/24
+  freeze: iptables-drop
+nodes:
+  - nats-1
+  - nats-2
+  - nats-3
+branches:
+  - name: diverge-stream-zero-restart
+    settleMs: 300
+    faults:
+      - type: none
+    assert: pre-fork cluster preserves PID + TCP sockets; branch publishes diverge from source
+  - name: r3-survives-node-power-cut
+    settleMs: 1200
+    faults:
+      - type: power_cut
+        node: nats-1
+    assert: R3 JetStream stream keeps every ACKed message after hard VM power-cut
+  - name: r1-loses-messages-on-power-cut
+    settleMs: 1200
+    faults:
+      - type: power_cut
+        node: nats-2
+    assert: R1 non-replicated JetStream stream becomes unavailable / loses messages on power-cut
+  - name: netem-loss-reorder
+    settleMs: 600
+    faults:
+      - type: netem
+        delayMs: 30
+        jitterMs: 10
+        lossPct: 5
+    assert: R3 JetStream publish ACK succeeds under kernel netem fault

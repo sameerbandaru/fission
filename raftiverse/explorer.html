@@ -65,20 +65,22 @@
 <header>
   <div>
     <h1>Raftiverse · Live Virtax Consensus Fault-Space Explorer</h1>
-    <div class="sub">Zero PostgreSQL · Unmodified etcd v3.5.17 &amp; Redis 7 over Reusable Kernel VXLAN (Zero Restart) · Go Raft · 60 VMs · 12,500 Fault Schedules</div>
+    <div class="sub">Zero PostgreSQL · Unmodified etcd v3.5.17, Redis 7 &amp; NATS JetStream over Reusable Kernel VXLAN · YAML Depth-2 Runner · Durability Matrix</div>
   </div>
   <div id="header-badges" style="display:flex;gap:8px;flex-wrap:wrap"></div>
 </header>
 <div class="container">
   <div id="stats" class="stats"></div>
   <div class="tabs">
-    <button class="tab active" data-tab="etcd">Zero-Restart etcd v3.5.17 (VXLAN TCP)</button>
-    <button class="tab" data-tab="redis">Zero-Restart Redis 7 (Data-Loss + WAIT)</button>
-    <button class="tab" data-tab="scale">20/20 · 60-VM CoW · 12,500 Explorer</button>
-    <button class="tab" data-tab="raft">Go Raft 12-Universe Inspector</button>
+    <button class="tab active" data-tab="etcd">etcd v3.5.17 (VXLAN)</button>
+    <button class="tab" data-tab="redis">Redis 7 (VXLAN)</button>
+    <button class="tab" data-tab="nats">NATS JetStream + Chaos</button>
+    <button class="tab" data-tab="scale">20/20 · 60-VM · 12,500</button>
+    <button class="tab" data-tab="raft">Go Raft 12-Universe</button>
   </div>
   <div id="view-etcd"></div>
   <div id="view-redis" style="display:none"></div>
+  <div id="view-nats" style="display:none"></div>
   <div id="view-scale" style="display:none"></div>
   <div id="view-raft" style="display:none">
     <div class="layout">
@@ -115,11 +117,13 @@ function renderTop() {
   s.innerHTML = '';
   const vx = DATA.etcdVxlan;
   const rd = DATA.redisVxlan;
+  const nt = DATA.natsVxlan;
   const mg = DATA.mega;
   const ex = DATA.explore;
   const cards = [
     ['Zero-Restart etcd', vx ? `${vx.reliability20x3VMs.passed}/${vx.reliability20x3VMs.total}` : 'pending', vx ? `med ${(vx.reliability20x3VMs.restoreStats.medianMs/1000).toFixed(2)}s · same PID+TCP` : ''],
     ['Zero-Restart Redis 7', rd ? `${rd.reliability20x3VMs.passed}/${rd.reliability20x3VMs.total}` : 'pending', rd ? `med ${(rd.reliability20x3VMs.restoreStats.medianMs/1000).toFixed(2)}s · data-loss+WAIT` : ''],
+    ['Zero-Restart NATS JS', nt ? `${nt.reliability20x3VMs.passed}/${nt.reliability20x3VMs.total}` : 'pending', nt ? `med ${(nt.reliability20x3VMs.restoreStats.medianMs/1000).toFixed(2)}s · R3 vs R1` : ''],
     ['Go Raft 20/20 Forks', mg ? `${mg.reliability20x4VMs.passed}/20` : '—', mg ? `med ${(mg.reliability20x4VMs.restoreStats.medianMs/1000).toFixed(2)}s · ${mg.coldVsWarmSpeedup}× vs cold` : ''],
     ['Peak CoW Density', mg ? `${mg.scaling60VMs.peakVMs} VMs` : '—', mg ? `${mg.scaling60VMs.realRamDeltaMiB.toFixed(0)} MiB RAM (${mg.scaling60VMs.sharingRatio}× shared)` : ''],
     ['Fault Schedules', ex ? `${ex.totalSchedules.toLocaleString()}` : '—', ex ? `safe 2,500/2,500 clean` : ''],
@@ -211,6 +215,56 @@ function renderRedis() {
       ]),
     ]),
   ]));
+}
+
+function renderNats() {
+  const root = document.getElementById('view-nats');
+  root.innerHTML = '';
+  const nt = DATA.natsVxlan;
+  const sd = DATA.showdown;
+  const dur = DATA.durability;
+  if (nt) {
+    root.append(el('div', { class: 'card' }, [
+      el('h3', { style: 'margin:0 0 8px', text: '3rd Engine: Unmodified NATS JetStream v2.10.22 (Zero-Restart VXLAN)' }),
+      el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px' }, [
+        el('span', { class: 'pill ok', text: `same PIDs: ${nt.zeroRestartProof.samePids}` }),
+        el('span', { class: 'pill ok', text: `same TCP routes: ${nt.zeroRestartProof.sameTcpSockets}` }),
+        el('span', { class: 'pill ok', text: `20/20 @ ${nt.reliability20x3VMs.restoreStats.medianMs} ms med` }),
+      ]),
+      el('table', {}, [el('tbody', {}, [
+        ['Stream isolation', `Branch A msgs=${nt.streamIsolation.branchAMessages}, Source msgs=${nt.streamIsolation.sourceMessages}`],
+        ['R3 quorum power-cut', `killed ${nt.r3QuorumPowerCut.killedLeader} (${nt.r3QuorumPowerCut.killMs} ms) -> newLeader=${nt.r3QuorumPowerCut.newLeader}, msg="${nt.r3QuorumPowerCut.survivedMsg}"`],
+        ['R1 single-copy power-cut', `killed ${nt.r1FragilePowerCut.killedHost} (${nt.r1FragilePowerCut.killMs} ms) -> lostOrUnavailable=${nt.r1FragilePowerCut.lostOrUnavailable}`],
+        ['Kernel tc netem', `${nt.kernelNetem.qdisc} -> ok=${nt.kernelNetem.ok} (${nt.kernelNetem.ackMs} ms)`],
+      ].map(([k, v]) => el('tr', {}, [el('td', { text: k }), el('td', { class: 'mono', style: 'color:#34d399', text: v })])))]),
+    ]));
+  }
+  if (sd) {
+    const pv = sd.etcdPreVoteShowdown;
+    const rd3 = sd.redisThreeWayShowdown;
+    root.append(el('div', { class: 'card' }, [
+      el('h3', { style: 'margin:0 0 8px', text: 'Production Config Showdown (etcd Pre-Vote + Redis 3-Way)' }),
+      el('table', {}, [el('tbody', {}, [
+        ['etcd --pre-vote=false', `term ${pv.preVoteFalse.termBefore} → ${pv.preVoteFalse.termAfter} (+${pv.preVoteFalse.termDelta} churn!)`],
+        ['etcd --pre-vote=true', `term ${pv.preVoteTrue.termBefore} → ${pv.preVoteTrue.termAfter} (+${pv.preVoteTrue.termDelta}, stable)`],
+        ['Redis bare async', `ACK="${rd3.bareAsync.writeAck}" → after rejoin="${rd3.bareAsync.afterRejoin}" (silent loss)`],
+        ['Redis SET + WAIT 1 800', `same-conn returned ${rd3.waitSameConn.replicasAcked} replicas`],
+        ['Redis min-replicas-to-write 1', `server rejected BEFORE ACK: ${rd3.minReplicasToWrite.response}`],
+      ].map(([k, v]) => el('tr', {}, [el('td', { text: k }), el('td', { class: 'mono', text: v })])))]),
+    ]));
+  }
+  if (dur) {
+    const s = dur.redisAofPowerCutMatrix.summary;
+    root.append(el('div', { class: 'card' }, [
+      el('h3', { style: 'margin:0 0 8px', text: 'Redis 7 AOF Post-ACK Hard Power-Cut Durability Matrix (3 × 40 = 120 keys/policy)' }),
+      el('table', {}, [el('tbody', {}, [
+        ['appendfsync always', `${s.always.totalSurvived}/${s.always.totalAcked} survived (${s.always.lossPct}% loss)`],
+        ['appendfsync everysec', `${s.everysec.totalSurvived}/${s.everysec.totalAcked} survived (${s.everysec.lossPct}% loss)`],
+        ['appendfsync no', `${s.no.totalSurvived}/${s.no.totalAcked} survived (${s.no.lossPct}% loss)`],
+        ['etcd tc netem chaos', dur.etcdNetemChaos.map(x => `${x.name}: ok=${x.ok}`).join(' · ')],
+      ].map(([k, v]) => el('tr', {}, [el('td', { text: k }), el('td', { class: 'mono', text: v })])))]),
+    ]));
+  }
 }
 
 function renderScale() {
@@ -323,12 +377,13 @@ document.querySelectorAll('.tab').forEach(btn => btn.addEventListener('click', (
   const t = btn.dataset.tab;
   document.getElementById('view-etcd').style.display = t === 'etcd' ? 'block' : 'none';
   document.getElementById('view-redis').style.display = t === 'redis' ? 'block' : 'none';
+  document.getElementById('view-nats').style.display = t === 'nats' ? 'block' : 'none';
   document.getElementById('view-scale').style.display = t === 'scale' ? 'block' : 'none';
   document.getElementById('view-raft').style.display = t === 'raft' ? 'block' : 'none';
 }));
 
 const embedded = JSON.parse(document.getElementById('embedded-data').textContent);
-if (embedded) { DATA = embedded; renderTop(); renderEtcd(); renderRedis(); renderScale(); renderList(); renderDetail(); }
+if (embedded) { DATA = embedded; renderTop(); renderEtcd(); renderRedis(); renderNats(); renderScale(); renderList(); renderDetail(); }
 </script>
 </body>
 </html>

@@ -17444,6 +17444,1080 @@
       "poolUsedAfter": 0
     }
   },
+  "natsVxlan": {
+    "project": "Raftiverse-NATS-JetStream-VXLAN",
+    "evidenceSource": "live-virtax",
+    "engine": "unmodified nats-server v2.10.22 JetStream (zero restart, reusable kernel VXLAN mesh)",
+    "build": "8c7846ee18fee6db",
+    "image": "10.45.225.97:5000/raftiverse-nats:v1",
+    "date": "2027-01-01T05:54:00.938Z",
+    "runId": "ntx-4ca7e3",
+    "cold3VmMs": 12511.33,
+    "capturePause3VmMs": 390.52,
+    "fork4x3VMsMs": 1345.05,
+    "coldVsWarmSpeedup": 20.53,
+    "zeroRestartProof": {
+      "samePids": true,
+      "sameTcpSockets": true,
+      "before": {
+        "nats-1": {
+          "pid": "18",
+          "alive": true,
+          "tcpSockets": [
+            "10.99.0.1:41104->10.99.0.2:6222",
+            "10.99.0.1:41110->10.99.0.2:6222",
+            "10.99.0.1:41118->10.99.0.2:6222",
+            "10.99.0.1:41126->10.99.0.2:6222",
+            "10.99.0.1:46474->10.99.0.3:6222",
+            "10.99.0.1:46486->10.99.0.3:6222",
+            "10.99.0.1:46496->10.99.0.3:6222",
+            "10.99.0.1:46510->10.99.0.3:6222"
+          ]
+        },
+        "nats-2": {
+          "pid": "18",
+          "alive": true,
+          "tcpSockets": [
+            "10.99.0.2:53026->10.99.0.3:6222",
+            "10.99.0.2:53042->10.99.0.3:6222",
+            "10.99.0.2:53044->10.99.0.3:6222",
+            "10.99.0.2:53048->10.99.0.3:6222",
+            "10.99.0.2:6222->10.99.0.1:41104",
+            "10.99.0.2:6222->10.99.0.1:41110",
+            "10.99.0.2:6222->10.99.0.1:41118",
+            "10.99.0.2:6222->10.99.0.1:41126"
+          ]
+        },
+        "nats-3": {
+          "pid": "18",
+          "alive": true,
+          "tcpSockets": [
+            "10.99.0.3:6222->10.99.0.1:46474",
+            "10.99.0.3:6222->10.99.0.1:46486",
+            "10.99.0.3:6222->10.99.0.1:46496",
+            "10.99.0.3:6222->10.99.0.1:46510",
+            "10.99.0.3:6222->10.99.0.2:53026",
+            "10.99.0.3:6222->10.99.0.2:53042",
+            "10.99.0.3:6222->10.99.0.2:53044",
+            "10.99.0.3:6222->10.99.0.2:53048"
+          ]
+        }
+      },
+      "afterBranchA": {
+        "nats-1": {
+          "pid": "18",
+          "alive": true,
+          "tcpSockets": [
+            "10.99.0.1:41104->10.99.0.2:6222",
+            "10.99.0.1:41110->10.99.0.2:6222",
+            "10.99.0.1:41118->10.99.0.2:6222",
+            "10.99.0.1:41126->10.99.0.2:6222",
+            "10.99.0.1:46474->10.99.0.3:6222",
+            "10.99.0.1:46486->10.99.0.3:6222",
+            "10.99.0.1:46496->10.99.0.3:6222",
+            "10.99.0.1:46510->10.99.0.3:6222"
+          ]
+        },
+        "nats-2": {
+          "pid": "18",
+          "alive": true,
+          "tcpSockets": [
+            "10.99.0.2:53026->10.99.0.3:6222",
+            "10.99.0.2:53042->10.99.0.3:6222",
+            "10.99.0.2:53044->10.99.0.3:6222",
+            "10.99.0.2:53048->10.99.0.3:6222",
+            "10.99.0.2:6222->10.99.0.1:41104",
+            "10.99.0.2:6222->10.99.0.1:41110",
+            "10.99.0.2:6222->10.99.0.1:41118",
+            "10.99.0.2:6222->10.99.0.1:41126"
+          ]
+        },
+        "nats-3": {
+          "pid": "18",
+          "alive": true,
+          "tcpSockets": [
+            "10.99.0.3:6222->10.99.0.1:46474",
+            "10.99.0.3:6222->10.99.0.1:46486",
+            "10.99.0.3:6222->10.99.0.1:46496",
+            "10.99.0.3:6222->10.99.0.1:46510",
+            "10.99.0.3:6222->10.99.0.2:53026",
+            "10.99.0.3:6222->10.99.0.2:53042",
+            "10.99.0.3:6222->10.99.0.2:53044",
+            "10.99.0.3:6222->10.99.0.2:53048"
+          ]
+        }
+      }
+    },
+    "streamIsolation": {
+      "branchAMessages": 2,
+      "sourceMessages": 1
+    },
+    "r3QuorumPowerCut": {
+      "killedLeader": "nats-2",
+      "newLeader": "nats-3",
+      "killMs": 181.63,
+      "survivedMsg": "v0-before-fork",
+      "survived": true
+    },
+    "r1FragilePowerCut": {
+      "killedHost": "nats-1",
+      "killMs": 195.13,
+      "lostOrUnavailable": true
+    },
+    "kernelNetem": {
+      "qdisc": "delay 30ms 10ms loss 5%",
+      "ackMs": 327.59,
+      "ok": true
+    },
+    "reliability20x3VMs": {
+      "passed": 20,
+      "total": 20,
+      "restoreStats": {
+        "n": 20,
+        "minMs": 533.07,
+        "medianMs": 609.51,
+        "p95Ms": 650.79,
+        "p99Ms": 654.27,
+        "maxMs": 654.27
+      },
+      "trials": [
+        {
+          "trial": 1,
+          "ok": true,
+          "restoreMs": 647.56,
+          "pid": "18",
+          "routeSockets": 8
+        },
+        {
+          "trial": 2,
+          "ok": true,
+          "restoreMs": 631.25,
+          "pid": "18",
+          "routeSockets": 8
+        },
+        {
+          "trial": 3,
+          "ok": true,
+          "restoreMs": 589.96,
+          "pid": "18",
+          "routeSockets": 8
+        },
+        {
+          "trial": 4,
+          "ok": true,
+          "restoreMs": 563.01,
+          "pid": "18",
+          "routeSockets": 8
+        },
+        {
+          "trial": 5,
+          "ok": true,
+          "restoreMs": 650.79,
+          "pid": "18",
+          "routeSockets": 8
+        },
+        {
+          "trial": 6,
+          "ok": true,
+          "restoreMs": 624.74,
+          "pid": "18",
+          "routeSockets": 8
+        },
+        {
+          "trial": 7,
+          "ok": true,
+          "restoreMs": 646.52,
+          "pid": "18",
+          "routeSockets": 8
+        },
+        {
+          "trial": 8,
+          "ok": true,
+          "restoreMs": 596.75,
+          "pid": "18",
+          "routeSockets": 8
+        },
+        {
+          "trial": 9,
+          "ok": true,
+          "restoreMs": 613.08,
+          "pid": "18",
+          "routeSockets": 8
+        },
+        {
+          "trial": 10,
+          "ok": true,
+          "restoreMs": 597.37,
+          "pid": "18",
+          "routeSockets": 8
+        },
+        {
+          "trial": 11,
+          "ok": true,
+          "restoreMs": 566.52,
+          "pid": "18",
+          "routeSockets": 8
+        },
+        {
+          "trial": 12,
+          "ok": true,
+          "restoreMs": 575.72,
+          "pid": "18",
+          "routeSockets": 8
+        },
+        {
+          "trial": 13,
+          "ok": true,
+          "restoreMs": 616.19,
+          "pid": "18",
+          "routeSockets": 8
+        },
+        {
+          "trial": 14,
+          "ok": true,
+          "restoreMs": 654.27,
+          "pid": "18",
+          "routeSockets": 8
+        },
+        {
+          "trial": 15,
+          "ok": true,
+          "restoreMs": 605.94,
+          "pid": "18",
+          "routeSockets": 8
+        },
+        {
+          "trial": 16,
+          "ok": true,
+          "restoreMs": 588.14,
+          "pid": "18",
+          "routeSockets": 8
+        },
+        {
+          "trial": 17,
+          "ok": true,
+          "restoreMs": 533.07,
+          "pid": "18",
+          "routeSockets": 8
+        },
+        {
+          "trial": 18,
+          "ok": true,
+          "restoreMs": 625.63,
+          "pid": "18",
+          "routeSockets": 8
+        },
+        {
+          "trial": 19,
+          "ok": true,
+          "restoreMs": 580.5,
+          "pid": "18",
+          "routeSockets": 8
+        },
+        {
+          "trial": 20,
+          "ok": true,
+          "restoreMs": 633,
+          "pid": "18",
+          "routeSockets": 8
+        }
+      ]
+    },
+    "ok": true,
+    "cleanup": {
+      "errors": [],
+      "match": true,
+      "poolUsedAfter": 0
+    }
+  },
+  "runnerEtcd": {
+    "project": "Raftiverse-YAML-Runner",
+    "evidenceSource": "live-virtax",
+    "build": "8c7846ee18fee6db",
+    "date": "2027-01-01T05:48:14.199Z",
+    "runId": "rft-67985f",
+    "specPath": "/home/boxd/raftiverse/specs/etcd-vxlan.yaml",
+    "engine": "etcd-v3.5.17",
+    "image": "10.45.225.97:5000/raftiverse-etcd:v1",
+    "cold3VmMs": 13302.06,
+    "rootCapturePauseMs": 836.5,
+    "totalTreeMs": 18216.76,
+    "peakLiveVMs": 9,
+    "plan": {
+      "engine": "etcd-v3.5.17",
+      "nodeCount": 3,
+      "totalBranches": 5,
+      "maxDepth": 2,
+      "estimatedPeakVMs": 18
+    },
+    "allZeroRestart": true,
+    "maxDepthExecuted": 2,
+    "branches": [
+      {
+        "name": "baseline-healthy",
+        "depth": 1,
+        "restoreMs": 654.51,
+        "samePid": true,
+        "sameTcp": true,
+        "faults": [
+          {
+            "type": "none",
+            "ok": true,
+            "ms": 0
+          }
+        ],
+        "probe": {
+          "healthyNodes": 3,
+          "leader": "etcd-1",
+          "terms": [
+            2
+          ],
+          "writeOk": true,
+          "readVal": "ok",
+          "statuses": [
+            {
+              "node": "etcd-1",
+              "term": 2,
+              "index": 10,
+              "leader": 7610290870115102000,
+              "member": 7610290870115102000
+            },
+            {
+              "node": "etcd-2",
+              "term": 2,
+              "index": 10,
+              "leader": 7610290870115102000,
+              "member": 9191063405864816000
+            },
+            {
+              "node": "etcd-3",
+              "term": 2,
+              "index": 10,
+              "leader": 7610290870115102000,
+              "member": 9320965612865927000
+            }
+          ]
+        },
+        "assert": "zero-restart TCP cluster serves linearizable put/get"
+      },
+      {
+        "name": "asymmetric-partial-partition",
+        "depth": 1,
+        "restoreMs": 570.5,
+        "samePid": true,
+        "sameTcp": true,
+        "faults": [
+          {
+            "type": "asymmetric_partition",
+            "from": "etcd-2",
+            "to": "etcd-1",
+            "rule": "etcd-2 drops outbound to etcd-1 (10.99.0.1)",
+            "ok": true,
+            "ms": 7.4
+          }
+        ],
+        "probe": {
+          "healthyNodes": 3,
+          "leader": "etcd-1",
+          "terms": [
+            2
+          ],
+          "writeOk": true,
+          "readVal": "ok",
+          "statuses": [
+            {
+              "node": "etcd-1",
+              "term": 2,
+              "index": 10,
+              "leader": 7610290870115102000,
+              "member": 7610290870115102000
+            },
+            {
+              "node": "etcd-2",
+              "term": 2,
+              "index": 10,
+              "member": 9191063405864816000
+            },
+            {
+              "node": "etcd-3",
+              "term": 2,
+              "index": 10,
+              "leader": 7610290870115102000,
+              "member": 9320965612865927000
+            }
+          ]
+        },
+        "assert": "one-way A-/->B cut keeps cluster alive and tracks Raft term churn",
+        "childCapturePauseMs": 231.63
+      },
+      {
+        "name": "asymmetric-plus-heal",
+        "depth": 2,
+        "restoreMs": 613.02,
+        "samePid": true,
+        "sameTcp": true,
+        "faults": [
+          {
+            "type": "heal",
+            "nodes": [
+              "etcd-1",
+              "etcd-2",
+              "etcd-3"
+            ],
+            "ok": true,
+            "ms": 62.84
+          }
+        ],
+        "probe": {
+          "healthyNodes": 3,
+          "leader": "etcd-1",
+          "terms": [
+            2
+          ],
+          "writeOk": true,
+          "readVal": "ok",
+          "statuses": [
+            {
+              "node": "etcd-1",
+              "term": 2,
+              "index": 11,
+              "leader": 7610290870115102000,
+              "member": 7610290870115102000
+            },
+            {
+              "node": "etcd-2",
+              "term": 2,
+              "index": 11,
+              "leader": 7610290870115102000,
+              "member": 9191063405864816000
+            },
+            {
+              "node": "etcd-3",
+              "term": 2,
+              "index": 11,
+              "leader": 7610290870115102000,
+              "member": 9320965612865927000
+            }
+          ]
+        },
+        "assert": "healed depth-2 child converges cleanly with zero restart"
+      },
+      {
+        "name": "asymmetric-plus-power-cut-etcd3",
+        "depth": 2,
+        "restoreMs": 633.09,
+        "samePid": true,
+        "sameTcp": true,
+        "faults": [
+          {
+            "type": "power_cut",
+            "node": "etcd-3",
+            "ok": true,
+            "ms": 206.05
+          }
+        ],
+        "probe": {
+          "healthyNodes": 2,
+          "leader": null,
+          "terms": [
+            2
+          ],
+          "writeOk": false,
+          "readVal": "",
+          "statuses": [
+            {
+              "node": "etcd-1",
+              "term": 2,
+              "index": 11,
+              "member": 7610290870115102000
+            },
+            {
+              "node": "etcd-2",
+              "term": 2,
+              "index": 10,
+              "member": 9191063405864816000
+            }
+          ]
+        },
+        "assert": "compounding one-way partition + power-cut reveals quorum loss vs survival"
+      },
+      {
+        "name": "netem-reorder-corrupt",
+        "depth": 1,
+        "restoreMs": 539.2,
+        "samePid": true,
+        "sameTcp": true,
+        "faults": [
+          {
+            "type": "netem",
+            "nodes": [
+              "etcd-1",
+              "etcd-2",
+              "etcd-3"
+            ],
+            "cmd": "tc qdisc replace dev vxlan0 root netem delay 30ms 10ms loss 5% reorder 10% 50%",
+            "ok": true,
+            "ms": 68.38
+          }
+        ],
+        "probe": {
+          "healthyNodes": 3,
+          "leader": "etcd-1",
+          "terms": [
+            2
+          ],
+          "writeOk": true,
+          "readVal": "ok",
+          "statuses": [
+            {
+              "node": "etcd-1",
+              "term": 2,
+              "index": 10,
+              "leader": 7610290870115102000,
+              "member": 7610290870115102000
+            },
+            {
+              "node": "etcd-2",
+              "term": 2,
+              "index": 10,
+              "leader": 7610290870115102000,
+              "member": 9191063405864816000
+            },
+            {
+              "node": "etcd-3",
+              "term": 2,
+              "index": 10,
+              "leader": 7610290870115102000,
+              "member": 9320965612865927000
+            }
+          ]
+        },
+        "assert": "etcd tolerates delay, jitter, loss, and packet reordering"
+      }
+    ],
+    "ok": true,
+    "cleanup": {
+      "errors": [],
+      "match": true,
+      "poolUsedAfter": 0
+    }
+  },
+  "runnerRedis": {
+    "project": "Raftiverse-YAML-Runner",
+    "evidenceSource": "live-virtax",
+    "build": "8c7846ee18fee6db",
+    "date": "2027-01-01T05:54:41.023Z",
+    "runId": "rft-25f133",
+    "specPath": "/home/boxd/raftiverse/specs/redis-failover.yaml",
+    "engine": "redis-7",
+    "image": "10.45.225.97:5000/raftiverse-redis:v1",
+    "cold3VmMs": 10753.03,
+    "rootCapturePauseMs": 279.78,
+    "totalTreeMs": 12495.44,
+    "peakLiveVMs": 9,
+    "plan": {
+      "engine": "redis-7",
+      "nodeCount": 3,
+      "totalBranches": 6,
+      "maxDepth": 2,
+      "estimatedPeakVMs": 21
+    },
+    "allZeroRestart": true,
+    "maxDepthExecuted": 2,
+    "branches": [
+      {
+        "name": "baseline-replicated",
+        "depth": 1,
+        "restoreMs": 569.3,
+        "samePid": true,
+        "sameTcp": true,
+        "faults": [
+          {
+            "type": "none",
+            "ok": true,
+            "ms": 0
+          }
+        ],
+        "probe": {
+          "aliveNodes": 3,
+          "primary": "redis-1",
+          "writeOk": true,
+          "waitAckedReplicas": 1,
+          "readVal": "ok"
+        },
+        "assert": "zero-restart Redis primary replicates to both replicas (WAIT=2)"
+      },
+      {
+        "name": "primary-isolated-depth2",
+        "depth": 1,
+        "restoreMs": 586.08,
+        "samePid": true,
+        "sameTcp": true,
+        "faults": [
+          {
+            "type": "isolate",
+            "node": "redis-1",
+            "ok": true,
+            "ms": 7
+          }
+        ],
+        "probe": {
+          "aliveNodes": 3,
+          "primary": "redis-1",
+          "writeOk": true,
+          "waitAckedReplicas": 0,
+          "readVal": "ok"
+        },
+        "assert": "isolated primary ACK returns WAIT=0 on same connection",
+        "childCapturePauseMs": 130.46
+      },
+      {
+        "name": "isolated-then-healed",
+        "depth": 2,
+        "restoreMs": 651.42,
+        "samePid": true,
+        "sameTcp": true,
+        "faults": [
+          {
+            "type": "heal",
+            "nodes": [
+              "redis-1",
+              "redis-2",
+              "redis-3"
+            ],
+            "ok": true,
+            "ms": 109.63
+          }
+        ],
+        "probe": {
+          "aliveNodes": 3,
+          "primary": "redis-1",
+          "writeOk": true,
+          "waitAckedReplicas": 1,
+          "readVal": "ok"
+        },
+        "assert": "healed depth-2 child restores WAIT=2 replication"
+      },
+      {
+        "name": "isolated-then-power-cut",
+        "depth": 2,
+        "restoreMs": 560.76,
+        "samePid": true,
+        "sameTcp": true,
+        "faults": [
+          {
+            "type": "power_cut",
+            "node": "redis-1",
+            "ok": true,
+            "ms": 217.17
+          }
+        ],
+        "probe": {
+          "aliveNodes": 2,
+          "primary": "redis-2",
+          "writeOk": true,
+          "waitAckedReplicas": 1,
+          "readVal": "ok"
+        },
+        "assert": "replica promotion survives hard power-cut"
+      },
+      {
+        "name": "asymmetric-replica-link-cut",
+        "depth": 1,
+        "restoreMs": 587.6,
+        "samePid": true,
+        "sameTcp": true,
+        "faults": [
+          {
+            "type": "asymmetric_partition",
+            "from": "redis-1",
+            "to": "redis-2",
+            "rule": "redis-1 drops outbound to redis-2 (10.99.0.2)",
+            "ok": true,
+            "ms": 6.75
+          }
+        ],
+        "probe": {
+          "aliveNodes": 3,
+          "primary": "redis-1",
+          "writeOk": true,
+          "waitAckedReplicas": 1,
+          "readVal": "ok"
+        },
+        "assert": "one-way primary->redis-2 drop keeps redis-3 replicating (WAIT=1)"
+      },
+      {
+        "name": "netem-loss-reorder",
+        "depth": 1,
+        "restoreMs": 602.1,
+        "samePid": true,
+        "sameTcp": true,
+        "faults": [
+          {
+            "type": "netem",
+            "nodes": [
+              "redis-1",
+              "redis-2",
+              "redis-3"
+            ],
+            "cmd": "tc qdisc replace dev vxlan0 root netem delay 25ms 10ms loss 5% reorder 10% 50%",
+            "ok": true,
+            "ms": 59.99
+          }
+        ],
+        "probe": {
+          "aliveNodes": 3,
+          "primary": "redis-1",
+          "writeOk": true,
+          "waitAckedReplicas": 1,
+          "readVal": "ok"
+        },
+        "assert": "Redis replication survives kernel netem loss and reorder"
+      }
+    ],
+    "ok": true,
+    "cleanup": {
+      "errors": [],
+      "match": true,
+      "poolUsedAfter": 0
+    }
+  },
+  "showdown": {
+    "project": "Raftiverse-Showdown",
+    "evidenceSource": "live-virtax",
+    "build": "8c7846ee18fee6db",
+    "date": "2027-01-01T05:49:41.531Z",
+    "runId": "sdn-c28f38",
+    "etcdPreVoteShowdown": {
+      "preVoteFalse": {
+        "preVote": false,
+        "leader": "etcd-2",
+        "isolatedFollower": "etcd-1",
+        "termBefore": 2,
+        "termDuring": 2,
+        "termAfter": 12,
+        "termDelta": 10,
+        "serializableRead": {
+          "ok": true,
+          "val": "v0"
+        },
+        "linearizableRead": {
+          "ok": false,
+          "val": "",
+          "rejected": true
+        },
+        "healedLinearizableRead": {
+          "ok": true,
+          "val": "v1-committed"
+        },
+        "initial": {
+          "reg": "v0"
+        },
+        "historySerializable": [
+          {
+            "id": "w-committed",
+            "op": "write",
+            "key": "reg",
+            "val": "v1-committed",
+            "inv": 3757.73,
+            "ret": 3803.99,
+            "ok": true
+          },
+          {
+            "id": "r-serializable",
+            "op": "read",
+            "key": "reg",
+            "val": "v0",
+            "inv": 3804.02,
+            "ret": 3820.8,
+            "ok": true
+          }
+        ],
+        "historyLinearizable": [
+          {
+            "id": "w-committed",
+            "op": "write",
+            "key": "reg",
+            "val": "v1-committed",
+            "inv": 3757.73,
+            "ret": 3803.99,
+            "ok": true
+          },
+          {
+            "id": "r-linearizable",
+            "op": "read",
+            "key": "reg",
+            "val": "",
+            "inv": 3820.82,
+            "ret": 6836.76,
+            "ok": false
+          },
+          {
+            "id": "r-healed-lin",
+            "op": "read",
+            "key": "reg",
+            "val": "v1-committed",
+            "inv": 8046.8,
+            "ret": 8666.54,
+            "ok": true
+          }
+        ]
+      },
+      "preVoteTrue": {
+        "preVote": true,
+        "leader": "etcd-3",
+        "isolatedFollower": "etcd-1",
+        "termBefore": 2,
+        "termDuring": 2,
+        "termAfter": 2,
+        "termDelta": 0,
+        "serializableRead": {
+          "ok": true,
+          "val": "v0"
+        },
+        "linearizableRead": {
+          "ok": false,
+          "val": "",
+          "rejected": true
+        },
+        "healedLinearizableRead": {
+          "ok": true,
+          "val": "v1-committed"
+        },
+        "initial": {
+          "reg": "v0"
+        },
+        "historySerializable": [
+          {
+            "id": "w-committed",
+            "op": "write",
+            "key": "reg",
+            "val": "v1-committed",
+            "inv": 3681.35,
+            "ret": 3703.58,
+            "ok": true
+          },
+          {
+            "id": "r-serializable",
+            "op": "read",
+            "key": "reg",
+            "val": "v0",
+            "inv": 3703.6,
+            "ret": 3719.52,
+            "ok": true
+          }
+        ],
+        "historyLinearizable": [
+          {
+            "id": "w-committed",
+            "op": "write",
+            "key": "reg",
+            "val": "v1-committed",
+            "inv": 3681.35,
+            "ret": 3703.58,
+            "ok": true
+          },
+          {
+            "id": "r-linearizable",
+            "op": "read",
+            "key": "reg",
+            "val": "",
+            "inv": 3719.53,
+            "ret": 6736.99,
+            "ok": false
+          },
+          {
+            "id": "r-healed-lin",
+            "op": "read",
+            "key": "reg",
+            "val": "v1-committed",
+            "inv": 7947.38,
+            "ret": 7984.85,
+            "ok": true
+          }
+        ]
+      },
+      "preVoteReducedTermChurn": true
+    },
+    "redisThreeWayShowdown": {
+      "capturePauseMs": 201.36,
+      "bareAsync": {
+        "writeAck": "OK",
+        "afterRejoin": "new-primary-wins",
+        "silentLoss": true
+      },
+      "waitSameConn": {
+        "replicasAcked": 0,
+        "protected": true
+      },
+      "minReplicasToWrite": {
+        "response": "NOREPLICAS Not enough good replicas to write.",
+        "serverRejectedBeforeAck": true
+      }
+    },
+    "ok": true,
+    "cleanup": {
+      "errors": [],
+      "match": true,
+      "poolUsedAfter": 0
+    }
+  },
+  "durability": {
+    "project": "Raftiverse-Durability-And-Kernel-Chaos",
+    "evidenceSource": "live-virtax",
+    "build": "8c7846ee18fee6db",
+    "date": "2027-01-01T05:51:18.316Z",
+    "runId": "dur-632d0d",
+    "kernelProbe": {
+      "rawProbe": "6.18.66\n---MODULES---\ndm_flakey:NO\nnbd:NO\nfuse:YES\nloop:YES\nsch_netem:NO\n---DMSETUP---\nNO\n---DEVS---\n/dev/fuse:YES\n/dev/loop-control:YES\n/dev/mapper/control:YES",
+      "netemSupport": {
+        "reorder": {
+          "supported": true,
+          "detail": "qdisc netem 8001: root refcnt 2 limit 1000 delay 15ms reorder 20% 50% gap 1"
+        },
+        "duplicate": {
+          "supported": true,
+          "detail": "qdisc netem 8002: root refcnt 2 limit 1000 duplicate 10%"
+        },
+        "corrupt": {
+          "supported": true,
+          "detail": "qdisc netem 8003: root refcnt 2 limit 1000 corrupt 2%"
+        },
+        "loss": {
+          "supported": true,
+          "detail": "qdisc netem 8004: root refcnt 2 limit 1000 loss 10%"
+        }
+      }
+    },
+    "etcdNetemChaos": [
+      {
+        "name": "reorder-20pct",
+        "cmd": "tc qdisc replace dev vxlan0 root netem delay 20ms 5ms reorder 20% 50%",
+        "ok": true,
+        "value": "ok",
+        "ms": 352.75
+      },
+      {
+        "name": "duplicate-10pct",
+        "cmd": "tc qdisc replace dev vxlan0 root netem duplicate 10%",
+        "ok": true,
+        "value": "ok",
+        "ms": 59.18
+      },
+      {
+        "name": "corrupt-2pct",
+        "cmd": "tc qdisc replace dev vxlan0 root netem corrupt 2%",
+        "ok": true,
+        "value": "ok",
+        "ms": 59.05
+      }
+    ],
+    "redisAofPowerCutMatrix": {
+      "summary": {
+        "always": {
+          "trials": 3,
+          "totalAcked": 120,
+          "totalSurvived": 120,
+          "totalLost": 0,
+          "lossPct": 0
+        },
+        "everysec": {
+          "trials": 3,
+          "totalAcked": 120,
+          "totalSurvived": 40,
+          "totalLost": 80,
+          "lossPct": 66.67
+        },
+        "no": {
+          "trials": 3,
+          "totalAcked": 120,
+          "totalSurvived": 0,
+          "totalLost": 120,
+          "lossPct": 100
+        }
+      },
+      "trials": [
+        {
+          "policy": "always",
+          "trial": 1,
+          "acked": 40,
+          "survived": 40,
+          "lost": 0,
+          "killMs": 208.27
+        },
+        {
+          "policy": "always",
+          "trial": 2,
+          "acked": 40,
+          "survived": 40,
+          "lost": 0,
+          "killMs": 229.57
+        },
+        {
+          "policy": "always",
+          "trial": 3,
+          "acked": 40,
+          "survived": 40,
+          "lost": 0,
+          "killMs": 216.05
+        },
+        {
+          "policy": "everysec",
+          "trial": 1,
+          "acked": 40,
+          "survived": 0,
+          "lost": 40,
+          "killMs": 225.87
+        },
+        {
+          "policy": "everysec",
+          "trial": 2,
+          "acked": 40,
+          "survived": 40,
+          "lost": 0,
+          "killMs": 201.48
+        },
+        {
+          "policy": "everysec",
+          "trial": 3,
+          "acked": 40,
+          "survived": 0,
+          "lost": 40,
+          "killMs": 210.44
+        },
+        {
+          "policy": "no",
+          "trial": 1,
+          "acked": 40,
+          "survived": 0,
+          "lost": 40,
+          "killMs": 238.67
+        },
+        {
+          "policy": "no",
+          "trial": 2,
+          "acked": 40,
+          "survived": 0,
+          "lost": 40,
+          "killMs": 229.38
+        },
+        {
+          "policy": "no",
+          "trial": 3,
+          "acked": 40,
+          "survived": 0,
+          "lost": 40,
+          "killMs": 187.52
+        }
+      ]
+    },
+    "ok": true,
+    "cleanup": {
+      "errors": [],
+      "match": true,
+      "poolUsedAfter": 0
+    }
+  },
   "explore": {
     "project": "Raftiverse",
     "evidenceSource": "local-go-raft-exhaustive-explorer",

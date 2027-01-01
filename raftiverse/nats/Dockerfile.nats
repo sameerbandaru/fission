@@ -1,0 +1,11 @@
+FROM debian:bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates iproute2 iptables python3 \
+    && rm -rf /var/lib/apt/lists/*
+ARG NATS_VER=v2.10.22
+RUN curl -fsSL "https://github.com/nats-io/nats-server/releases/download/${NATS_VER}/nats-server-${NATS_VER}-linux-amd64.tar.gz" -o /tmp/nats.tgz \
+    && tar -xzf /tmp/nats.tgz -C /tmp \
+    && mv "/tmp/nats-server-${NATS_VER}-linux-amd64/nats-server" /usr/local/bin/nats-server \
+    && rm -rf /tmp/nats*
+RUN mkdir -p /var/lib/nats /var/log/nats /opt/nats
+COPY js_client.py /opt/nats/js_client.py
+ENTRYPOINT ["sleep", "infinity"]

@@ -23,11 +23,12 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Reusable VXLAN mesh engine & CLI spec tests
+      - name: Reusable VXLAN mesh engine, YAML runner & CLI spec tests
         run: |
-          node --test raftiverse/mesh/vxlan.test.mjs
+          node --test raftiverse/mesh/vxlan.test.mjs raftiverse/runner.test.mjs
           node raftiverse/cli.mjs spec raftiverse/specs/etcd-vxlan.yaml
           node raftiverse/cli.mjs spec raftiverse/specs/redis-failover.yaml
+          node raftiverse/cli.mjs spec raftiverse/specs/nats-jetstream.yaml
           node raftiverse/cli.mjs status
 
       - name: Go Raft unit tests (safe, stale-read, no-dedup, Figure 8, split-brain)
@@ -40,9 +41,9 @@ jobs:
         working-directory: raftiverse
         run: ./raft-node --explore evidence-explore-12500.json --explore-per-mode 2500
 
-      - name: Standalone formal verifier unit tests
+      - name: Standalone formal verifier & linearizability unit tests
         working-directory: raftiverse
-        run: python3 -m unittest test_verify -v
+        run: python3 -m unittest test_verify test_linearizability -v
 
       - name: Standalone verifier across all Raftiverse live & local artifacts
         working-directory: raftiverse

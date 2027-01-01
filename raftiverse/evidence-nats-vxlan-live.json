@@ -1,0 +1,286 @@
+{
+  "project": "Raftiverse-NATS-JetStream-VXLAN",
+  "evidenceSource": "live-virtax",
+  "engine": "unmodified nats-server v2.10.22 JetStream (zero restart, reusable kernel VXLAN mesh)",
+  "build": "8c7846ee18fee6db",
+  "image": "10.45.225.97:5000/raftiverse-nats:v1",
+  "date": "2027-01-01T05:54:00.938Z",
+  "runId": "ntx-4ca7e3",
+  "cold3VmMs": 12511.33,
+  "capturePause3VmMs": 390.52,
+  "fork4x3VMsMs": 1345.05,
+  "coldVsWarmSpeedup": 20.53,
+  "zeroRestartProof": {
+    "samePids": true,
+    "sameTcpSockets": true,
+    "before": {
+      "nats-1": {
+        "pid": "18",
+        "alive": true,
+        "tcpSockets": [
+          "10.99.0.1:41104->10.99.0.2:6222",
+          "10.99.0.1:41110->10.99.0.2:6222",
+          "10.99.0.1:41118->10.99.0.2:6222",
+          "10.99.0.1:41126->10.99.0.2:6222",
+          "10.99.0.1:46474->10.99.0.3:6222",
+          "10.99.0.1:46486->10.99.0.3:6222",
+          "10.99.0.1:46496->10.99.0.3:6222",
+          "10.99.0.1:46510->10.99.0.3:6222"
+        ]
+      },
+      "nats-2": {
+        "pid": "18",
+        "alive": true,
+        "tcpSockets": [
+          "10.99.0.2:53026->10.99.0.3:6222",
+          "10.99.0.2:53042->10.99.0.3:6222",
+          "10.99.0.2:53044->10.99.0.3:6222",
+          "10.99.0.2:53048->10.99.0.3:6222",
+          "10.99.0.2:6222->10.99.0.1:41104",
+          "10.99.0.2:6222->10.99.0.1:41110",
+          "10.99.0.2:6222->10.99.0.1:41118",
+          "10.99.0.2:6222->10.99.0.1:41126"
+        ]
+      },
+      "nats-3": {
+        "pid": "18",
+        "alive": true,
+        "tcpSockets": [
+          "10.99.0.3:6222->10.99.0.1:46474",
+          "10.99.0.3:6222->10.99.0.1:46486",
+          "10.99.0.3:6222->10.99.0.1:46496",
+          "10.99.0.3:6222->10.99.0.1:46510",
+          "10.99.0.3:6222->10.99.0.2:53026",
+          "10.99.0.3:6222->10.99.0.2:53042",
+          "10.99.0.3:6222->10.99.0.2:53044",
+          "10.99.0.3:6222->10.99.0.2:53048"
+        ]
+      }
+    },
+    "afterBranchA": {
+      "nats-1": {
+        "pid": "18",
+        "alive": true,
+        "tcpSockets": [
+          "10.99.0.1:41104->10.99.0.2:6222",
+          "10.99.0.1:41110->10.99.0.2:6222",
+          "10.99.0.1:41118->10.99.0.2:6222",
+          "10.99.0.1:41126->10.99.0.2:6222",
+          "10.99.0.1:46474->10.99.0.3:6222",
+          "10.99.0.1:46486->10.99.0.3:6222",
+          "10.99.0.1:46496->10.99.0.3:6222",
+          "10.99.0.1:46510->10.99.0.3:6222"
+        ]
+      },
+      "nats-2": {
+        "pid": "18",
+        "alive": true,
+        "tcpSockets": [
+          "10.99.0.2:53026->10.99.0.3:6222",
+          "10.99.0.2:53042->10.99.0.3:6222",
+          "10.99.0.2:53044->10.99.0.3:6222",
+          "10.99.0.2:53048->10.99.0.3:6222",
+          "10.99.0.2:6222->10.99.0.1:41104",
+          "10.99.0.2:6222->10.99.0.1:41110",
+          "10.99.0.2:6222->10.99.0.1:41118",
+          "10.99.0.2:6222->10.99.0.1:41126"
+        ]
+      },
+      "nats-3": {
+        "pid": "18",
+        "alive": true,
+        "tcpSockets": [
+          "10.99.0.3:6222->10.99.0.1:46474",
+          "10.99.0.3:6222->10.99.0.1:46486",
+          "10.99.0.3:6222->10.99.0.1:46496",
+          "10.99.0.3:6222->10.99.0.1:46510",
+          "10.99.0.3:6222->10.99.0.2:53026",
+          "10.99.0.3:6222->10.99.0.2:53042",
+          "10.99.0.3:6222->10.99.0.2:53044",
+          "10.99.0.3:6222->10.99.0.2:53048"
+        ]
+      }
+    }
+  },
+  "streamIsolation": {
+    "branchAMessages": 2,
+    "sourceMessages": 1
+  },
+  "r3QuorumPowerCut": {
+    "killedLeader": "nats-2",
+    "newLeader": "nats-3",
+    "killMs": 181.63,
+    "survivedMsg": "v0-before-fork",
+    "survived": true
+  },
+  "r1FragilePowerCut": {
+    "killedHost": "nats-1",
+    "killMs": 195.13,
+    "lostOrUnavailable": true
+  },
+  "kernelNetem": {
+    "qdisc": "delay 30ms 10ms loss 5%",
+    "ackMs": 327.59,
+    "ok": true
+  },
+  "reliability20x3VMs": {
+    "passed": 20,
+    "total": 20,
+    "restoreStats": {
+      "n": 20,
+      "minMs": 533.07,
+      "medianMs": 609.51,
+      "p95Ms": 650.79,
+      "p99Ms": 654.27,
+      "maxMs": 654.27
+    },
+    "trials": [
+      {
+        "trial": 1,
+        "ok": true,
+        "restoreMs": 647.56,
+        "pid": "18",
+        "routeSockets": 8
+      },
+      {
+        "trial": 2,
+        "ok": true,
+        "restoreMs": 631.25,
+        "pid": "18",
+        "routeSockets": 8
+      },
+      {
+        "trial": 3,
+        "ok": true,
+        "restoreMs": 589.96,
+        "pid": "18",
+        "routeSockets": 8
+      },
+      {
+        "trial": 4,
+        "ok": true,
+        "restoreMs": 563.01,
+        "pid": "18",
+        "routeSockets": 8
+      },
+      {
+        "trial": 5,
+        "ok": true,
+        "restoreMs": 650.79,
+        "pid": "18",
+        "routeSockets": 8
+      },
+      {
+        "trial": 6,
+        "ok": true,
+        "restoreMs": 624.74,
+        "pid": "18",
+        "routeSockets": 8
+      },
+      {
+        "trial": 7,
+        "ok": true,
+        "restoreMs": 646.52,
+        "pid": "18",
+        "routeSockets": 8
+      },
+      {
+        "trial": 8,
+        "ok": true,
+        "restoreMs": 596.75,
+        "pid": "18",
+        "routeSockets": 8
+      },
+      {
+        "trial": 9,
+        "ok": true,
+        "restoreMs": 613.08,
+        "pid": "18",
+        "routeSockets": 8
+      },
+      {
+        "trial": 10,
+        "ok": true,
+        "restoreMs": 597.37,
+        "pid": "18",
+        "routeSockets": 8
+      },
+      {
+        "trial": 11,
+        "ok": true,
+        "restoreMs": 566.52,
+        "pid": "18",
+        "routeSockets": 8
+      },
+      {
+        "trial": 12,
+        "ok": true,
+        "restoreMs": 575.72,
+        "pid": "18",
+        "routeSockets": 8
+      },
+      {
+        "trial": 13,
+        "ok": true,
+        "restoreMs": 616.19,
+        "pid": "18",
+        "routeSockets": 8
+      },
+      {
+        "trial": 14,
+        "ok": true,
+        "restoreMs": 654.27,
+        "pid": "18",
+        "routeSockets": 8
+      },
+      {
+        "trial": 15,
+        "ok": true,
+        "restoreMs": 605.94,
+        "pid": "18",
+        "routeSockets": 8
+      },
+      {
+        "trial": 16,
+        "ok": true,
+        "restoreMs": 588.14,
+        "pid": "18",
+        "routeSockets": 8
+      },
+      {
+        "trial": 17,
+        "ok": true,
+        "restoreMs": 533.07,
+        "pid": "18",
+        "routeSockets": 8
+      },
+      {
+        "trial": 18,
+        "ok": true,
+        "restoreMs": 625.63,
+        "pid": "18",
+        "routeSockets": 8
+      },
+      {
+        "trial": 19,
+        "ok": true,
+        "restoreMs": 580.5,
+        "pid": "18",
+        "routeSockets": 8
+      },
+      {
+        "trial": 20,
+        "ok": true,
+        "restoreMs": 633,
+        "pid": "18",
+        "routeSockets": 8
+      }
+    ]
+  },
+  "ok": true,
+  "cleanup": {
+    "errors": [],
+    "match": true,
+    "poolUsedAfter": 0
+  }
+}

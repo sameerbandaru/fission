@@ -21,6 +21,9 @@ function readJson(name) {
 function cmdStatus(asJson) {
   const etcd = readJson('evidence-etcd-vxlan-live.json')
   const redis = readJson('evidence-redis-vxlan-live.json')
+  const nats = readJson('evidence-nats-vxlan-live.json')
+  const sd = readJson('evidence-showdown-live.json')
+  const dur = readJson('evidence-durability-live.json')
   const mega = readJson('evidence-mega-live.json')
   const explore = readJson('evidence-explore-12500.json')
   const summary = {
@@ -34,6 +37,7 @@ function cmdStatus(asJson) {
         samePids: etcd.zeroRestartProof.samePids,
         sameTcpSockets: etcd.zeroRestartProof.sameTcpSockets,
         staleReadAnomalyCaught: etcd.serializableStaleReadAnomaly.serializableReturnedStale,
+        preVoteTermDelta: sd ? { off: sd.etcdPreVoteShowdown.preVoteFalse.termDelta, on: sd.etcdPreVoteShowdown.preVoteTrue.termDelta } : null,
       } : null,
       redis: redis ? {
         ok: redis.ok,
@@ -44,6 +48,21 @@ function cmdStatus(asJson) {
         sameTcpSockets: redis.zeroRestartProof.sameTcpSockets,
         asyncDataLossCaught: redis.asyncDataLossBug.dataLossCaught,
         waitMitigationProven: redis.waitMitigation.protected,
+        aofLossPct: dur ? {
+          always: dur.redisAofPowerCutMatrix.summary.always.lossPct,
+          everysec: dur.redisAofPowerCutMatrix.summary.everysec.lossPct,
+          no: dur.redisAofPowerCutMatrix.summary.no.lossPct,
+        } : null,
+      } : null,
+      nats: nats ? {
+        ok: nats.ok,
+        zeroRestart20x3: `${nats.reliability20x3VMs.passed}/${nats.reliability20x3VMs.total}`,
+        medianRestoreMs: nats.reliability20x3VMs.restoreStats.medianMs,
+        capturePauseMs: nats.capturePause3VmMs,
+        samePids: nats.zeroRestartProof.samePids,
+        sameTcpSockets: nats.zeroRestartProof.sameTcpSockets,
+        r3Survived: nats.r3QuorumPowerCut.survived,
+        r1LostOrUnavailable: nats.r1FragilePowerCut.lostOrUnavailable,
       } : null,
       goRaft: mega ? {
         ok: mega.ok,
@@ -63,11 +82,15 @@ function cmdStatus(asJson) {
   console.log('=== Raftiverse Verified Multi-Engine Scoreboard ===')
   if (summary.engines.etcd) {
     const e = summary.engines.etcd
-    console.log(`etcd v3.5.17 (VXLAN zero-restart): ${e.zeroRestart20x3} forks · med ${e.medianRestoreMs}ms · pause ${e.capturePauseMs}ms · samePID=${e.samePids} sameTCP=${e.sameTcpSockets} · staleReadCaught=${e.staleReadAnomalyCaught}`)
+    console.log(`etcd v3.5.17 (VXLAN zero-restart): ${e.zeroRestart20x3} forks · med ${e.medianRestoreMs}ms · pause ${e.capturePauseMs}ms · samePID=${e.samePids} sameTCP=${e.sameTcpSockets} · preVote=${e.preVoteTermDelta ? `+${e.preVoteTermDelta.off}->+${e.preVoteTermDelta.on}` : 'n/a'}`)
   }
   if (summary.engines.redis) {
     const r = summary.engines.redis
-    console.log(`Redis 7      (VXLAN zero-restart): ${r.zeroRestart20x3} forks · med ${r.medianRestoreMs}ms · pause ${r.capturePauseMs}ms · samePID=${r.samePids} sameTCP=${r.sameTcpSockets} · dataLossCaught=${r.asyncDataLossCaught} · WAIT=${r.waitMitigationProven}`)
+    console.log(`Redis 7      (VXLAN zero-restart): ${r.zeroRestart20x3} forks · med ${r.medianRestoreMs}ms · pause ${r.capturePauseMs}ms · dataLoss=${r.asyncDataLossCaught} · WAIT=${r.waitMitigationProven} · AOF loss=${r.aofLossPct ? `${r.aofLossPct.always}%/${r.aofLossPct.everysec}%/${r.aofLossPct.no}%` : 'n/a'}`)
+  }
+  if (summary.engines.nats) {
+    const n = summary.engines.nats
+    console.log(`NATS JS 2.10 (VXLAN zero-restart): ${n.zeroRestart20x3} forks · med ${n.medianRestoreMs}ms · pause ${n.capturePauseMs}ms · R3survived=${n.r3Survived} · R1lost=${n.r1LostOrUnavailable}`)
   }
   if (summary.engines.goRaft) {
     const g = summary.engines.goRaft
@@ -116,11 +139,12 @@ async function cmdRun(argv) {
   const map = {
     etcd: join(HERE, 'etcd', 'live_etcd_vxlan.mjs'),
     redis: join(HERE, 'redis', 'live_redis_vxlan.mjs'),
+    nats: join(HERE, 'nats', 'live_nats_vxlan.mjs'),
     raft: join(HERE, 'live_virtax.mjs'),
     mega: join(HERE, 'live_mega_campaign.mjs'),
   }
   if (!map[engine]) {
-    console.error('Usage: node raftiverse/cli.mjs run --spec <file.yaml> [--dry-run] [--out <file>] | --engine etcd|redis|raft|mega')
+    console.error('Usage: node raftiverse/cli.mjs run --spec <file.yaml> [--dry-run] [--out <file>] | --engine etcd|redis|nats|raft|mega')
     process.exit(2)
   }
   if (!process.env.VIRTAX_API || !process.env.VIRTAX_API_KEY) {
