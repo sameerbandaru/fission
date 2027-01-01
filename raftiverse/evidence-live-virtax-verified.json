@@ -19033,6 +19033,182 @@
       "poolUsedAfter": 0
     }
   },
+  "virtaxNative": {
+    "project": "Raftiverse-Virtax-Native-Showcase",
+    "evidenceSource": "live-virtax",
+    "build": "8c7846ee18fee6db",
+    "rules": 10,
+    "date": "2027-01-01T10:52:22.834Z",
+    "runId": "nat-17c94c",
+    "workerName": "worker-0",
+    "primitives": {
+      "eventsWatch": {
+        "supported": true,
+        "eventsCaptured": 79,
+        "sample": [
+          {
+            "what": "network-created",
+            "from": null,
+            "to": null,
+            "at": 21784
+          },
+          {
+            "what": "disk-created",
+            "from": null,
+            "to": null,
+            "at": 21785
+          },
+          {
+            "what": "disk-ready",
+            "from": null,
+            "to": null,
+            "at": 21793
+          },
+          {
+            "what": "machine-created",
+            "from": null,
+            "to": null,
+            "at": 21794
+          },
+          {
+            "what": "machine-phase",
+            "from": "stopped",
+            "to": "running",
+            "at": 21797
+          },
+          {
+            "what": "disk-created",
+            "from": null,
+            "to": null,
+            "at": 21798
+          },
+          {
+            "what": "disk-ready",
+            "from": null,
+            "to": null,
+            "at": 21799
+          },
+          {
+            "what": "machine-created",
+            "from": null,
+            "to": null,
+            "at": 21800
+          },
+          {
+            "what": "machine-phase",
+            "from": "stopped",
+            "to": "running",
+            "at": 21803
+          },
+          {
+            "what": "disk-created",
+            "from": null,
+            "to": null,
+            "at": 21804
+          },
+          {
+            "what": "disk-ready",
+            "from": null,
+            "to": null,
+            "at": 21805
+          },
+          {
+            "what": "machine-created",
+            "from": null,
+            "to": null,
+            "at": 21806
+          }
+        ]
+      },
+      "labels": {
+        "supported": true,
+        "queryMatched": 3,
+        "ok": true
+      },
+      "hypervisorPauseCapture": {
+        "pauseAllMs": 13.06,
+        "totalFreezeCaptureMs": 183.88,
+        "childRestoreMs": 540.19,
+        "samePids": true,
+        "sameTcpSockets": true
+      },
+      "pointPin": {
+        "supported": true,
+        "worker": "worker-0",
+        "pinnedOn": [],
+        "workersTarget": 1,
+        "waiting": "worker-0 is fetching it"
+      },
+      "grpcTunnel": {
+        "supported": true,
+        "port": 2379,
+        "zeroPublicPorts": true,
+        "zeroExec": true,
+        "ok": true
+      },
+      "machineFs": {
+        "supported": true,
+        "markerMatch": true,
+        "etcdLogBytes": 17891,
+        "etcdLogHasLeader": true
+      },
+      "hotplugBlockCopy": {
+        "supported": true,
+        "origMarker": "wal-v0",
+        "copyMarker": "wal-child-mutated",
+        "cowIsolated": true
+      },
+      "hotplugMemory": {
+        "supported": true,
+        "memTotalBeforeKiB": 213368,
+        "memTotalAfterKiB": 344440,
+        "grew": true,
+        "samePid": true
+      },
+      "dynamicEgress": {
+        "supported": true,
+        "updatedEgress": [
+          {
+            "action": "allow",
+            "to": "203.0.113.1/32",
+            "protocol": "tcp",
+            "ports": [
+              443
+            ]
+          },
+          {
+            "action": "deny",
+            "to": "0.0.0.0/0"
+          }
+        ],
+        "restoredFalse": true
+      },
+      "keepJoinExec": {
+        "supported": true,
+        "output": "survivor-done",
+        "ok": true
+      },
+      "clusterHibernateWake": {
+        "hibernate3VmMs": 434.03,
+        "allHibernated": true,
+        "hibPhases": [
+          "hibernated",
+          "hibernated",
+          "hibernated"
+        ],
+        "wake3VmMs": 217.12,
+        "samePids": true,
+        "sameTcpSockets": true,
+        "linearizableGetAfterWake": "alive-across-pause-and-hibernate"
+      }
+    },
+    "ok": true,
+    "cleanup": {
+      "errors": [],
+      "match": true,
+      "poolUsedAfter": 0
+    }
+  },
   "explore": {
     "project": "Raftiverse",
     "evidenceSource": "local-go-raft-exhaustive-explorer",

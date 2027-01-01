@@ -149,6 +149,21 @@ def main():
         ok("find-shrink-fix:redis-shrunk-and-fixed", rl.get("redBeforeFix") is True and rl.get("greenAfterFix") is True and rl.get("minimalLen", 99) < rl.get("originalLen", 0))
         ok("find-shrink-fix:cleanup", fcl.get("match") is True and fcl.get("poolUsedAfter") == 0 and len(fcl.get("errors") or []) == 0)
 
+    # 1i. 11-primitive native Virtax API showcase (pause/capture/resume, hibernate/wake, tunnel, fs, block copy, hot-plug RAM, egress, keep/join, events, labels, pin)
+    nat_path = os.path.join(HERE, "evidence-virtax-native-live.json")
+    if os.path.exists(nat_path):
+        clean, nd = check_file_no_secrets(nat_path)
+        pr = nd.get("primitives") or {}
+        ncl = nd.get("cleanup") or {}
+        hp = pr.get("hypervisorPauseCapture") or {}
+        hw = pr.get("clusterHibernateWake") or {}
+        ok("virtax-native:no-secrets", clean)
+        ok("virtax-native:pause-capture-zero-restart", hp.get("samePids") is True and hp.get("sameTcpSockets") is True)
+        ok("virtax-native:cluster-hibernate-wake", hw.get("allHibernated") is True and hw.get("samePids") is True and hw.get("sameTcpSockets") is True and hw.get("linearizableGetAfterWake") == "alive-across-pause-and-hibernate")
+        ok("virtax-native:tunnel-fs-block-mem-egress-keep", (pr.get("grpcTunnel") or {}).get("ok") is True and (pr.get("machineFs") or {}).get("markerMatch") is True and (pr.get("hotplugBlockCopy") or {}).get("cowIsolated") is True and (pr.get("hotplugMemory") or {}).get("grew") is True and (pr.get("hotplugMemory") or {}).get("samePid") is True and (pr.get("dynamicEgress") or {}).get("restoredFalse") is True and (pr.get("keepJoinExec") or {}).get("ok") is True)
+        ok("virtax-native:events-and-labels", (pr.get("eventsWatch") or {}).get("eventsCaptured", 0) > 0 and (pr.get("labels") or {}).get("ok") is True)
+        ok("virtax-native:cleanup", ncl.get("match") is True and ncl.get("poolUsedAfter") == 0 and len(ncl.get("errors") or []) == 0)
+
     # 2. Mega-campaign (20/20 Go Raft + 60-VM CoW + live split-brain)
     mega_path = os.path.join(HERE, "evidence-mega-live.json")
     clean, m = check_file_no_secrets(mega_path)

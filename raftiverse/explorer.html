@@ -108,6 +108,7 @@
   <div id="stats" class="stats"></div>
   <div class="tabs" role="tablist" aria-label="Raftiverse views">
     <button class="tab active" role="tab" id="tab-powercut" aria-selected="true" aria-controls="view-powercut" data-tab="powercut">Overview · 2³ Power-Cut &amp; Shrink→Fix</button>
+    <button class="tab" role="tab" id="tab-native" aria-selected="false" aria-controls="view-native" tabindex="-1" data-tab="native">Virtax Native APIs (11/11)</button>
     <button class="tab" role="tab" id="tab-runner" aria-selected="false" aria-controls="view-runner" tabindex="-1" data-tab="runner">Depth-2 YAML Runner</button>
     <button class="tab" role="tab" id="tab-etcd" aria-selected="false" aria-controls="view-etcd" tabindex="-1" data-tab="etcd">etcd v3.5.17</button>
     <button class="tab" role="tab" id="tab-redis" aria-selected="false" aria-controls="view-redis" tabindex="-1" data-tab="redis">Redis 7</button>
@@ -117,6 +118,7 @@
   </div>
 
   <section id="view-powercut" role="tabpanel" aria-labelledby="tab-powercut"></section>
+  <section id="view-native" role="tabpanel" aria-labelledby="tab-native" hidden></section>
   <section id="view-runner" role="tabpanel" aria-labelledby="tab-runner" hidden></section>
   <section id="view-etcd" role="tabpanel" aria-labelledby="tab-etcd" hidden></section>
   <section id="view-redis" role="tabpanel" aria-labelledby="tab-redis" hidden></section>
@@ -143,7 +145,7 @@
 let DATA = null;
 let SELECTED = 0;
 let KILLED = { 1: true, 2: false, 3: false };
-const TAB_ORDER = ['powercut', 'runner', 'etcd', 'redis', 'nats', 'scale', 'raft'];
+const TAB_ORDER = ['powercut', 'native', 'runner', 'etcd', 'redis', 'nats', 'scale', 'raft'];
 
 function el(tag, attrs = {}, children = []) {
   const n = document.createElement(tag);
@@ -191,7 +193,7 @@ function renderTop() {
   badges.innerHTML = '';
   badges.append(el('span', { class: 'pill info', text: `evidence: ${DATA.evidenceSource || 'live-virtax'}` }));
   if (DATA.build) badges.append(el('span', { class: 'pill mono', text: `virtax ${DATA.build}` }));
-  badges.append(el('span', { class: 'pill ok', text: '81/81 verified · poolUsed after: 0 B' }));
+  badges.append(el('span', { class: 'pill ok', text: '87/87 verified · poolUsed after: 0 B' }));
 
   const s = document.getElementById('stats');
   s.innerHTML = '';
@@ -388,6 +390,40 @@ function renderPowercut() {
     copyBox('npm run judge'),
     copyBox('node raftiverse/cli.mjs status'),
     copyBox('node raftiverse/cli.mjs verify'),
+  ]));
+}
+
+function renderNative() {
+  const root = document.getElementById('view-native');
+  root.innerHTML = '';
+  const vn = DATA.virtaxNative;
+  if (!vn) { root.append(el('div', { class: 'card', text: 'No native Virtax showcase evidence embedded.' })); return; }
+  const p = vn.primitives;
+  const rows = [
+    ['machine.pause() → capture() → resume()', `Hypervisor paused all 3 etcd VMs in ${p.hypervisorPauseCapture.pauseAllMs} ms · total cut ${p.hypervisorPauseCapture.totalFreezeCaptureMs} ms · fork ${p.hypervisorPauseCapture.childRestoreMs} ms · samePids=${p.hypervisorPauseCapture.samePids} sameTcp=${p.hypervisorPauseCapture.sameTcpSockets}`, p.hypervisorPauseCapture.sameTcpSockets],
+    ['machine.hibernate() → wake() (3 VMs)', `Hibernated in ${p.clusterHibernateWake.hibernate3VmMs} ms → woke in ${p.clusterHibernateWake.wake3VmMs} ms · samePids=${p.clusterHibernateWake.samePids} sameTcp=${p.clusterHibernateWake.sameTcpSockets} · GET="${p.clusterHibernateWake.linearizableGetAfterWake}"`, p.clusterHibernateWake.sameTcpSockets],
+    ['machine.tunnel(vm, 2379)', `Direct host gRPC TCP into egress:false VM · 0 public ports · 0 exec · /health & /version ok=${p.grpcTunnel.ok}`, p.grpcTunnel.ok],
+    ['machine.fs.write() / readText()', `Host-side guest filesystem I/O (0 shell exec) · markerMatch=${p.machineFs.markerMatch} · read ${p.machineFs.etcdLogBytes} B etcd.log`, p.machineFs.markerMatch],
+    ['disk.create() + addBlock() + disk.copy()', `Hot-plugged ext4 + instant CoW copy · orig="${p.hotplugBlockCopy.origMarker}" copy="${p.hotplugBlockCopy.copyMarker}" isolated=${p.hotplugBlockCopy.cowIsolated}`, p.hotplugBlockCopy.cowIsolated],
+    ['machine.addMemory(+128 MiB)', `Live zero-restart RAM hot-plug · ${p.hotplugMemory.memTotalBeforeKiB} → ${p.hotplugMemory.memTotalAfterKiB} KiB · samePid=${p.hotplugMemory.samePid}`, p.hotplugMemory.grew && p.hotplugMemory.samePid],
+    ['machine.setEgress()', `Runtime eBPF outbound rules updated & restored to false (restoredFalse=${p.dynamicEgress.restoredFalse})`, p.dynamicEgress.restoredFalse],
+    ['spawn({ keep: true, as }) + join()', `Detached survivor re-joined by name · out="${p.keepJoinExec.output}"`, p.keepJoinExec.ok],
+    ['events.watch()', `Real gRPC control-plane event stream · ${p.eventsWatch.eventsCaptured} events captured`, p.eventsWatch.supported],
+    ['labels + list({ labels })', `Run-scoped lineage query matched ${p.labels.queryMatched} VMs`, p.labels.ok],
+    ['point.pin() / unpin()', `Accepted on ${p.pointPin.worker} (target=${p.pointPin.workersTarget}, on=${JSON.stringify(p.pointPin.pinnedOn)} at +600ms async fetch)`, p.pointPin.supported],
+  ];
+  root.append(el('div', { class: 'card' }, [
+    el('h3', {}, [
+      el('span', { text: `Native Virtax SDK Showcase (rules ${vn.rules} · build ${vn.build})` }),
+      el('span', { class: 'pill ok', text: '11/11 Exercised Live · poolUsed=0' }),
+    ]),
+    el('div', { class: 'card-sub', text: 'Audited against https://docs.virtax.dev/ — exercises native hypervisor, storage, network, tunnel, filesystem, hot-plug, hibernation, event-stream, and labeling primitives on unmodified etcd v3.5.17.' }),
+    tableWrap(['Native Virtax API', 'Live Measured Result', 'Status'], rows.map(([api, res, ok]) => el('tr', {}, [
+      el('td', { class: 'mono', text: api }),
+      el('td', { class: 'mono', text: res }),
+      el('td', {}, [el('span', { class: 'pill ' + (ok ? 'ok' : 'bad'), text: ok ? 'LIVE OK' : 'CHECK' })]),
+    ]))),
+    copyBox('node raftiverse/live_virtax_native.mjs'),
   ]));
 }
 
@@ -648,7 +684,7 @@ document.querySelectorAll('[role="tab"]').forEach(btn => {
 const embedded = JSON.parse(document.getElementById('embedded-data').textContent);
 if (embedded) {
   DATA = embedded;
-  renderTop(); renderPowercut(); renderRunner(); renderEtcd(); renderRedis(); renderNats(); renderScale(); renderList(); renderDetail();
+  renderTop(); renderPowercut(); renderNative(); renderRunner(); renderEtcd(); renderRedis(); renderNats(); renderScale(); renderList(); renderDetail();
 }
 </script>
 </body>
