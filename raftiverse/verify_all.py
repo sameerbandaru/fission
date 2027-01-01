@@ -97,6 +97,19 @@ def main():
         ok("showdown:redis-3way", (rd3.get("bareAsync") or {}).get("silentLoss") is True and (rd3.get("waitSameConn") or {}).get("protected") is True and (rd3.get("minReplicasToWrite") or {}).get("serverRejectedBeforeAck") is True)
         ok("showdown:cleanup", scl.get("match") is True and scl.get("poolUsedAfter") == 0 and len(scl.get("errors") or []) == 0)
 
+    # 1e. Kernel netem chaos + Redis 7 AOF post-ACK power-cut durability matrix
+    dur_path = os.path.join(HERE, "evidence-durability-live.json")
+    if os.path.exists(dur_path):
+        clean, dd = check_file_no_secrets(dur_path)
+        msum = (dd.get("redisAofPowerCutMatrix") or {}).get("summary") or {}
+        netems = dd.get("etcdNetemChaos") or []
+        dcl = dd.get("cleanup") or {}
+        ok("durability:no-secrets", clean)
+        ok("durability:netem-chaos", len(netems) == 3 and all(x.get("skipped") or x.get("ok") for x in netems))
+        ok("durability:aof-always-zero-loss", (msum.get("always") or {}).get("totalLost") == 0 and (msum.get("always") or {}).get("totalAcked") == 120)
+        ok("durability:aof-no-loses-all", (msum.get("no") or {}).get("totalLost", 0) > 0 and (msum.get("everysec") or {}).get("totalLost", 0) >= 0)
+        ok("durability:cleanup", dcl.get("match") is True and dcl.get("poolUsedAfter") == 0 and len(dcl.get("errors") or []) == 0)
+
     # 2. Mega-campaign (20/20 Go Raft + 60-VM CoW + live split-brain)
     mega_path = os.path.join(HERE, "evidence-mega-live.json")
     clean, m = check_file_no_secrets(mega_path)

@@ -1,0 +1,156 @@
+{
+  "project": "Raftiverse-Durability-And-Kernel-Chaos",
+  "evidenceSource": "live-virtax",
+  "build": "8c7846ee18fee6db",
+  "date": "2027-01-01T05:51:18.316Z",
+  "runId": "dur-632d0d",
+  "kernelProbe": {
+    "rawProbe": "6.18.66\n---MODULES---\ndm_flakey:NO\nnbd:NO\nfuse:YES\nloop:YES\nsch_netem:NO\n---DMSETUP---\nNO\n---DEVS---\n/dev/fuse:YES\n/dev/loop-control:YES\n/dev/mapper/control:YES",
+    "netemSupport": {
+      "reorder": {
+        "supported": true,
+        "detail": "qdisc netem 8001: root refcnt 2 limit 1000 delay 15ms reorder 20% 50% gap 1"
+      },
+      "duplicate": {
+        "supported": true,
+        "detail": "qdisc netem 8002: root refcnt 2 limit 1000 duplicate 10%"
+      },
+      "corrupt": {
+        "supported": true,
+        "detail": "qdisc netem 8003: root refcnt 2 limit 1000 corrupt 2%"
+      },
+      "loss": {
+        "supported": true,
+        "detail": "qdisc netem 8004: root refcnt 2 limit 1000 loss 10%"
+      }
+    }
+  },
+  "etcdNetemChaos": [
+    {
+      "name": "reorder-20pct",
+      "cmd": "tc qdisc replace dev vxlan0 root netem delay 20ms 5ms reorder 20% 50%",
+      "ok": true,
+      "value": "ok",
+      "ms": 352.75
+    },
+    {
+      "name": "duplicate-10pct",
+      "cmd": "tc qdisc replace dev vxlan0 root netem duplicate 10%",
+      "ok": true,
+      "value": "ok",
+      "ms": 59.18
+    },
+    {
+      "name": "corrupt-2pct",
+      "cmd": "tc qdisc replace dev vxlan0 root netem corrupt 2%",
+      "ok": true,
+      "value": "ok",
+      "ms": 59.05
+    }
+  ],
+  "redisAofPowerCutMatrix": {
+    "summary": {
+      "always": {
+        "trials": 3,
+        "totalAcked": 120,
+        "totalSurvived": 120,
+        "totalLost": 0,
+        "lossPct": 0
+      },
+      "everysec": {
+        "trials": 3,
+        "totalAcked": 120,
+        "totalSurvived": 40,
+        "totalLost": 80,
+        "lossPct": 66.67
+      },
+      "no": {
+        "trials": 3,
+        "totalAcked": 120,
+        "totalSurvived": 0,
+        "totalLost": 120,
+        "lossPct": 100
+      }
+    },
+    "trials": [
+      {
+        "policy": "always",
+        "trial": 1,
+        "acked": 40,
+        "survived": 40,
+        "lost": 0,
+        "killMs": 208.27
+      },
+      {
+        "policy": "always",
+        "trial": 2,
+        "acked": 40,
+        "survived": 40,
+        "lost": 0,
+        "killMs": 229.57
+      },
+      {
+        "policy": "always",
+        "trial": 3,
+        "acked": 40,
+        "survived": 40,
+        "lost": 0,
+        "killMs": 216.05
+      },
+      {
+        "policy": "everysec",
+        "trial": 1,
+        "acked": 40,
+        "survived": 0,
+        "lost": 40,
+        "killMs": 225.87
+      },
+      {
+        "policy": "everysec",
+        "trial": 2,
+        "acked": 40,
+        "survived": 40,
+        "lost": 0,
+        "killMs": 201.48
+      },
+      {
+        "policy": "everysec",
+        "trial": 3,
+        "acked": 40,
+        "survived": 0,
+        "lost": 40,
+        "killMs": 210.44
+      },
+      {
+        "policy": "no",
+        "trial": 1,
+        "acked": 40,
+        "survived": 0,
+        "lost": 40,
+        "killMs": 238.67
+      },
+      {
+        "policy": "no",
+        "trial": 2,
+        "acked": 40,
+        "survived": 0,
+        "lost": 40,
+        "killMs": 229.38
+      },
+      {
+        "policy": "no",
+        "trial": 3,
+        "acked": 40,
+        "survived": 0,
+        "lost": 40,
+        "killMs": 187.52
+      }
+    ]
+  },
+  "ok": true,
+  "cleanup": {
+    "errors": [],
+    "match": true,
+    "poolUsedAfter": 0
+  }
+}
