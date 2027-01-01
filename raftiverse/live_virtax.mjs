@@ -17,7 +17,8 @@ const { connect } = require('virtax')
 const { snapshot: inventorySnapshot, compareSnapshots } = await import('/home/boxd/fission/scripts/inventory.mjs')
 
 const IMAGE = process.env.RAFTIVERSE_IMAGE ?? '10.45.225.97:5000/raftiverse:v1'
-const REG_CRED = process.env.FISSION_REGISTRY_CREDENTIAL ?? 'rgc_65fca5720f46e9ddcbf5'
+import { getRegistryCredential } from './config.mjs'
+const REG_CRED = getRegistryCredential()
 const OUT = process.env.OUT_RAFTIVERSE ?? '/tmp/raftiverse-live-virtax.json'
 const ROLES = ['switch', 'node-1', 'node-2', 'node-3']
 const NODES = ['node-1', 'node-2', 'node-3']

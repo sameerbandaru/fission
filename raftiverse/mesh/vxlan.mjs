@@ -1,18 +1,66 @@
-// Reusable Zero-Restart Kernel VXLAN L2/L3 Mesh Engine for Virtax 0.1.21 microVMs.
+// Reusable Zero-Restart Kernel VXLAN L2/L3 Mesh Engine for Virtax microVMs.
 // Works with ANY unmodified multi-VM Linux service (etcd, Redis, NATS, custom binaries):
 //   - Fixed overlay CIDR (default 10.99.0.0/24) with deterministic MACs & static ARP
 //   - Dynamic `bridge fdb replace` rebinding on every fork -> ZERO process restart,
 //     ALL open kernel TCP sockets stay ESTABLISHED across new Virtax private networks
 //   - Kernel `iptables` wire-freeze/unfreeze & asymmetric partitions
 //   - Kernel `tc netem` latency, jitter, packet loss, corruption, reordering
+// All shell-interpolated arguments are strictly validated against injection.
+
+const DEV_RE = /^[a-zA-Z0-9._-]{1,15}$/
+const IPV4_RE = /^(?:25[0-5]|2[0-4]\d|1?\d?\d)(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){3}$/
+const MAC_RE = /^[0-9a-fA-F]{2}(?::[0-9a-fA-F]{2}){5}$/
+const NODE_RE = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,47}$/
+
+export function assertSafeDev(dev) {
+  if (typeof dev !== 'string' || !DEV_RE.test(dev)) {
+    throw new Error(`Unsafe network device name: ${JSON.stringify(dev)}`)
+  }
+  return dev
+}
+
+export function assertSafeIpv4(ip) {
+  if (typeof ip !== 'string' || !IPV4_RE.test(ip)) {
+    throw new Error(`Invalid IPv4 address: ${JSON.stringify(ip)}`)
+  }
+  return ip
+}
+
+export function assertSafeMac(mac) {
+  if (typeof mac !== 'string' || !MAC_RE.test(mac)) {
+    throw new Error(`Invalid MAC address: ${JSON.stringify(mac)}`)
+  }
+  return mac
+}
+
+export function assertSafeNodeName(name) {
+  if (typeof name !== 'string' || !NODE_RE.test(name)) {
+    throw new Error(`Unsafe node name: ${JSON.stringify(name)}`)
+  }
+  return name
+}
+
+export function assertSafePath(p) {
+  if (typeof p !== 'string' || !/^\/[a-zA-Z0-9._/-]+$/.test(p)) {
+    throw new Error(`Unsafe file path: ${JSON.stringify(p)}`)
+  }
+  return p
+}
 
 export function buildOverlayConfig(nodeNames, subnetPrefix = '10.99.0') {
   if (!Array.isArray(nodeNames) || nodeNames.length < 2 || nodeNames.length > 250) {
     throw new Error('nodeNames must contain between 2 and 250 entries')
   }
+  if (!/^(?:25[0-5]|2[0-4]\d|1?\d?\d)(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){2}$/.test(subnetPrefix)) {
+    throw new Error(`Invalid subnet prefix: ${JSON.stringify(subnetPrefix)}`)
+  }
+  const seen = new Set()
   const ips = {}
   const macs = {}
   nodeNames.forEach((name, idx) => {
+    assertSafeNodeName(name)
+    if (seen.has(name)) throw new Error(`Duplicate node name: ${name}`)
+    seen.add(name)
     const oct = idx + 1
     ips[name] = `${subnetPrefix}.${oct}`
     macs[name] = `02:99:00:00:00:${oct.toString(16).padStart(2, '0')}`
@@ -21,56 +69,93 @@ export function buildOverlayConfig(nodeNames, subnetPrefix = '10.99.0') {
 }
 
 export function vxlanSetupCommand({ name, underlayIp, nodeNames, overlay, vni = 42, dstPort = 4789, mtu = 1400 }) {
+  assertSafeNodeName(name)
+  assertSafeIpv4(underlayIp)
+  if (!Number.isInteger(vni) || vni < 1 || vni > 16777215) throw new Error(`Invalid VNI: ${vni}`)
+  if (!Number.isInteger(dstPort) || dstPort < 1 || dstPort > 65535) throw new Error(`Invalid dstPort: ${dstPort}`)
+  if (!Number.isInteger(mtu) || mtu < 576 || mtu > 9000) throw new Error(`Invalid MTU: ${mtu}`)
+
   const fdbAndArp = nodeNames
     .filter(p => p !== name)
-    .map(p => [
-      `bridge fdb replace ${overlay.macs[p]} dev vxlan0 dst ${overlay.underlayIps[p]} permanent`,
-      `ip neigh replace ${overlay.ips[p]} lladdr ${overlay.macs[p]} nud permanent dev vxlan0`,
-    ].join('; '))
+    .map(p => {
+      const mac = assertSafeMac(overlay.macs[p])
+      const dst = assertSafeIpv4(overlay.underlayIps[p])
+      const ovIp = assertSafeIpv4(overlay.ips[p])
+      return [
+        `bridge fdb replace ${mac} dev vxlan0 dst ${dst} permanent`,
+        `ip neigh replace ${ovIp} lladdr ${mac} nud permanent dev vxlan0`,
+      ].join('; ')
+    })
     .join('; ')
+  const myMac = assertSafeMac(overlay.macs[name])
+  const myOvIp = assertSafeIpv4(overlay.ips[name])
   return [
     `DEV=$(ip -o addr show | awk '/ ${underlayIp}\\//{print $2}' | head -n1)`,
     `[ -n "$DEV" ] || DEV=eth0`,
     `ip link add vxlan0 type vxlan id ${vni} dstport ${dstPort} dev "$DEV" nolearning 2>/dev/null || true`,
-    `ip link set vxlan0 address ${overlay.macs[name]} mtu ${mtu}`,
-    `ip addr replace ${overlay.ips[name]}/24 dev vxlan0`,
+    `ip link set vxlan0 address ${myMac} mtu ${mtu}`,
+    `ip addr replace ${myOvIp}/24 dev vxlan0`,
     `ip link set vxlan0 up`,
     fdbAndArp,
   ].join('; ')
 }
 
 export function vxlanRebindCommand({ name, nodeNames, macs, newUnderlayIps }) {
+  assertSafeNodeName(name)
   return nodeNames
     .filter(p => p !== name)
-    .map(p => `bridge fdb replace ${macs[p]} dev vxlan0 dst ${newUnderlayIps[p]} permanent`)
+    .map(p => {
+      const mac = assertSafeMac(macs[p])
+      const dst = assertSafeIpv4(newUnderlayIps[p])
+      return `bridge fdb replace ${mac} dev vxlan0 dst ${dst} permanent`
+    })
     .join('; ')
 }
 
 export function freezeCommand(dev = 'vxlan0') {
-  return `iptables -I INPUT -i ${dev} -j DROP; iptables -I OUTPUT -o ${dev} -j DROP`
+  const d = assertSafeDev(dev)
+  return `iptables -I INPUT -i ${d} -j DROP && iptables -I OUTPUT -o ${d} -j DROP`
 }
 
 export function unfreezeCommand(dev = 'vxlan0') {
-  return `iptables -D INPUT -i ${dev} -j DROP 2>/dev/null || true; iptables -D OUTPUT -o ${dev} -j DROP 2>/dev/null || true`
+  const d = assertSafeDev(dev)
+  return `iptables -D INPUT -i ${d} -j DROP 2>/dev/null || true; iptables -D OUTPUT -o ${d} -j DROP 2>/dev/null || true`
 }
 
 export function partitionCommand({ peerOverlayIp, symmetric = true, dev = 'vxlan0' }) {
-  const rules = [`iptables -I OUTPUT -o ${dev} -d ${peerOverlayIp} -j DROP`]
-  if (symmetric) rules.push(`iptables -I INPUT -i ${dev} -s ${peerOverlayIp} -j DROP`)
-  return rules.join('; ')
+  const d = assertSafeDev(dev)
+  const ip = assertSafeIpv4(peerOverlayIp)
+  const rules = [`iptables -I OUTPUT -o ${d} -d ${ip} -j DROP`]
+  if (symmetric) rules.push(`iptables -I INPUT -i ${d} -s ${ip} -j DROP`)
+  return rules.join(' && ')
 }
 
 export function healCommand(dev = 'vxlan0') {
-  return `iptables -F INPUT; iptables -F OUTPUT`
+  assertSafeDev(dev)
+  return `iptables -F INPUT && iptables -F OUTPUT`
+}
+
+function assertPct(name, v) {
+  if (typeof v !== 'number' || Number.isNaN(v) || v < 0 || v > 100) {
+    throw new Error(`Invalid ${name}: ${v} (must be 0..100)`)
+  }
 }
 
 export function netemCommand({
   delayMs = 0, jitterMs = 0, lossPct = 0, reorderPct = 0, corruptPct = 0, duplicatePct = 0, dev = 'vxlan0',
 }) {
+  const d = assertSafeDev(dev)
+  assertPct('lossPct', lossPct)
+  assertPct('reorderPct', reorderPct)
+  assertPct('corruptPct', corruptPct)
+  assertPct('duplicatePct', duplicatePct)
+  if (typeof delayMs !== 'number' || delayMs < 0 || delayMs > 60000) throw new Error(`Invalid delayMs: ${delayMs}`)
+  if (typeof jitterMs !== 'number' || jitterMs < 0 || jitterMs > 60000) throw new Error(`Invalid jitterMs: ${jitterMs}`)
+
   if (delayMs <= 0 && lossPct <= 0 && reorderPct <= 0 && corruptPct <= 0 && duplicatePct <= 0) {
-    return `tc qdisc del dev ${dev} root 2>/dev/null || true`
+    return `tc qdisc del dev ${d} root 2>/dev/null || true`
   }
-  const parts = ['tc qdisc replace dev', dev, 'root netem']
+  const parts = ['tc qdisc replace dev', d, 'root netem']
   if (delayMs > 0) {
     parts.push('delay', `${delayMs}ms`)
     if (jitterMs > 0) parts.push(`${jitterMs}ms`)
@@ -140,7 +225,11 @@ export async function createMeshCluster(client, {
     if (r.code !== 0) throw new Error(`mesh ${points ? 'rebind' : 'setup'} failed on ${name}: ${r.err}`)
   }
   if (points && unfreeze) {
-    await Promise.all(nodeNames.map(n => shExec(client, vms[n], unfreezeCommand())))
+    const unfreezeResults = await Promise.all(nodeNames.map(n => shExec(client, vms[n], unfreezeCommand())))
+    const bad = unfreezeResults.findIndex(r => r.code !== 0)
+    if (bad !== -1) {
+      throw new Error(`mesh unfreeze failed on ${nodeNames[bad]}: ${unfreezeResults[bad].err}`)
+    }
   }
 
   return {
@@ -150,25 +239,69 @@ export async function createMeshCluster(client, {
   }
 }
 
+/**
+ * Fail-closed coordinated capture:
+ *   1. Freezes every VM and verifies exit code 0 before taking any point.
+ *   2. Captures all VMs using Promise.allSettled and immediately records every
+ *      created point ID into `owned.points` even if a sibling fails.
+ *   3. Always attempts to unfreeze every VM in `finally` so no VM stays dropped.
+ */
 export async function captureMeshCluster(client, group, name, { runId, owned, deadlineMs = 120000 }) {
   const t0 = performance.now()
   const dl = () => ({ signal: AbortSignal.timeout(deadlineMs) })
-  await Promise.all(group.nodeNames.map(n => shExec(client, group.vms[n], freezeCommand())))
-  const raw = await Promise.all(
-    group.nodeNames.map(n => client.machine.capture(group.vms[n], { name: `${runId}-${name}-${n}` }))
-  )
+  const frozen = []
+  let pauseMs = 0
+  let captureErr = null
   const points = {}
-  for (let i = 0; i < group.nodeNames.length; i++) {
-    owned.points.push(raw[i].id)
-    points[group.nodeNames[i]] = await client.waitForReady(raw[i], dl())
+
+  try {
+    const freezeResults = await Promise.allSettled(
+      group.nodeNames.map(async n => {
+        const r = await shExec(client, group.vms[n], freezeCommand())
+        if (r.code !== 0) throw new Error(`freeze failed on ${n} (code=${r.code}): ${r.err || r.out}`)
+        frozen.push(n)
+      })
+    )
+    const freezeFail = freezeResults.find(r => r.status === 'rejected')
+    if (freezeFail) throw freezeFail.reason
+
+    const capSettled = await Promise.allSettled(
+      group.nodeNames.map(async n => {
+        const raw = await client.machine.capture(group.vms[n], { name: `${runId}-${name}-${n}` })
+        owned.points.push(raw.id)
+        const ready = await client.waitForReady(raw, dl())
+        return { n, ready }
+      })
+    )
+    const capFailures = capSettled.filter(r => r.status === 'rejected')
+    if (capFailures.length > 0) {
+      throw new Error(`capture failed on ${capFailures.length} node(s): ${capFailures.map(f => f.reason?.message ?? String(f.reason)).join('; ')}`)
+    }
+    for (const item of capSettled) points[item.value.n] = item.value.ready
+    pauseMs = Number((performance.now() - t0).toFixed(2))
+  } catch (err) {
+    captureErr = err
+    throw err
+  } finally {
+    const toUnfreeze = frozen.length > 0 ? frozen : group.nodeNames
+    const unf = await Promise.allSettled(
+      toUnfreeze.map(async n => {
+        const r = await shExec(client, group.vms[n], unfreezeCommand())
+        if (r.code !== 0) throw new Error(`unfreeze failed on ${n} (code=${r.code}): ${r.err || r.out}`)
+      })
+    )
+    const unfFail = unf.filter(r => r.status === 'rejected')
+    if (!captureErr && unfFail.length > 0) {
+      throw new Error(`unfreeze failed: ${unfFail.map(f => f.reason?.message ?? String(f.reason)).join('; ')}`)
+    }
   }
-  const pauseMs = Number((performance.now() - t0).toFixed(2))
-  await Promise.all(group.nodeNames.map(n => shExec(client, group.vms[n], unfreezeCommand())))
   return { points, pauseMs }
 }
 
 export async function inspectSockets(client, vm, port, pidFile) {
-  const pidR = await shExec(client, vm, `P=$(cat ${pidFile}); echo "$P"; if [ -d "/proc/$P" ]; then echo ALIVE; else echo DEAD; fi`)
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error(`Invalid port: ${port}`)
+  const safePid = assertSafePath(pidFile)
+  const pidR = await shExec(client, vm, `P=$(cat ${safePid}); echo "$P"; if [ -d "/proc/$P" ]; then echo ALIVE; else echo DEAD; fi`)
   const sockR = await shExec(client, vm, `ss -tnH state established '( sport = :${port} or dport = :${port} )' | awk '{print $3"->"$4}' | sort`)
   const lines = pidR.out.split('\n').map(s => s.trim())
   return {

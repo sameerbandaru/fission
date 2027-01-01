@@ -43,7 +43,7 @@ jobs:
 
       - name: Standalone formal verifier & linearizability unit tests
         working-directory: raftiverse
-        run: python3 -m unittest test_verify test_linearizability -v
+        run: python3 -m unittest test_verify test_verify_all test_linearizability -v
 
       - name: Standalone verifier across all Raftiverse live & local artifacts
         working-directory: raftiverse

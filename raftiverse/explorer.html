@@ -193,7 +193,7 @@ function renderTop() {
   badges.innerHTML = '';
   badges.append(el('span', { class: 'pill info', text: `evidence: ${DATA.evidenceSource || 'live-virtax'}` }));
   if (DATA.build) badges.append(el('span', { class: 'pill mono', text: `virtax ${DATA.build}` }));
-  badges.append(el('span', { class: 'pill ok', text: '87/87 verified · poolUsed after: 0 B' }));
+  badges.append(el('span', { class: 'pill ok', text: '88/88 verified · poolUsed after: 0 B' }));
 
   const s = document.getElementById('stats');
   s.innerHTML = '';
@@ -265,7 +265,7 @@ function archDiagram() {
   <text x="789" y="74" text-anchor="middle" fill="#e8eef8" font-size="11">21 Live Power-Cut Worlds (2³−1)</text>
   <text x="789" y="94" text-anchor="middle" fill="#e8eef8" font-size="11">Live Find → Shrink → Fix (4 → 1)</text>
   <text x="789" y="114" text-anchor="middle" fill="#8fa3bd" font-size="10.5" font-family="monospace">linearizability.py (Wing-Gong)</text>
-  <text x="789" y="132" text-anchor="middle" fill="#8fa3bd" font-size="10.5" font-family="monospace">verify_all.py (81/81 checks)</text>
+  <text x="789" y="132" text-anchor="middle" fill="#8fa3bd" font-size="10.5" font-family="monospace">verify_all.py (88/88 checks)</text>
   <text x="789" y="150" text-anchor="middle" fill="#fbbf24" font-size="10.5" font-family="monospace">12,500 Go Raft schedules</text>
 </svg>` }),
   ]);
@@ -410,7 +410,7 @@ function renderNative() {
     ['spawn({ keep: true, as }) + join()', `Detached survivor re-joined by name · out="${p.keepJoinExec.output}"`, p.keepJoinExec.ok],
     ['events.watch()', `Real gRPC control-plane event stream · ${p.eventsWatch.eventsCaptured} events captured`, p.eventsWatch.supported],
     ['labels + list({ labels })', `Run-scoped lineage query matched ${p.labels.queryMatched} VMs`, p.labels.ok],
-    ['point.pin() / unpin()', `Accepted on ${p.pointPin.worker} (target=${p.pointPin.workersTarget}, on=${JSON.stringify(p.pointPin.pinnedOn)} at +600ms async fetch)`, p.pointPin.supported],
+    ['point.pin() / unpin()', `Accepted on ${p.pointPin.worker} (target=${p.pointPin.workersTarget}, on=${JSON.stringify(p.pointPin.pinnedOn)} at +600ms async fetch)`, p.pointPin.pinnedOn?.length > 0 ? 'ok' : p.pointPin.supported ? 'async' : 'bad'],
   ];
   root.append(el('div', { class: 'card' }, [
     el('h3', {}, [
@@ -418,11 +418,15 @@ function renderNative() {
       el('span', { class: 'pill ok', text: '11/11 Exercised Live · poolUsed=0' }),
     ]),
     el('div', { class: 'card-sub', text: 'Audited against https://docs.virtax.dev/ — exercises native hypervisor, storage, network, tunnel, filesystem, hot-plug, hibernation, event-stream, and labeling primitives on unmodified etcd v3.5.17.' }),
-    tableWrap(['Native Virtax API', 'Live Measured Result', 'Status'], rows.map(([api, res, ok]) => el('tr', {}, [
-      el('td', { class: 'mono', text: api }),
-      el('td', { class: 'mono', text: res }),
-      el('td', {}, [el('span', { class: 'pill ' + (ok ? 'ok' : 'bad'), text: ok ? 'LIVE OK' : 'CHECK' })]),
-    ]))),
+    tableWrap(['Native Virtax API', 'Live Measured Result', 'Status'], rows.map(([api, res, state]) => {
+      const cls = state === true || state === 'ok' ? 'ok' : state === 'async' ? 'warn' : 'bad'
+      const lbl = state === true || state === 'ok' ? 'LIVE OK' : state === 'async' ? 'ASYNC PENDING' : 'CHECK'
+      return el('tr', {}, [
+        el('td', { class: 'mono', text: api }),
+        el('td', { class: 'mono', text: res }),
+        el('td', {}, [el('span', { class: 'pill ' + cls, text: lbl })]),
+      ])
+    })),
     copyBox('node raftiverse/live_virtax_native.mjs'),
   ]));
 }

@@ -22,7 +22,8 @@ const { connect } = require('virtax')
 const { snapshot: inventorySnapshot, compareSnapshots } = await import('/home/boxd/fission/scripts/inventory.mjs')
 
 const IMAGE = process.env.ETCD_IMAGE ?? '10.45.225.97:5000/raftiverse-etcd:v1'
-const REG_CRED = process.env.FISSION_REGISTRY_CREDENTIAL ?? 'rgc_65fca5720f46e9ddcbf5'
+import { getRegistryCredential } from '../config.mjs'
+const REG_CRED = getRegistryCredential()
 const OUT = process.env.OUT_ETCD ?? '/home/boxd/raftiverse/evidence-etcd-live.json'
 const NODES = ['etcd-1', 'etcd-2', 'etcd-3']
 const MEM_BYTES = 256 * 1024 ** 2

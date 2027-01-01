@@ -32,7 +32,8 @@ const { snapshot: inventorySnapshot, compareSnapshots } = await import('/home/bo
 
 const ETCD_IMAGE = process.env.ETCD_IMAGE ?? '10.45.225.97:5000/raftiverse-etcd:v1'
 const REDIS_IMAGE = process.env.REDIS_IMAGE ?? '10.45.225.97:5000/raftiverse-redis:v1'
-const REG_CRED = process.env.FISSION_REGISTRY_CREDENTIAL ?? 'rgc_65fca5720f46e9ddcbf5'
+import { getRegistryCredential } from './config.mjs'
+const REG_CRED = getRegistryCredential()
 const OUT = process.env.OUT_FSF ?? '/home/boxd/raftiverse/evidence-find-shrink-fix-live.json'
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 

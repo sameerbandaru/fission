@@ -32,7 +32,8 @@ const { connect } = require('virtax')
 const { snapshot: inventorySnapshot, compareSnapshots } = await import('/home/boxd/fission/scripts/inventory.mjs')
 
 const IMAGE = process.env.NATS_IMAGE ?? '10.45.225.97:5000/raftiverse-nats:v1'
-const REG_CRED = process.env.FISSION_REGISTRY_CREDENTIAL ?? 'rgc_65fca5720f46e9ddcbf5'
+import { getRegistryCredential } from '../config.mjs'
+const REG_CRED = getRegistryCredential()
 const OUT = process.env.OUT_NATS ?? '/home/boxd/raftiverse/evidence-nats-vxlan-live.json'
 const NODES = ['nats-1', 'nats-2', 'nats-3']
 const deadline = (ms = 120000) => ({ signal: AbortSignal.timeout(ms) })

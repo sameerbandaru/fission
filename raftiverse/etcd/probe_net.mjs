@@ -5,7 +5,8 @@ const c = await connect()
 let vm = null, disk = null, net = null
 try {
   net = await c.network.create({ name: 'probe-net-tmp' })
-  const from = await c.image.oci('10.45.225.97:5000/raftiverse-etcd:v1', { credentials: 'rgc_65fca5720f46e9ddcbf5' })
+  const { getRegistryCredential } = await import('../config.mjs')
+  const from = await c.image.oci('10.45.225.97:5000/raftiverse-etcd:v1', { credentials: getRegistryCredential() })
   disk = from.disk
   vm = await c.machine.create({
     name: 'probe-vm-tmp', from, memory: 256 * 1024 ** 2,
