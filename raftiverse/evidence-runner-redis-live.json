@@ -1,0 +1,180 @@
+{
+  "project": "Raftiverse-YAML-Runner",
+  "evidenceSource": "live-virtax",
+  "build": "8c7846ee18fee6db",
+  "date": "2027-01-01T05:54:41.023Z",
+  "runId": "rft-25f133",
+  "specPath": "/home/boxd/raftiverse/specs/redis-failover.yaml",
+  "engine": "redis-7",
+  "image": "10.45.225.97:5000/raftiverse-redis:v1",
+  "cold3VmMs": 10753.03,
+  "rootCapturePauseMs": 279.78,
+  "totalTreeMs": 12495.44,
+  "peakLiveVMs": 9,
+  "plan": {
+    "engine": "redis-7",
+    "nodeCount": 3,
+    "totalBranches": 6,
+    "maxDepth": 2,
+    "estimatedPeakVMs": 21
+  },
+  "allZeroRestart": true,
+  "maxDepthExecuted": 2,
+  "branches": [
+    {
+      "name": "baseline-replicated",
+      "depth": 1,
+      "restoreMs": 569.3,
+      "samePid": true,
+      "sameTcp": true,
+      "faults": [
+        {
+          "type": "none",
+          "ok": true,
+          "ms": 0
+        }
+      ],
+      "probe": {
+        "aliveNodes": 3,
+        "primary": "redis-1",
+        "writeOk": true,
+        "waitAckedReplicas": 1,
+        "readVal": "ok"
+      },
+      "assert": "zero-restart Redis primary replicates to both replicas (WAIT=2)"
+    },
+    {
+      "name": "primary-isolated-depth2",
+      "depth": 1,
+      "restoreMs": 586.08,
+      "samePid": true,
+      "sameTcp": true,
+      "faults": [
+        {
+          "type": "isolate",
+          "node": "redis-1",
+          "ok": true,
+          "ms": 7
+        }
+      ],
+      "probe": {
+        "aliveNodes": 3,
+        "primary": "redis-1",
+        "writeOk": true,
+        "waitAckedReplicas": 0,
+        "readVal": "ok"
+      },
+      "assert": "isolated primary ACK returns WAIT=0 on same connection",
+      "childCapturePauseMs": 130.46
+    },
+    {
+      "name": "isolated-then-healed",
+      "depth": 2,
+      "restoreMs": 651.42,
+      "samePid": true,
+      "sameTcp": true,
+      "faults": [
+        {
+          "type": "heal",
+          "nodes": [
+            "redis-1",
+            "redis-2",
+            "redis-3"
+          ],
+          "ok": true,
+          "ms": 109.63
+        }
+      ],
+      "probe": {
+        "aliveNodes": 3,
+        "primary": "redis-1",
+        "writeOk": true,
+        "waitAckedReplicas": 1,
+        "readVal": "ok"
+      },
+      "assert": "healed depth-2 child restores WAIT=2 replication"
+    },
+    {
+      "name": "isolated-then-power-cut",
+      "depth": 2,
+      "restoreMs": 560.76,
+      "samePid": true,
+      "sameTcp": true,
+      "faults": [
+        {
+          "type": "power_cut",
+          "node": "redis-1",
+          "ok": true,
+          "ms": 217.17
+        }
+      ],
+      "probe": {
+        "aliveNodes": 2,
+        "primary": "redis-2",
+        "writeOk": true,
+        "waitAckedReplicas": 1,
+        "readVal": "ok"
+      },
+      "assert": "replica promotion survives hard power-cut"
+    },
+    {
+      "name": "asymmetric-replica-link-cut",
+      "depth": 1,
+      "restoreMs": 587.6,
+      "samePid": true,
+      "sameTcp": true,
+      "faults": [
+        {
+          "type": "asymmetric_partition",
+          "from": "redis-1",
+          "to": "redis-2",
+          "rule": "redis-1 drops outbound to redis-2 (10.99.0.2)",
+          "ok": true,
+          "ms": 6.75
+        }
+      ],
+      "probe": {
+        "aliveNodes": 3,
+        "primary": "redis-1",
+        "writeOk": true,
+        "waitAckedReplicas": 1,
+        "readVal": "ok"
+      },
+      "assert": "one-way primary->redis-2 drop keeps redis-3 replicating (WAIT=1)"
+    },
+    {
+      "name": "netem-loss-reorder",
+      "depth": 1,
+      "restoreMs": 602.1,
+      "samePid": true,
+      "sameTcp": true,
+      "faults": [
+        {
+          "type": "netem",
+          "nodes": [
+            "redis-1",
+            "redis-2",
+            "redis-3"
+          ],
+          "cmd": "tc qdisc replace dev vxlan0 root netem delay 25ms 10ms loss 5% reorder 10% 50%",
+          "ok": true,
+          "ms": 59.99
+        }
+      ],
+      "probe": {
+        "aliveNodes": 3,
+        "primary": "redis-1",
+        "writeOk": true,
+        "waitAckedReplicas": 1,
+        "readVal": "ok"
+      },
+      "assert": "Redis replication survives kernel netem loss and reorder"
+    }
+  ],
+  "ok": true,
+  "cleanup": {
+    "errors": [],
+    "match": true,
+    "poolUsedAfter": 0
+  }
+}

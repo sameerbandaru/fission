@@ -63,6 +63,20 @@ def main():
         ok("redis-vxlan:20x3-zero-restart", r20.get("passed") == 20 and r20.get("total") == 20, f"{r20.get('passed')}/{r20.get('total')}")
         ok("redis-vxlan:cleanup", rcl.get("match") is True and rcl.get("poolUsedAfter") == 0 and len(rcl.get("errors") or []) == 0)
 
+    # 1c. Executable YAML fault-tree runner (depth-2 recursive + asymmetric partitions)
+    for tag, fname, exp_branches in [
+        ("runner-etcd", "evidence-runner-etcd-live.json", 5),
+        ("runner-redis", "evidence-runner-redis-live.json", 6),
+    ]:
+        rp = os.path.join(HERE, fname)
+        if os.path.exists(rp):
+            clean, rr = check_file_no_secrets(rp)
+            rcl = rr.get("cleanup") or {}
+            ok(f"{tag}:no-secrets", clean)
+            ok(f"{tag}:ok-depth2-zero-restart", rr.get("ok") is True and rr.get("maxDepthExecuted") == 2 and rr.get("allZeroRestart") is True)
+            ok(f"{tag}:branches", len(rr.get("branches") or []) == exp_branches)
+            ok(f"{tag}:cleanup", rcl.get("match") is True and rcl.get("poolUsedAfter") == 0 and len(rcl.get("errors") or []) == 0)
+
     # 2. Mega-campaign (20/20 Go Raft + 60-VM CoW + live split-brain)
     mega_path = os.path.join(HERE, "evidence-mega-live.json")
     clean, m = check_file_no_secrets(mega_path)

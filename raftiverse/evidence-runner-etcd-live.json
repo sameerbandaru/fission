@@ -1,0 +1,272 @@
+{
+  "project": "Raftiverse-YAML-Runner",
+  "evidenceSource": "live-virtax",
+  "build": "8c7846ee18fee6db",
+  "date": "2027-01-01T05:48:14.199Z",
+  "runId": "rft-67985f",
+  "specPath": "/home/boxd/raftiverse/specs/etcd-vxlan.yaml",
+  "engine": "etcd-v3.5.17",
+  "image": "10.45.225.97:5000/raftiverse-etcd:v1",
+  "cold3VmMs": 13302.06,
+  "rootCapturePauseMs": 836.5,
+  "totalTreeMs": 18216.76,
+  "peakLiveVMs": 9,
+  "plan": {
+    "engine": "etcd-v3.5.17",
+    "nodeCount": 3,
+    "totalBranches": 5,
+    "maxDepth": 2,
+    "estimatedPeakVMs": 18
+  },
+  "allZeroRestart": true,
+  "maxDepthExecuted": 2,
+  "branches": [
+    {
+      "name": "baseline-healthy",
+      "depth": 1,
+      "restoreMs": 654.51,
+      "samePid": true,
+      "sameTcp": true,
+      "faults": [
+        {
+          "type": "none",
+          "ok": true,
+          "ms": 0
+        }
+      ],
+      "probe": {
+        "healthyNodes": 3,
+        "leader": "etcd-1",
+        "terms": [
+          2
+        ],
+        "writeOk": true,
+        "readVal": "ok",
+        "statuses": [
+          {
+            "node": "etcd-1",
+            "term": 2,
+            "index": 10,
+            "leader": 7610290870115102000,
+            "member": 7610290870115102000
+          },
+          {
+            "node": "etcd-2",
+            "term": 2,
+            "index": 10,
+            "leader": 7610290870115102000,
+            "member": 9191063405864816000
+          },
+          {
+            "node": "etcd-3",
+            "term": 2,
+            "index": 10,
+            "leader": 7610290870115102000,
+            "member": 9320965612865927000
+          }
+        ]
+      },
+      "assert": "zero-restart TCP cluster serves linearizable put/get"
+    },
+    {
+      "name": "asymmetric-partial-partition",
+      "depth": 1,
+      "restoreMs": 570.5,
+      "samePid": true,
+      "sameTcp": true,
+      "faults": [
+        {
+          "type": "asymmetric_partition",
+          "from": "etcd-2",
+          "to": "etcd-1",
+          "rule": "etcd-2 drops outbound to etcd-1 (10.99.0.1)",
+          "ok": true,
+          "ms": 7.4
+        }
+      ],
+      "probe": {
+        "healthyNodes": 3,
+        "leader": "etcd-1",
+        "terms": [
+          2
+        ],
+        "writeOk": true,
+        "readVal": "ok",
+        "statuses": [
+          {
+            "node": "etcd-1",
+            "term": 2,
+            "index": 10,
+            "leader": 7610290870115102000,
+            "member": 7610290870115102000
+          },
+          {
+            "node": "etcd-2",
+            "term": 2,
+            "index": 10,
+            "member": 9191063405864816000
+          },
+          {
+            "node": "etcd-3",
+            "term": 2,
+            "index": 10,
+            "leader": 7610290870115102000,
+            "member": 9320965612865927000
+          }
+        ]
+      },
+      "assert": "one-way A-/->B cut keeps cluster alive and tracks Raft term churn",
+      "childCapturePauseMs": 231.63
+    },
+    {
+      "name": "asymmetric-plus-heal",
+      "depth": 2,
+      "restoreMs": 613.02,
+      "samePid": true,
+      "sameTcp": true,
+      "faults": [
+        {
+          "type": "heal",
+          "nodes": [
+            "etcd-1",
+            "etcd-2",
+            "etcd-3"
+          ],
+          "ok": true,
+          "ms": 62.84
+        }
+      ],
+      "probe": {
+        "healthyNodes": 3,
+        "leader": "etcd-1",
+        "terms": [
+          2
+        ],
+        "writeOk": true,
+        "readVal": "ok",
+        "statuses": [
+          {
+            "node": "etcd-1",
+            "term": 2,
+            "index": 11,
+            "leader": 7610290870115102000,
+            "member": 7610290870115102000
+          },
+          {
+            "node": "etcd-2",
+            "term": 2,
+            "index": 11,
+            "leader": 7610290870115102000,
+            "member": 9191063405864816000
+          },
+          {
+            "node": "etcd-3",
+            "term": 2,
+            "index": 11,
+            "leader": 7610290870115102000,
+            "member": 9320965612865927000
+          }
+        ]
+      },
+      "assert": "healed depth-2 child converges cleanly with zero restart"
+    },
+    {
+      "name": "asymmetric-plus-power-cut-etcd3",
+      "depth": 2,
+      "restoreMs": 633.09,
+      "samePid": true,
+      "sameTcp": true,
+      "faults": [
+        {
+          "type": "power_cut",
+          "node": "etcd-3",
+          "ok": true,
+          "ms": 206.05
+        }
+      ],
+      "probe": {
+        "healthyNodes": 2,
+        "leader": null,
+        "terms": [
+          2
+        ],
+        "writeOk": false,
+        "readVal": "",
+        "statuses": [
+          {
+            "node": "etcd-1",
+            "term": 2,
+            "index": 11,
+            "member": 7610290870115102000
+          },
+          {
+            "node": "etcd-2",
+            "term": 2,
+            "index": 10,
+            "member": 9191063405864816000
+          }
+        ]
+      },
+      "assert": "compounding one-way partition + power-cut reveals quorum loss vs survival"
+    },
+    {
+      "name": "netem-reorder-corrupt",
+      "depth": 1,
+      "restoreMs": 539.2,
+      "samePid": true,
+      "sameTcp": true,
+      "faults": [
+        {
+          "type": "netem",
+          "nodes": [
+            "etcd-1",
+            "etcd-2",
+            "etcd-3"
+          ],
+          "cmd": "tc qdisc replace dev vxlan0 root netem delay 30ms 10ms loss 5% reorder 10% 50%",
+          "ok": true,
+          "ms": 68.38
+        }
+      ],
+      "probe": {
+        "healthyNodes": 3,
+        "leader": "etcd-1",
+        "terms": [
+          2
+        ],
+        "writeOk": true,
+        "readVal": "ok",
+        "statuses": [
+          {
+            "node": "etcd-1",
+            "term": 2,
+            "index": 10,
+            "leader": 7610290870115102000,
+            "member": 7610290870115102000
+          },
+          {
+            "node": "etcd-2",
+            "term": 2,
+            "index": 10,
+            "leader": 7610290870115102000,
+            "member": 9191063405864816000
+          },
+          {
+            "node": "etcd-3",
+            "term": 2,
+            "index": 10,
+            "leader": 7610290870115102000,
+            "member": 9320965612865927000
+          }
+        ]
+      },
+      "assert": "etcd tolerates delay, jitter, loss, and packet reordering"
+    }
+  ],
+  "ok": true,
+  "cleanup": {
+    "errors": [],
+    "match": true,
+    "poolUsedAfter": 0
+  }
+}

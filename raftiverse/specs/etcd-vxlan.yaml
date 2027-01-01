@@ -10,15 +10,36 @@ nodes:
   - etcd-2
   - etcd-3
 branches:
-  - name: diverge-watch-continuity
-    fault: none
-    assert: pre-fork watch receives branch write; source untouched
-  - name: serializable-stale-read
-    fault: iptables-partition-follower
-    assert: consistency=s returns stale value; consistency=l rejects
-  - name: kernel-netem-wan
-    fault: tc-netem delay=40ms jitter=10ms loss=5%
-    assert: linearizable put/get succeeds
-  - name: leader-power-cut
-    fault: virtax-stop-force leader
-    assert: new leader elected; durable key survives
+  - name: baseline-healthy
+    settleMs: 300
+    faults:
+      - type: none
+    assert: zero-restart TCP cluster serves linearizable put/get
+  - name: asymmetric-partial-partition
+    settleMs: 1800
+    faults:
+      - type: asymmetric_partition
+        from: etcd-2
+        to: etcd-1
+    assert: one-way A-/->B cut keeps cluster alive and tracks Raft term churn
+    children:
+      - name: asymmetric-plus-heal
+        settleMs: 1200
+        faults:
+          - type: heal
+        assert: healed depth-2 child converges cleanly with zero restart
+      - name: asymmetric-plus-power-cut-etcd3
+        settleMs: 1500
+        faults:
+          - type: power_cut
+            node: etcd-3
+        assert: compounding one-way partition + power-cut reveals quorum loss vs survival
+  - name: netem-reorder-corrupt
+    settleMs: 600
+    faults:
+      - type: netem
+        delayMs: 30
+        jitterMs: 10
+        lossPct: 5
+        reorderPct: 10
+    assert: etcd tolerates delay, jitter, loss, and packet reordering

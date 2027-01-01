@@ -9,6 +9,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { parseSpecYaml, runSpecLive, validateSpec } from './runner.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 
@@ -76,24 +77,42 @@ function cmdStatus(asJson) {
 
 function cmdSpec(specPath) {
   const raw = readFileSync(resolve(specPath), 'utf8')
-  const required = ['engine:', 'image:', 'nodes:', 'overlay:', 'branches:']
-  const missing = required.filter(k => !raw.includes(k))
-  if (missing.length) {
-    console.error(`Invalid spec ${specPath}: missing keys ${missing.join(', ')}`)
+  const spec = parseSpecYaml(raw)
+  const v = validateSpec(spec)
+  if (!v.ok) {
+    console.error(`Invalid spec ${specPath}: ${v.errors.join('; ')}`)
     process.exit(1)
   }
-  console.log(JSON.stringify({ ok: true, spec: specPath, dryRun: true, bytes: raw.length }, null, 2))
+  console.log(JSON.stringify({ ok: true, spec: specPath, dryRun: true, plan: v.plan }, null, 2))
 }
 
 function cmdVerify() {
-  const r1 = spawnSync(process.execPath, ['--test', join(HERE, 'mesh', 'vxlan.test.mjs')], { stdio: 'inherit' })
+  const r1 = spawnSync(process.execPath, ['--test', join(HERE, 'mesh', 'vxlan.test.mjs'), join(HERE, 'runner.test.mjs')], { stdio: 'inherit' })
   if (r1.status !== 0) process.exit(r1.status ?? 1)
   const py = process.platform === 'win32' ? 'python' : 'python3'
   const r2 = spawnSync(py, [join(HERE, 'verify_all.py')], { stdio: 'inherit' })
   process.exit(r2.status ?? 1)
 }
 
-function cmdRun(engine) {
+async function cmdRun(argv) {
+  const si = argv.indexOf('--spec')
+  if (si >= 0) {
+    const specPath = resolve(argv[si + 1] || '')
+    if (argv.includes('--dry-run')) {
+      cmdSpec(specPath)
+      return
+    }
+    if (!process.env.VIRTAX_API || !process.env.VIRTAX_API_KEY) {
+      console.error('Refusing live run: VIRTAX_API and VIRTAX_API_KEY must be set.')
+      process.exit(2)
+    }
+    const oi = argv.indexOf('--out')
+    const outPath = oi >= 0 ? resolve(argv[oi + 1]) : null
+    const report = await runSpecLive(specPath, { outPath })
+    process.exit(report.ok ? 0 : 1)
+  }
+  const ei = argv.indexOf('--engine')
+  const engine = ei >= 0 ? argv[ei + 1] : ''
   const map = {
     etcd: join(HERE, 'etcd', 'live_etcd_vxlan.mjs'),
     redis: join(HERE, 'redis', 'live_redis_vxlan.mjs'),
@@ -101,7 +120,7 @@ function cmdRun(engine) {
     mega: join(HERE, 'live_mega_campaign.mjs'),
   }
   if (!map[engine]) {
-    console.error('Usage: node raftiverse/cli.mjs run --engine etcd|redis|raft|mega')
+    console.error('Usage: node raftiverse/cli.mjs run --spec <file.yaml> [--dry-run] [--out <file>] | --engine etcd|redis|raft|mega')
     process.exit(2)
   }
   if (!process.env.VIRTAX_API || !process.env.VIRTAX_API_KEY) {
@@ -117,10 +136,8 @@ const cmd = argv[0] || 'status'
 if (cmd === 'status') cmdStatus(argv.includes('--json'))
 else if (cmd === 'verify') cmdVerify()
 else if (cmd === 'spec') cmdSpec(argv[1] || '')
-else if (cmd === 'run') {
-  const i = argv.indexOf('--engine')
-  cmdRun(i >= 0 ? argv[i + 1] : '')
-} else {
-  console.error('Usage: node raftiverse/cli.mjs status [--json] | verify | spec <file.yaml> | run --engine etcd|redis|raft|mega')
+else if (cmd === 'run') await cmdRun(argv)
+else {
+  console.error('Usage: node raftiverse/cli.mjs status [--json] | verify | spec <file.yaml> | run --spec <file.yaml> | --engine etcd|redis|raft|mega')
   process.exit(2)
 }

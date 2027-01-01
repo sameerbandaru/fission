@@ -10,18 +10,42 @@ nodes:
   - redis-2
   - redis-3
 branches:
-  - name: diverge-pubsub-continuity
-    fault: none
-    assert: pre-fork SUBSCRIBE receives branch publish; source untouched
-  - name: async-replication-data-loss
-    fault: iptables-partition-primary + failover + rejoin
-    assert: reproduces silent truncation of ACKed write
-  - name: wait-mitigation
-    fault: iptables-partition-primary + WAIT 1 800
-    assert: WAIT returns 0 replicas acked before committing to client
-  - name: primary-power-cut
-    fault: virtax-stop-force primary
-    assert: promoted replica survives and serves new writes
-  - name: kernel-netem-lag
-    fault: tc-netem delay=40ms jitter=10ms loss=5%
-    assert: replication converges cleanly
+  - name: baseline-replicated
+    settleMs: 300
+    faults:
+      - type: none
+    assert: zero-restart Redis primary replicates to both replicas (WAIT=2)
+  - name: primary-isolated-depth2
+    settleMs: 600
+    faults:
+      - type: isolate
+        node: redis-1
+    assert: isolated primary ACK returns WAIT=0 on same connection
+    children:
+      - name: isolated-then-healed
+        settleMs: 1000
+        faults:
+          - type: heal
+        assert: healed depth-2 child restores WAIT=2 replication
+      - name: isolated-then-power-cut
+        settleMs: 800
+        faults:
+          - type: power_cut
+            node: redis-1
+        assert: replica promotion survives hard power-cut
+  - name: asymmetric-replica-link-cut
+    settleMs: 600
+    faults:
+      - type: asymmetric_partition
+        from: redis-1
+        to: redis-2
+    assert: one-way primary->redis-2 drop keeps redis-3 replicating (WAIT=1)
+  - name: netem-loss-reorder
+    settleMs: 500
+    faults:
+      - type: netem
+        delayMs: 25
+        jitterMs: 10
+        lossPct: 5
+        reorderPct: 10
+    assert: Redis replication survives kernel netem loss and reorder

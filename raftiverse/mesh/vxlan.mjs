@@ -64,14 +64,23 @@ export function healCommand(dev = 'vxlan0') {
   return `iptables -F INPUT; iptables -F OUTPUT`
 }
 
-export function netemCommand({ delayMs = 0, jitterMs = 0, lossPct = 0, dev = 'vxlan0' }) {
+export function netemCommand({
+  delayMs = 0, jitterMs = 0, lossPct = 0, reorderPct = 0, corruptPct = 0, duplicatePct = 0, dev = 'vxlan0',
+}) {
+  if (delayMs <= 0 && lossPct <= 0 && reorderPct <= 0 && corruptPct <= 0 && duplicatePct <= 0) {
+    return `tc qdisc del dev ${dev} root 2>/dev/null || true`
+  }
   const parts = ['tc qdisc replace dev', dev, 'root netem']
   if (delayMs > 0) {
     parts.push('delay', `${delayMs}ms`)
     if (jitterMs > 0) parts.push(`${jitterMs}ms`)
+  } else if (reorderPct > 0) {
+    parts.push('delay', '10ms')
   }
   if (lossPct > 0) parts.push('loss', `${lossPct}%`)
-  if (delayMs <= 0 && lossPct <= 0) return `tc qdisc del dev ${dev} root 2>/dev/null || true`
+  if (reorderPct > 0) parts.push('reorder', `${reorderPct}%`, '50%')
+  if (corruptPct > 0) parts.push('corrupt', `${corruptPct}%`)
+  if (duplicatePct > 0) parts.push('duplicate', `${duplicatePct}%`)
   return parts.join(' ')
 }
 
