@@ -1,0 +1,180 @@
+{
+  "project": "Raftiverse-Showdown",
+  "evidenceSource": "live-virtax",
+  "build": "8c7846ee18fee6db",
+  "date": "2027-01-01T05:49:41.531Z",
+  "runId": "sdn-c28f38",
+  "etcdPreVoteShowdown": {
+    "preVoteFalse": {
+      "preVote": false,
+      "leader": "etcd-2",
+      "isolatedFollower": "etcd-1",
+      "termBefore": 2,
+      "termDuring": 2,
+      "termAfter": 12,
+      "termDelta": 10,
+      "serializableRead": {
+        "ok": true,
+        "val": "v0"
+      },
+      "linearizableRead": {
+        "ok": false,
+        "val": "",
+        "rejected": true
+      },
+      "healedLinearizableRead": {
+        "ok": true,
+        "val": "v1-committed"
+      },
+      "initial": {
+        "reg": "v0"
+      },
+      "historySerializable": [
+        {
+          "id": "w-committed",
+          "op": "write",
+          "key": "reg",
+          "val": "v1-committed",
+          "inv": 3757.73,
+          "ret": 3803.99,
+          "ok": true
+        },
+        {
+          "id": "r-serializable",
+          "op": "read",
+          "key": "reg",
+          "val": "v0",
+          "inv": 3804.02,
+          "ret": 3820.8,
+          "ok": true
+        }
+      ],
+      "historyLinearizable": [
+        {
+          "id": "w-committed",
+          "op": "write",
+          "key": "reg",
+          "val": "v1-committed",
+          "inv": 3757.73,
+          "ret": 3803.99,
+          "ok": true
+        },
+        {
+          "id": "r-linearizable",
+          "op": "read",
+          "key": "reg",
+          "val": "",
+          "inv": 3820.82,
+          "ret": 6836.76,
+          "ok": false
+        },
+        {
+          "id": "r-healed-lin",
+          "op": "read",
+          "key": "reg",
+          "val": "v1-committed",
+          "inv": 8046.8,
+          "ret": 8666.54,
+          "ok": true
+        }
+      ]
+    },
+    "preVoteTrue": {
+      "preVote": true,
+      "leader": "etcd-3",
+      "isolatedFollower": "etcd-1",
+      "termBefore": 2,
+      "termDuring": 2,
+      "termAfter": 2,
+      "termDelta": 0,
+      "serializableRead": {
+        "ok": true,
+        "val": "v0"
+      },
+      "linearizableRead": {
+        "ok": false,
+        "val": "",
+        "rejected": true
+      },
+      "healedLinearizableRead": {
+        "ok": true,
+        "val": "v1-committed"
+      },
+      "initial": {
+        "reg": "v0"
+      },
+      "historySerializable": [
+        {
+          "id": "w-committed",
+          "op": "write",
+          "key": "reg",
+          "val": "v1-committed",
+          "inv": 3681.35,
+          "ret": 3703.58,
+          "ok": true
+        },
+        {
+          "id": "r-serializable",
+          "op": "read",
+          "key": "reg",
+          "val": "v0",
+          "inv": 3703.6,
+          "ret": 3719.52,
+          "ok": true
+        }
+      ],
+      "historyLinearizable": [
+        {
+          "id": "w-committed",
+          "op": "write",
+          "key": "reg",
+          "val": "v1-committed",
+          "inv": 3681.35,
+          "ret": 3703.58,
+          "ok": true
+        },
+        {
+          "id": "r-linearizable",
+          "op": "read",
+          "key": "reg",
+          "val": "",
+          "inv": 3719.53,
+          "ret": 6736.99,
+          "ok": false
+        },
+        {
+          "id": "r-healed-lin",
+          "op": "read",
+          "key": "reg",
+          "val": "v1-committed",
+          "inv": 7947.38,
+          "ret": 7984.85,
+          "ok": true
+        }
+      ]
+    },
+    "preVoteReducedTermChurn": true
+  },
+  "redisThreeWayShowdown": {
+    "capturePauseMs": 201.36,
+    "bareAsync": {
+      "writeAck": "OK",
+      "afterRejoin": "new-primary-wins",
+      "silentLoss": true
+    },
+    "waitSameConn": {
+      "replicasAcked": 0,
+      "protected": true
+    },
+    "minReplicasToWrite": {
+      "response": "NOREPLICAS Not enough good replicas to write.",
+      "serverRejectedBeforeAck": true
+    }
+  },
+  "ok": true,
+  "cleanup": {
+    "errors": [],
+    "match": true,
+    "poolUsedAfter": 0
+  }
+}

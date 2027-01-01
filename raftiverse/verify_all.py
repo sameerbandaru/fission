@@ -5,6 +5,7 @@ import os
 import re
 import sys
 
+from linearizability import check_linearizability
 from verify import verify_universe
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -76,6 +77,25 @@ def main():
             ok(f"{tag}:ok-depth2-zero-restart", rr.get("ok") is True and rr.get("maxDepthExecuted") == 2 and rr.get("allZeroRestart") is True)
             ok(f"{tag}:branches", len(rr.get("branches") or []) == exp_branches)
             ok(f"{tag}:cleanup", rcl.get("match") is True and rcl.get("poolUsedAfter") == 0 and len(rcl.get("errors") or []) == 0)
+
+    # 1d. Counterfactual production config showdown + standalone linearizability proof
+    sd_path = os.path.join(HERE, "evidence-showdown-live.json")
+    if os.path.exists(sd_path):
+        clean, sd = check_file_no_secrets(sd_path)
+        pv = sd.get("etcdPreVoteShowdown") or {}
+        pv_off = pv.get("preVoteFalse") or {}
+        pv_on = pv.get("preVoteTrue") or {}
+        rd3 = sd.get("redisThreeWayShowdown") or {}
+        scl = sd.get("cleanup") or {}
+        off_ser = check_linearizability(pv_off.get("historySerializable") or [], pv_off.get("initial"))
+        off_lin = check_linearizability(pv_off.get("historyLinearizable") or [], pv_off.get("initial"))
+        on_ser = check_linearizability(pv_on.get("historySerializable") or [], pv_on.get("initial"))
+        on_lin = check_linearizability(pv_on.get("historyLinearizable") or [], pv_on.get("initial"))
+        ok("showdown:no-secrets", clean)
+        ok("showdown:etcd-prevote-stops-term-churn", pv_off.get("termDelta", 0) > pv_on.get("termDelta", 0), f"off=+{pv_off.get('termDelta')} on=+{pv_on.get('termDelta')}")
+        ok("showdown:linearizability-checker-verdicts", (not off_ser["linearizable"]) and off_lin["linearizable"] and (not on_ser["linearizable"]) and on_lin["linearizable"])
+        ok("showdown:redis-3way", (rd3.get("bareAsync") or {}).get("silentLoss") is True and (rd3.get("waitSameConn") or {}).get("protected") is True and (rd3.get("minReplicasToWrite") or {}).get("serverRejectedBeforeAck") is True)
+        ok("showdown:cleanup", scl.get("match") is True and scl.get("poolUsedAfter") == 0 and len(scl.get("errors") or []) == 0)
 
     # 2. Mega-campaign (20/20 Go Raft + 60-VM CoW + live split-brain)
     mega_path = os.path.join(HERE, "evidence-mega-live.json")
