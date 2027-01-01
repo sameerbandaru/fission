@@ -4,7 +4,7 @@
 
 **Zero PostgreSQL.** Raftiverse is a reusable **zero-restart TCP-preserving multi-VM consensus & replication fault-space explorer** on **stock Virtax 0.1.21**. One kernel overlay library ([mesh/vxlan.mjs](mesh/vxlan.mjs)), one executable YAML depth-2 fault-tree runner ([runner.mjs](runner.mjs) / [cli.mjs](cli.mjs)), one standalone Wing & Gong linearizability checker ([linearizability.py](linearizability.py)), and declarative YAML specs ([specs/](specs/)) drive **three unmodified production engines** — **Kubernetes `etcd` v3.5.17**, **Redis 7**, and **NATS JetStream v2.10.22** — with **zero restart and preserved kernel TCP sockets** over pure Linux kernel `VXLAN` (`tc netem` + `iptables`), plus a static Go Raft KV cluster (`fsync` WAL + CRC32 fault switch) checking **5 formal safety invariants** and **12,500 fault schedules**.
 
-Open the live interactive dashboard on **[GitHub Pages](https://sameerbandaru.github.io/fission/)** or open [explorer-live.html](explorer-live.html) directly in any browser (offline, **6-tab dashboard** with interactive `2³` power-cut toggles, zero external dependencies).
+Open the live interactive dashboard on **[GitHub Pages](https://sameerbandaru.github.io/fission/)** or open [explorer-live.html](explorer-live.html) directly in any browser (offline, **8-tab dashboard** with interactive `2³` power-cut toggles, zero external dependencies).
 
 ## Live Virtax 0.1.21 Headlines (All Zero-Leak, Zero-Asterisk Verified)
 
@@ -37,9 +37,11 @@ Open the live interactive dashboard on **[GitHub Pages](https://sameerbandaru.gi
 
 ## Product CLI, Reusable Mesh & Declarative Specs
 
-- **Reusable overlay library:** [mesh/vxlan.mjs](mesh/vxlan.mjs) — `buildOverlayConfig`, `vxlanSetupCommand`, `vxlanRebindCommand`, `freezeCommand`, `unfreezeCommand`, `partitionCommand`, `healCommand`, `netemCommand`, `createMeshCluster`, `captureMeshCluster`, `inspectSockets`, `destroyOwned` (covered by [mesh/vxlan.test.mjs](mesh/vxlan.test.mjs)).
-- **Unified CLI:** [cli.mjs](cli.mjs) — `status [--json]`, `verify`, `spec <file.yaml>`, `run --engine etcd|redis|raft|mega` (live execution refuses to run without `VIRTAX_API` + `VIRTAX_API_KEY`).
-- **Declarative specs:** [specs/etcd-vxlan.yaml](specs/etcd-vxlan.yaml) and [specs/redis-failover.yaml](specs/redis-failover.yaml).
+- **Reusable overlay library:** [mesh/vxlan.mjs](mesh/vxlan.mjs) — `buildOverlayConfig`, `vxlanSetupCommand`, `vxlanRebindCommand`, `freezeCommand`, `unfreezeCommand`, `partitionCommand`, `healCommand`, `netemCommand`, `createMeshCluster`, fail-closed `captureMeshCluster` (`Promise.allSettled` + `finally` unfreeze), `inspectSockets`, `destroyOwned`, plus strict shell-injection validators (covered by [mesh/vxlan.test.mjs](mesh/vxlan.test.mjs)).
+- **Shared config & engine adapters:** [config.mjs](config.mjs) (`getRegistryCredential`, `loadVirtaxConnect`, `loadInventory`, `pct`, `statsOf` — no hardcoded `rgc_` credential IDs in source; live runs require `VIRTAX_API`, `VIRTAX_API_KEY`, and `FISSION_REGISTRY_CREDENTIAL`) and [engines/index.mjs](engines/index.mjs) (`resolveEngineFamily`, `bootEtcd`/`probeEtcd`, `bootRedis`/`probeRedis`, `bootNats`/`probeNats`).
+- **Executable YAML runner & linearizability checker:** [runner.mjs](runner.mjs) (supports `etcd*`, `redis*`, `nats*`, recursive depth-2 branching, `expect:` structured assertions via `evaluateExpect`, and live `minimizeFaults`; covered by [runner.test.mjs](runner.test.mjs)) and [linearizability.py](linearizability.py) (returns explicit `status: "linearizable" | "non_linearizable" | "unknown"` on truncation and supports `indeterminate` writes; covered by [test_linearizability.py](test_linearizability.py)).
+- **Unified CLI:** [cli.mjs](cli.mjs) — `status [--json]`, `verify`, `spec <file.yaml>`, `run --spec <file.yaml> [--dry-run] [--out <file>]`, and `run --engine etcd|redis|nats|raft|mega`.
+- **Declarative specs:** [specs/etcd-vxlan.yaml](specs/etcd-vxlan.yaml), [specs/redis-failover.yaml](specs/redis-failover.yaml), and [specs/nats-jetstream.yaml](specs/nats-jetstream.yaml).
 
 ## Architecture
 
@@ -47,34 +49,49 @@ Open the live interactive dashboard on **[GitHub Pages](https://sameerbandaru.gi
 flowchart LR
   CLI["cli.mjs + specs/*.yaml"] --> MESH["mesh/vxlan.mjs<br/>VXLAN L2/L3 + FDB rebind + iptables + tc netem"]
   subgraph K["Zero-Restart Production Engines (Stock Virtax 0.1.21)"]
-    E["etcd v3.5.17 (3 VMs)<br/>20/20 @ 372 ms med · stale --consistency=s"]
-    R["Redis 7 (3 VMs)<br/>20/20 @ 581 ms med · ACK loss + WAIT 1 800"]
+    E["etcd v3.5.17 (3 VMs)<br/>20/20 @ 372 ms med · pre-vote +10→0"]
+    R["Redis 7 (3 VMs)<br/>20/20 @ 581 ms med · ACK loss + AOF"]
+    N["NATS JS 2.10 (3 VMs)<br/>20/20 @ 610 ms med · R3 vs R1"]
   end
   MESH --> E
   MESH --> R
+  MESH --> N
   subgraph G["Go Raft Fault-Space Explorer (CRC32 Switch)"]
     N1[node-1..3<br/>fsync WAL] <-->|framed RPC| SW[switch VM<br/>hold/drop/dup/partition]
   end
-  G -. "20/20 @ 1.93s · 60 VMs (9.41× RAM)" .-> V[verify.py / verify_all.py]
+  G -. "20/20 @ 1.93s · 60 VMs (9.41× RAM)" .-> V[verify.py / verify_all.py (88/88)]
   E -. "evidence JSON" .-> V
   R -. "evidence JSON" .-> V
+  N -. "evidence JSON" .-> V
 ```
 
 ## Honest Limits
 
-- **Stock Virtax 0.1.21** — no kernel/VMM/eBPF fork. TCP preservation for unmodified `etcd` v3.5.17 and Redis 7 uses the guest kernel's native `VXLAN` L2/L3 overlay (static MAC/ARP + live `bridge fdb replace` rebinding across forks) and `iptables`/`tc netem` for kernel-level freeze and fault injection.
+- **Stock Virtax 0.1.21** — no kernel/VMM/eBPF fork. TCP preservation for unmodified `etcd` v3.5.17, Redis 7, and NATS JetStream v2.10.22 uses the guest kernel's native `VXLAN` L2/L3 overlay (static MAC/ARP + live `bridge fdb replace` rebinding across forks) and `iptables`/`tc netem` for kernel-level freeze and fault injection.
+- `point.pin()` was accepted on `worker-0`, with `pinned.on` still `[]` at `+600 ms` during the async worker fetch (shown honestly as `ASYNC PENDING` in the explorer).
 - The Go Raft fault-matrix uses a cooperative CRC32 framed switch (`switch:8001`) for exact deterministic RPC frame holding and replay.
-- `cluster.totals.memoryUsed` lags behind live demand-paged RSS on Virtax 0.1.21; host `/proc/meminfo` `MemAvailable` is used for real CoW RAM measurements.
+- `cluster.totals.memoryUsed` lags behind live demand-paged RSS during bursts faster than 10 s due to `measure::EVERY = Duration::from_secs(10)` in `boxd-sh/virtax` `v0.1.30` ([virtax-telemetry-finding.md](../docs/virtax-telemetry-finding.md)).
+- The 7 bespoke `live_*.mjs` campaign scripts predate `engines/index.mjs`; live runs require `VIRTAX_API`, `VIRTAX_API_KEY`, and `FISSION_REGISTRY_CREDENTIAL` in the host environment.
 
 ## Reproduce Locally (Zero Cloud Spend)
 
 ```sh
 node raftiverse/cli.mjs status
-node raftiverse/cli.mjs verify
+node raftiverse/cli.mjs verify          # 13/13 Node tests + 88/88 verify_all.py checks
 node raftiverse/cli.mjs spec raftiverse/specs/etcd-vxlan.yaml
 node raftiverse/cli.mjs spec raftiverse/specs/redis-failover.yaml
+node raftiverse/cli.mjs spec raftiverse/specs/nats-jetstream.yaml
 cd raftiverse/node && go test -v ./... && CGO_ENABLED=0 go build -o ../raft-node .
-cd .. && python3 -m unittest test_verify -v
+cd .. && python3 -m unittest test_verify test_verify_all test_linearizability -v
 python3 verify_all.py
 python3 build_explorer.py evidence-live-virtax.json explorer-live.html
+```
+
+Live runs require authorized Virtax credentials on the host:
+
+```sh
+export VIRTAX_API=<virtax-api-host>
+export VIRTAX_API_KEY=<operator-key>
+export FISSION_REGISTRY_CREDENTIAL=<registry-credential-id>
+node raftiverse/cli.mjs run --spec raftiverse/specs/etcd-vxlan.yaml
 ```

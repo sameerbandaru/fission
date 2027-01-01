@@ -1,5 +1,22 @@
 # 07 / Video demo script (≤ 180 seconds)
 
+## Headline Script — Raftiverse (use this for F35 submission)
+
+**Live site:** `https://sameerbandaru.github.io/fission/` (no install, 8 tabs, all recorded from Virtax 0.1.21 with `poolUsed after = 0 B`).
+
+| Time | On screen | Narration |
+|---|---|---|
+| **0:00–0:20** | GitHub Pages **Overview** tab: title + 6 KPI cards + inline architecture SVG. | "Raftiverse runs unmodified etcd, Redis 7, and NATS JetStream clusters over a reusable kernel VXLAN mesh on stock Virtax. Every fork keeps the exact same PIDs and open kernel TCP sockets with zero restarts." |
+| **0:20–0:55** | Click the **Interactive 2³ Power-Cut Matrix** presets (`1 node` → `2 nodes (quorum loss)` → `All 3 down`). | "From one zero-restart cut per engine, we power-cut all 7 non-empty node subsets — 21 live Virtax worlds. etcd and NATS R3 survive every 1-node cut and block writes on every 2-node cut; Redis with WAIT 2 promotes cleanly even down to 1 survivor." |
+| **0:55–1:30** | Scroll to **Find → Shrink → Fix** trace pills (`4 → 1` step, `RED → GREEN`). | "Our delta debugger runs live Virtax forks to shrink noisy faults down to the minimal reproducer, then replays it against the fixed config — etcd `--pre-vote=true` drops term churn from +2 to +0, and Redis `min-replicas-to-write 1` rejects with NOREPLICAS before ACK." |
+| **1:30–2:05** | Click **Virtax Native APIs (11/11)** tab. | "Beyond capture and fork, we proved 11 native `docs.virtax.dev` primitives live on unmodified etcd: 13 ms hypervisor pause-capture, 3-VM hibernate in 434 ms and wake in 217 ms keeping TCP sockets open, direct gRPC tunnel into an egress-off VM, machine.fs, hot-plug CoW block copy, +128 MiB live RAM hot-plug, dynamic egress rules, keep/join exec, events.watch, and labels." |
+| **2:05–2:35** | Click **Depth-2 YAML Runner** + **Charts · 60-VM · 12,500** (`scaling.svg` + `cold-vs-warm.svg`). | "Declarative YAML specs run recursive depth-2 trees straight through `cli.mjs`, and 60 simultaneous microVMs share RAM 9.41× over real Linux MemAvailable." |
+| **2:35–2:55** | Terminal: `node raftiverse/cli.mjs status` + `node raftiverse/cli.mjs verify` (`13/13` + `88/88`). | "Everything verifies offline with zero cloud spend: 88/88 Raftiverse checks, 236/236 baseline checks, green CI on ubuntu-latest, and poolUsed back to zero." |
+
+---
+
+## Earlier Phase 7 Baseline Script (PostgreSQL framed contention — retained for history)
+
 **Goal** — In under three minutes, show FISSION's strongest claim: a genuine PostgreSQL response frame is held while another transaction waits on a row lock, then three isolated child universes receive it exactly once and resolve to 600 / 700 / 900 while the source stays blocked at 1,000. Show the live F92 evidence, one reproducible local check, isolation/cleanup, and the limits.
 
 **Evidence this script mirrors:** `docs/evidence/F92-live-virtax-framed.json`, `docs/evidence/F86-local-witness.json`, `docs/evidence/F91-local-framed.json`, `docs/evidence/F85-live-virtax-coordinator.json`, `docs/evidence/F10-live-probe-2026-12-26.json`.

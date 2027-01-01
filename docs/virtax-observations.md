@@ -15,8 +15,7 @@ Virtax 0.1.21 cluster (`build 8c7846ee18fee6db`, Ubuntu 24.04.5, kernel `6.18.0-
 - **Contrast with Linux host accounting:** On the same samples, `/proc/meminfo` `MemAvailable`
   tracked real per-branch physical memory consumption smoothly (~70–87 MiB per added 2-VM
   branch, vs 1,024 MiB logical RAM, plus ~314.6 MiB after the 73.2 MiB bulk write + cache).
-- **Likely cause:** Worker memory reporting appears to update on a slow periodic cadence
-  rather than reflecting synchronous point-in-time demand-paged RSS after machine start/stop.
+- **Root cause (source-verified in `boxd-sh/virtax` `v0.1.30`):** Worker memory reporting reads `/proc/meminfo` correctly, but only on a fixed 10-second timer (`measure::EVERY = Duration::from_secs(10)` in `worker/bin/src/measure.rs`). See [`docs/virtax-telemetry-finding.md`](virtax-telemetry-finding.md) for the full 60-VM wave table and upstream improvement note.
 - **Reproduction:** `node scripts/live_cow_f56.mjs`
 
 ## 2. Clean CoW storage accounting in `cluster.totals.poolUsed`
