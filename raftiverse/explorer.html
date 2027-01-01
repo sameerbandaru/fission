@@ -6,101 +6,151 @@
 <title>Raftiverse · Live Virtax Multi-Engine Consensus &amp; Replication Explorer</title>
 <style>
   :root {
-    --bg: #0b0e14; --panel: #131823; --panel2: #1a2130; --border: #283247;
-    --text: #e6edf7; --muted: #8ea0b8; --accent: #5eead4; --ok: #34d399;
-    --bad: #f87171; --warn: #fbbf24; --t1: #3b82f6; --t2: #a855f7;
-    --t3: #f97316; --t4: #14b8a6; --t5: #ef4444;
+    --bg: #080b10; --panel: #101622; --panel2: #161f30; --border: #253046;
+    --text: #e8eef8; --muted: #8fa3bd; --accent: #5eead4; --ok: #34d399;
+    --bad: #f87171; --warn: #fbbf24; --blue: #60a5fa; --purple: #c084fc;
+    --t1: #3b82f6; --t2: #a855f7; --t3: #f97316; --t4: #14b8a6; --t5: #ef4444;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); }
-  header { padding: 18px 24px; border-bottom: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
-  header h1 { margin: 0; font-size: 20px; letter-spacing: -0.02em; }
-  header .sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
-  .pill { font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--panel2); }
-  .pill.ok { border-color: rgba(52,211,153,.4); color: var(--ok); }
-  .pill.bad { border-color: rgba(248,113,113,.45); color: var(--bad); }
-  .container { max-width: 1300px; margin: 0 auto; padding: 18px 24px 60px; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); line-height: 1.45; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+  header { padding: 18px 24px; border-bottom: 1px solid var(--border); background: linear-gradient(180deg, #0d1422 0%, var(--bg) 100%); display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between; }
+  header h1 { margin: 0; font-size: 21px; letter-spacing: -0.025em; }
+  header .sub { color: var(--muted); font-size: 13px; margin-top: 3px; max-width: 780px; }
+  .pill { font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--panel2); white-space: nowrap; }
+  .pill.ok { border-color: rgba(52,211,153,.45); color: var(--ok); background: rgba(52,211,153,.08); }
+  .pill.bad { border-color: rgba(248,113,113,.5); color: var(--bad); background: rgba(248,113,113,.09); }
+  .pill.warn { border-color: rgba(251,191,36,.45); color: var(--warn); background: rgba(251,191,36,.08); }
+  .pill.info { border-color: rgba(96,165,250,.4); color: var(--blue); background: rgba(96,165,250,.08); }
+  .container { max-width: 1320px; margin: 0 auto; padding: 18px 24px 64px; }
   .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
-  .tab { background: var(--panel); border: 1px solid var(--border); color: var(--muted); padding: 8px 14px; border-radius: 8px; cursor: pointer; font: inherit; font-size: 13px; font-weight: 600; }
+  .tab { background: var(--panel); border: 1px solid var(--border); color: var(--muted); padding: 9px 14px; min-height: 40px; border-radius: 8px; cursor: pointer; font: inherit; font-size: 13px; font-weight: 600; transition: border-color .15s, background .15s, color .15s; }
+  .tab:hover { border-color: var(--accent); color: var(--text); }
   .tab.active { color: var(--bg); background: var(--accent); border-color: var(--accent); }
-  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .tab.danger { background: rgba(248,113,113,.16); border-color: var(--bad); color: #fecaca; }
+  .tab.preset { padding: 6px 11px; min-height: 34px; font-size: 12px; font-weight: 500; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 11px; margin-bottom: 16px; }
   .stat { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
   .stat .label { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
-  .stat .value { font-size: 20px; font-weight: 700; margin-top: 4px; color: var(--accent); }
+  .stat .value { font-size: 21px; font-weight: 700; margin-top: 3px; color: var(--accent); }
   .stat .hint { font-size: 11px; color: var(--muted); margin-top: 2px; }
-  .layout { display: grid; grid-template-columns: 300px 1fr; gap: 16px; }
-  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
-  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 14px; }
+  .card h3 { margin: 0 0 8px; font-size: 15px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .card-sub { font-size: 12px; color: var(--muted); margin: -2px 0 10px; }
   .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; }
+  .layout { display: grid; grid-template-columns: 300px 1fr; gap: 16px; }
+  .nodes { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-top: 10px; }
+  .node { background: var(--panel2); border: 1px solid var(--border); border-radius: 9px; padding: 13px; }
+  .node.killed { border-style: dashed; border-color: rgba(248,113,113,.75); background: rgba(248,113,113,.06); }
+  .node.survived { border-color: rgba(52,211,153,.5); }
+  .node h4 { margin: 0 0 7px; font-size: 14px; display: flex; justify-content: space-between; gap: 8px; align-items: center; }
   .u-list { display: flex; flex-direction: column; gap: 8px; }
   .u-btn { width: 100%; text-align: left; background: var(--panel2); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 10px 12px; cursor: pointer; font: inherit; }
   .u-btn:hover, .u-btn.active { border-color: var(--accent); }
   .u-btn.active { box-shadow: 0 0 0 1px var(--accent) inset; }
-  .u-btn .top { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; font-size: 13px; }
+  .u-btn .top { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; font-size: 13px; align-items: center; }
   .u-btn .meta { font-size: 11px; color: var(--muted); margin-top: 4px; }
-  .nodes { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 12px; }
-  .node { background: var(--panel2); border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
-  .node.killed { opacity: 0.65; border-style: dashed; border-color: var(--bad); }
-  .node h3 { margin: 0 0 6px; font-size: 14px; display: flex; justify-content: space-between; }
   .log-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-  .entry { font-size: 11px; padding: 3px 7px; border-radius: 6px; background: #0d1420; border: 1px solid var(--border); }
+  .entry { font-size: 11px; padding: 3px 7px; border-radius: 6px; background: #0b111d; border: 1px solid var(--border); }
   .entry.t1 { border-color: var(--t1); } .entry.t2 { border-color: var(--t2); }
   .entry.t3 { border-color: var(--t3); } .entry.t4 { border-color: var(--t4); }
   .entry.t5 { border-color: var(--t5); }
   .entry.committed { box-shadow: 0 0 0 1px rgba(52,211,153,.45) inset; }
-  table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
-  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; min-width: 440px; }
+  th, td { text-align: left; padding: 8px 9px; border-bottom: 1px solid var(--border); vertical-align: top; }
   th { color: var(--muted); font-weight: 600; }
-  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-  .ev-rpc\.hold { color: var(--warn); font-weight: 600; }
-  .ev-rpc\.drop { color: var(--bad); }
-  .ev-rpc\.release, .ev-rpc\.duplicate { color: var(--accent); font-weight: 600; }
-  .ev-fault\.partition, .ev-fault\.heal { color: #c084fc; font-weight: 600; }
-  pre { background: #090c11; border: 1px solid var(--border); padding: 10px; border-radius: 8px; overflow: auto; font-size: 12px; margin: 8px 0 0; }
-  .bar-wrap { background: #0d1420; border-radius: 6px; height: 14px; overflow: hidden; margin-top: 4px; }
-  .bar { height: 100%; border-radius: 6px; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  pre { background: #070a0f; border: 1px solid var(--border); padding: 11px; border-radius: 8px; overflow: auto; font-size: 12px; margin: 8px 0 0; }
+  .bar-row { margin-bottom: 10px; }
+  .bar-head { display: flex; justify-content: space-between; font-size: 12px; gap: 10px; }
+  .bar-track { background: #0b111d; border-radius: 6px; height: 14px; overflow: hidden; margin-top: 4px; position: relative; border: 1px solid #1d273b; }
+  .bar-fill { height: 100%; border-radius: 5px; }
+  .arch-wrap { background: #070a0f; border: 1px solid var(--border); border-radius: 10px; padding: 10px; overflow-x: auto; }
+  .arch-wrap svg { display: block; width: 100%; min-width: 720px; height: auto; }
+  .shrink-trial { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; padding: 8px 10px; border-radius: 8px; background: var(--panel2); border: 1px solid var(--border); margin-top: 7px; font-size: 12px; }
+  .step-chip { padding: 3px 8px; border-radius: 6px; font-size: 11px; border: 1px solid var(--border); background: #0b111d; }
+  .step-chip.dropped { text-decoration: line-through; opacity: .45; }
+  .step-chip.kept { border-color: rgba(251,191,36,.6); color: #fde68a; background: rgba(251,191,36,.09); }
+  .step-chip.fixed { border-color: rgba(52,211,153,.55); color: #a7f3d0; background: rgba(52,211,153,.09); }
+  .tree-branch { background: var(--panel2); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 8px; padding: 10px 12px; margin-top: 8px; }
+  .tree-branch.depth2 { margin-left: 24px; border-left-color: var(--purple); background: #131b2b; }
+  .tree-head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 13px; font-weight: 600; }
+  .tree-meta { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .chart-img { width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--border); background: #0b0e14; display: block; }
+  .cmd-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #070a0f; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin-top: 8px; }
+  .cmd-row code { font-size: 12px; color: #dbeafe; overflow-x: auto; white-space: nowrap; }
+  .copy-btn { background: var(--panel2); border: 1px solid var(--border); color: var(--text); border-radius: 6px; padding: 5px 10px; font-size: 11px; font-weight: 600; cursor: pointer; flex-shrink: 0; }
+  .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+  footer { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; color: var(--muted); font-size: 12px; }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+  @media (max-width: 720px) {
+    header, .container { padding-left: 14px; padding-right: 14px; }
+    .grid2 { grid-template-columns: 1fr; }
+    .tree-branch.depth2 { margin-left: 12px; }
+    .tabs { gap: 6px; }
+    .tab { padding: 8px 11px; font-size: 12px; }
+  }
 </style>
 </head>
 <body>
 <header>
   <div>
     <h1>Raftiverse · Live Virtax Consensus Fault-Space Explorer</h1>
-    <div class="sub">Zero PostgreSQL · Unmodified etcd v3.5.17, Redis 7 &amp; NATS JetStream over Reusable Kernel VXLAN · YAML Depth-2 Runner · Durability Matrix</div>
+    <div class="sub">Zero-restart TCP-preserving multi-VM chaos &amp; formal verification on stock Virtax 0.1.21 — unmodified <strong>etcd v3.5.17</strong>, <strong>Redis 7</strong>, and <strong>NATS JetStream v2.10.22</strong> over reusable Linux kernel VXLAN, plus Go Raft (60 VMs · 12,500 schedules).</div>
   </div>
   <div id="header-badges" style="display:flex;gap:8px;flex-wrap:wrap"></div>
 </header>
 <div class="container">
   <div id="stats" class="stats"></div>
-  <div class="tabs">
-    <button class="tab active" data-tab="powercut">Interactive 2³ Power-Cut + Shrink→Fix</button>
-    <button class="tab" data-tab="etcd">etcd v3.5.17 (VXLAN)</button>
-    <button class="tab" data-tab="redis">Redis 7 (VXLAN)</button>
-    <button class="tab" data-tab="nats">NATS JetStream + Chaos</button>
-    <button class="tab" data-tab="scale">20/20 · 60-VM · 12,500</button>
-    <button class="tab" data-tab="raft">Go Raft 12-Universe</button>
+  <div class="tabs" role="tablist" aria-label="Raftiverse views">
+    <button class="tab active" role="tab" id="tab-powercut" aria-selected="true" aria-controls="view-powercut" data-tab="powercut">Overview · 2³ Power-Cut &amp; Shrink→Fix</button>
+    <button class="tab" role="tab" id="tab-runner" aria-selected="false" aria-controls="view-runner" tabindex="-1" data-tab="runner">Depth-2 YAML Runner</button>
+    <button class="tab" role="tab" id="tab-etcd" aria-selected="false" aria-controls="view-etcd" tabindex="-1" data-tab="etcd">etcd v3.5.17</button>
+    <button class="tab" role="tab" id="tab-redis" aria-selected="false" aria-controls="view-redis" tabindex="-1" data-tab="redis">Redis 7</button>
+    <button class="tab" role="tab" id="tab-nats" aria-selected="false" aria-controls="view-nats" tabindex="-1" data-tab="nats">NATS JS &amp; Durability</button>
+    <button class="tab" role="tab" id="tab-scale" aria-selected="false" aria-controls="view-scale" tabindex="-1" data-tab="scale">Charts · 60-VM · 12,500</button>
+    <button class="tab" role="tab" id="tab-raft" aria-selected="false" aria-controls="view-raft" tabindex="-1" data-tab="raft">Go Raft 12-Universe</button>
   </div>
-  <div id="view-powercut"></div>
-  <div id="view-etcd" style="display:none"></div>
-  <div id="view-redis" style="display:none"></div>
-  <div id="view-nats" style="display:none"></div>
-  <div id="view-scale" style="display:none"></div>
-  <div id="view-raft" style="display:none">
+
+  <section id="view-powercut" role="tabpanel" aria-labelledby="tab-powercut"></section>
+  <section id="view-runner" role="tabpanel" aria-labelledby="tab-runner" hidden></section>
+  <section id="view-etcd" role="tabpanel" aria-labelledby="tab-etcd" hidden></section>
+  <section id="view-redis" role="tabpanel" aria-labelledby="tab-redis" hidden></section>
+  <section id="view-nats" role="tabpanel" aria-labelledby="tab-nats" hidden></section>
+  <section id="view-scale" role="tabpanel" aria-labelledby="tab-scale" hidden></section>
+  <section id="view-raft" role="tabpanel" aria-labelledby="tab-raft" hidden>
     <div class="layout">
       <div class="card"><div style="font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:10px">Counterfactual Universes</div><div id="u-list" class="u-list"></div></div>
       <div class="card"><div id="detail"></div></div>
     </div>
-  </div>
+  </section>
+
+  <footer>
+    <span>All numbers shown are recorded from live Virtax 0.1.21 runs (<span class="mono">poolUsed after = 0 B</span>, zero mocks in VXLAN suites).</span>
+    <span style="display:flex;gap:14px;flex-wrap:wrap">
+      <a href="https://github.com/sameerbandaru/fission" target="_blank" rel="noopener">GitHub Repo</a>
+      <a href="https://github.com/sameerbandaru/fission/blob/master/docs/virtax-telemetry-finding.md" target="_blank" rel="noopener">Virtax Telemetry Finding</a>
+      <a href="https://github.com/sameerbandaru/fission/actions/workflows/raftiverse.yml" target="_blank" rel="noopener">CI Workflow</a>
+    </span>
+  </footer>
 </div>
 <script id="embedded-data" type="application/json">null</script>
 <script>
 let DATA = null;
 let SELECTED = 0;
+let KILLED = { 1: true, 2: false, 3: false };
+const TAB_ORDER = ['powercut', 'runner', 'etcd', 'redis', 'nats', 'scale', 'raft'];
 
 function el(tag, attrs = {}, children = []) {
   const n = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
     if (k === 'class') n.className = v;
     else if (k === 'text') n.textContent = v;
+    else if (k === 'html') n.innerHTML = v;
     else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
     else n.setAttribute(k, v);
   }
@@ -108,27 +158,51 @@ function el(tag, attrs = {}, children = []) {
   return n;
 }
 
+function tableWrap(headers, rows) {
+  return el('div', { class: 'table-wrap' }, [
+    el('table', {}, [
+      headers ? el('thead', {}, [el('tr', {}, headers.map(h => el('th', { text: h })))]) : null,
+      el('tbody', {}, rows),
+    ]),
+  ]);
+}
+
+function copyBox(cmd) {
+  const btn = el('button', { class: 'copy-btn', type: 'button', text: 'Copy' });
+  btn.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(cmd);
+    } catch {
+      const ta = el('textarea', { style: 'position:fixed;left:-9999px' });
+      ta.value = cmd;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+    }
+    btn.textContent = 'Copied!';
+    setTimeout(() => { btn.textContent = 'Copy'; }, 1400);
+  });
+  return el('div', { class: 'cmd-row' }, [el('code', { class: 'mono', text: cmd }), btn]);
+}
+
 function renderTop() {
   const badges = document.getElementById('header-badges');
   badges.innerHTML = '';
-  badges.append(el('span', { class: 'pill', text: `source: ${DATA.evidenceSource || 'live-virtax'}` }));
-  if (DATA.build) badges.append(el('span', { class: 'pill mono', text: `virtax: ${DATA.build}` }));
-  badges.append(el('span', { class: 'pill ok', text: 'poolUsed after: 0 B' }));
+  badges.append(el('span', { class: 'pill info', text: `evidence: ${DATA.evidenceSource || 'live-virtax'}` }));
+  if (DATA.build) badges.append(el('span', { class: 'pill mono', text: `virtax ${DATA.build}` }));
+  badges.append(el('span', { class: 'pill ok', text: '81/81 verified · poolUsed after: 0 B' }));
 
   const s = document.getElementById('stats');
   s.innerHTML = '';
-  const vx = DATA.etcdVxlan;
-  const rd = DATA.redisVxlan;
-  const nt = DATA.natsVxlan;
-  const mg = DATA.mega;
-  const ex = DATA.explore;
+  const vx = DATA.etcdVxlan, rd = DATA.redisVxlan, nt = DATA.natsVxlan, mg = DATA.mega, ex = DATA.explore, pm = DATA.powercutMatrix;
   const cards = [
-    ['Zero-Restart etcd', vx ? `${vx.reliability20x3VMs.passed}/${vx.reliability20x3VMs.total}` : 'pending', vx ? `med ${(vx.reliability20x3VMs.restoreStats.medianMs/1000).toFixed(2)}s · same PID+TCP` : ''],
-    ['Zero-Restart Redis 7', rd ? `${rd.reliability20x3VMs.passed}/${rd.reliability20x3VMs.total}` : 'pending', rd ? `med ${(rd.reliability20x3VMs.restoreStats.medianMs/1000).toFixed(2)}s · data-loss+WAIT` : ''],
-    ['Zero-Restart NATS JS', nt ? `${nt.reliability20x3VMs.passed}/${nt.reliability20x3VMs.total}` : 'pending', nt ? `med ${(nt.reliability20x3VMs.restoreStats.medianMs/1000).toFixed(2)}s · R3 vs R1` : ''],
-    ['Go Raft 20/20 Forks', mg ? `${mg.reliability20x4VMs.passed}/20` : '—', mg ? `med ${(mg.reliability20x4VMs.restoreStats.medianMs/1000).toFixed(2)}s · ${mg.coldVsWarmSpeedup}× vs cold` : ''],
-    ['Peak CoW Density', mg ? `${mg.scaling60VMs.peakVMs} VMs` : '—', mg ? `${mg.scaling60VMs.realRamDeltaMiB.toFixed(0)} MiB RAM (${mg.scaling60VMs.sharingRatio}× shared)` : ''],
-    ['Fault Schedules', ex ? `${ex.totalSchedules.toLocaleString()}` : '—', ex ? `safe 2,500/2,500 clean` : ''],
+    ['etcd v3.5.17', vx ? `${vx.reliability20x3VMs.passed}/20` : '—', vx ? `med ${vx.reliability20x3VMs.restoreStats.medianMs} ms · same PID+TCP` : ''],
+    ['Redis 7', rd ? `${rd.reliability20x3VMs.passed}/20` : '—', rd ? `med ${rd.reliability20x3VMs.restoreStats.medianMs} ms · ACK loss+WAIT` : ''],
+    ['NATS JS 2.10', nt ? `${nt.reliability20x3VMs.passed}/20` : '—', nt ? `med ${nt.reliability20x3VMs.restoreStats.medianMs} ms · R3 vs R1` : ''],
+    ['Power-Cut Matrix', pm ? `${pm.totalCases} worlds` : '—', 'all 2³−1 subsets × 3 engines'],
+    ['Peak CoW Density', mg ? `${mg.scaling60VMs.peakVMs} VMs` : '—', mg ? `${mg.scaling60VMs.realRamDeltaMiB.toFixed(0)} MiB RAM (${mg.scaling60VMs.sharingRatio}×)` : ''],
+    ['Fault Schedules', ex ? ex.totalSchedules.toLocaleString() : '—', 'safe 2,500/2,500 clean'],
   ];
   for (const [label, value, hint] of cards) {
     s.append(el('div', { class: 'stat' }, [
@@ -139,60 +213,215 @@ function renderTop() {
   }
 }
 
-let KILLED = { 1: true, 2: false, 3: false };
+function archDiagram() {
+  return el('div', { class: 'card' }, [
+    el('h3', {}, [el('span', { text: 'How Raftiverse Works Under the Hood (Stock Virtax 0.1.21)' }), el('span', { class: 'pill ok', text: 'Zero Engine Patches' })]),
+    el('div', { class: 'arch-wrap', html: `
+<svg viewBox="0 0 920 190" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Raftiverse architecture: CLI and YAML specs drive reusable kernel VXLAN mesh, running unmodified etcd, Redis 7, and NATS JetStream clusters across 21 power-cut worlds, depth-2 recursive branches, and live Find-Shrink-Fix minimization, verified offline.">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#5eead4"/>
+    </marker>
+  </defs>
+  <rect x="10" y="38" width="155" height="114" rx="10" fill="#131b2c" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="87" y="64" text-anchor="middle" fill="#e8eef8" font-size="13" font-weight="700">CLI &amp; YAML Specs</text>
+  <text x="87" y="88" text-anchor="middle" fill="#8fa3bd" font-size="11" font-family="monospace">cli.mjs run --spec</text>
+  <text x="87" y="106" text-anchor="middle" fill="#8fa3bd" font-size="11" font-family="monospace">etcd-vxlan.yaml</text>
+  <text x="87" y="124" text-anchor="middle" fill="#8fa3bd" font-size="11" font-family="monospace">redis-failover.yaml</text>
+  <text x="87" y="141" text-anchor="middle" fill="#8fa3bd" font-size="11" font-family="monospace">nats-jetstream.yaml</text>
+
+  <line x1="165" y1="95" x2="205" y2="95" stroke="#5eead4" stroke-width="2" marker-end="url(#arr)"/>
+
+  <rect x="208" y="24" width="195" height="142" rx="10" fill="#131b2c" stroke="#5eead4" stroke-width="1.5"/>
+  <text x="305" y="50" text-anchor="middle" fill="#5eead4" font-size="13" font-weight="700">mesh/vxlan.mjs</text>
+  <text x="305" y="72" text-anchor="middle" fill="#e8eef8" font-size="11">Reusable Kernel Overlay</text>
+  <text x="305" y="94" text-anchor="middle" fill="#8fa3bd" font-size="10.5" font-family="monospace">bridge fdb replace (0 restart)</text>
+  <text x="305" y="112" text-anchor="middle" fill="#8fa3bd" font-size="10.5" font-family="monospace">iptables freeze &amp; asym cut</text>
+  <text x="305" y="130" text-anchor="middle" fill="#8fa3bd" font-size="10.5" font-family="monospace">tc netem loss/reorder/corrupt</text>
+  <text x="305" y="148" text-anchor="middle" fill="#34d399" font-size="10.5" font-family="monospace">egress: false · poolUsed → 0</text>
+
+  <line x1="403" y1="54" x2="443" y2="44" stroke="#5eead4" stroke-width="1.8" marker-end="url(#arr)"/>
+  <line x1="403" y1="95" x2="443" y2="95" stroke="#5eead4" stroke-width="1.8" marker-end="url(#arr)"/>
+  <line x1="403" y1="136" x2="443" y2="146" stroke="#5eead4" stroke-width="1.8" marker-end="url(#arr)"/>
+
+  <rect x="446" y="16" width="180" height="46" rx="8" fill="#161f30" stroke="#60a5fa" stroke-width="1.3"/>
+  <text x="536" y="36" text-anchor="middle" fill="#e8eef8" font-size="12" font-weight="700">etcd v3.5.17 (3 VMs)</text>
+  <text x="536" y="52" text-anchor="middle" fill="#34d399" font-size="10.5" font-family="monospace">20/20 @ 372 ms · 11/11 TCP</text>
+
+  <rect x="446" y="72" width="180" height="46" rx="8" fill="#161f30" stroke="#f87171" stroke-width="1.3"/>
+  <text x="536" y="92" text-anchor="middle" fill="#e8eef8" font-size="12" font-weight="700">Redis 7 (3 VMs)</text>
+  <text x="536" y="108" text-anchor="middle" fill="#34d399" font-size="10.5" font-family="monospace">20/20 @ 581 ms · ACK+AOF</text>
+
+  <rect x="446" y="128" width="180" height="46" rx="8" fill="#161f30" stroke="#c084fc" stroke-width="1.3"/>
+  <text x="536" y="148" text-anchor="middle" fill="#e8eef8" font-size="12" font-weight="700">NATS JS 2.10 (3 VMs)</text>
+  <text x="536" y="164" text-anchor="middle" fill="#34d399" font-size="10.5" font-family="monospace">20/20 @ 610 ms · R3 vs R1</text>
+
+  <line x1="626" y1="95" x2="668" y2="95" stroke="#5eead4" stroke-width="2" marker-end="url(#arr)"/>
+
+  <rect x="671" y="24" width="236" height="142" rx="10" fill="#131b2c" stroke="#34d399" stroke-width="1.5"/>
+  <text x="789" y="50" text-anchor="middle" fill="#34d399" font-size="13" font-weight="700">Counterfactual Oracles</text>
+  <text x="789" y="74" text-anchor="middle" fill="#e8eef8" font-size="11">21 Live Power-Cut Worlds (2³−1)</text>
+  <text x="789" y="94" text-anchor="middle" fill="#e8eef8" font-size="11">Live Find → Shrink → Fix (4 → 1)</text>
+  <text x="789" y="114" text-anchor="middle" fill="#8fa3bd" font-size="10.5" font-family="monospace">linearizability.py (Wing-Gong)</text>
+  <text x="789" y="132" text-anchor="middle" fill="#8fa3bd" font-size="10.5" font-family="monospace">verify_all.py (81/81 checks)</text>
+  <text x="789" y="150" text-anchor="middle" fill="#fbbf24" font-size="10.5" font-family="monospace">12,500 Go Raft schedules</text>
+</svg>` }),
+  ]);
+}
+
+function renderLatencyBars() {
+  const rows = [];
+  if (DATA.etcdVxlan) rows.push(['etcd v3.5.17 (3 VMs)', DATA.etcdVxlan.cold3VmMs, DATA.etcdVxlan.reliability20x3VMs.restoreStats.medianMs, `${DATA.etcdVxlan.coldVsWarmSpeedup}×`]);
+  if (DATA.redisVxlan) rows.push(['Redis 7 (3 VMs)', DATA.redisVxlan.cold3VmMs, DATA.redisVxlan.reliability20x3VMs.restoreStats.medianMs, `${DATA.redisVxlan.coldVsWarmSpeedup}×`]);
+  if (DATA.natsVxlan) rows.push(['NATS JetStream (3 VMs)', DATA.natsVxlan.cold3VmMs, DATA.natsVxlan.reliability20x3VMs.restoreStats.medianMs, `${DATA.natsVxlan.coldVsWarmSpeedup}×`]);
+  if (DATA.mega) rows.push(['Go Raft KV (4 VMs)', DATA.mega.cold4VmMs, DATA.mega.reliability20x4VMs.restoreStats.medianMs, `${DATA.mega.coldVsWarmSpeedup}×`]);
+  const maxMs = Math.max(...rows.map(r => r[1]), 1);
+  return el('div', { class: 'card' }, [
+    el('h3', {}, [el('span', { text: 'Cold Boot vs Zero-Restart Fork Latency (Median of 20 Live Trials)' }), el('span', { class: 'pill ok', text: '8.4× – 31.3× faster' })]),
+    el('div', { class: 'card-sub', style: 'display:flex;gap:14px;flex-wrap:wrap;align-items:center' }, [
+      el('span', { style: 'display:inline-flex;align-items:center;gap:6px' }, [el('span', { style: 'width:12px;height:8px;border-radius:2px;background:#334155;display:inline-block' }), 'Cold cluster boot']),
+      el('span', { style: 'display:inline-flex;align-items:center;gap:6px' }, [el('span', { style: 'width:12px;height:8px;border-radius:2px;background:#5eead4;display:inline-block' }), 'Zero-restart fork median (n=20)']),
+    ]),
+    ...rows.map(([label, cold, warm, ratio]) => el('div', { class: 'bar-row' }, [
+      el('div', { class: 'bar-head' }, [
+        el('strong', { text: label }),
+        el('span', { class: 'mono', style: 'color:var(--muted)', text: `cold ${(cold/1000).toFixed(2)}s vs fork ${warm} ms (${ratio})` }),
+      ]),
+      el('div', { class: 'bar-track' }, [el('div', { class: 'bar-fill', style: `width:${(cold/maxMs)*100}%;background:#334155` })]),
+      el('div', { class: 'bar-track' }, [el('div', { class: 'bar-fill', style: `width:${Math.max(2, (warm/maxMs)*100)}%;background:#5eead4` })]),
+    ])),
+  ]);
+}
+
+function renderShrinkTrace(title, loop, fixLabel, redCheck) {
+  const prevRef = loop.originalSteps;
+  return el('div', { style: 'margin-top:12px;padding-top:12px;border-top:1px solid var(--border)' }, [
+    el('div', { style: 'display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center' }, [
+      el('strong', { text: title }),
+      el('span', { class: 'pill warn', text: `${loop.originalLen} → ${loop.minimalLen} step (${loop.trials} live Virtax forks)` }),
+    ]),
+    ...(loop.trace || []).map((tr, i) => {
+      const keptSet = new Set(tr.steps);
+      return el('div', { class: 'shrink-trial' }, [
+        el('span', { class: 'mono', style: 'color:var(--muted);min-width:56px', text: `trial ${i+1}` }),
+        ...prevRef.map(st => el('span', { class: 'step-chip mono ' + (keptSet.has(st) ? 'kept' : 'dropped'), text: st })),
+        el('span', { class: 'pill ' + (tr.bug ? 'bad' : 'info'), text: tr.bug ? `RED · ${redCheck(tr)}` : `ok · ${redCheck(tr)}` }),
+      ]);
+    }),
+    el('div', { class: 'shrink-trial', style: 'border-color:rgba(52,211,153,.55);background:rgba(52,211,153,.06)' }, [
+      el('span', { class: 'mono', style: 'color:var(--ok);min-width:56px;font-weight:700', text: 'FIX ✓' }),
+      el('span', { class: 'step-chip mono fixed', text: fixLabel }),
+      ...loop.minimalSteps.map(st => el('span', { class: 'step-chip mono kept', text: st })),
+      el('span', { class: 'pill ok', text: `GREEN · ${redCheck(loop.fixResult)}` }),
+    ]),
+  ]);
+}
 
 function renderPowercut() {
   const root = document.getElementById('view-powercut');
   root.innerHTML = '';
+  root.append(archDiagram());
+
   const pm = DATA.powercutMatrix;
-  const fsf = DATA.findShrinkFix;
   if (pm) {
     const mask = [1, 2, 3].filter(i => KILLED[i]).join('');
-    const btnRow = el('div', { style: 'display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 14px' }, [1, 2, 3].map(i =>
-      el('button', {
-        class: 'tab' + (KILLED[i] ? ' active' : ''),
-        style: KILLED[i] ? 'background:#f87171;border-color:#f87171;color:#0b0e14' : '',
-        text: KILLED[i] ? `⚡ Node ${i}: POWER CUT` : `● Node ${i}: ONLINE`,
-        onclick: () => { KILLED[i] = !KILLED[i]; renderPowercut(); },
-      })
-    ));
+    const btnRow = el('div', { style: 'display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0 10px' }, [
+      ...[1, 2, 3].map(i =>
+        el('button', {
+          type: 'button',
+          'aria-pressed': String(KILLED[i]),
+          class: 'tab' + (KILLED[i] ? ' danger' : ''),
+          text: KILLED[i] ? `⚡ Node ${i}: POWER CUT` : `● Node ${i}: ONLINE`,
+          onclick: () => { KILLED[i] = !KILLED[i]; renderPowercut(); },
+        })
+      ),
+      el('span', { style: 'flex:1' }),
+      ...[
+        ['1 node', { 1: true, 2: false, 3: false }],
+        ['2 nodes (quorum loss)', { 1: true, 2: true, 3: false }],
+        ['All 3 down', { 1: true, 2: true, 3: true }],
+        ['Reset', { 1: false, 2: false, 3: false }],
+      ].map(([lbl, state]) => el('button', {
+        type: 'button', class: 'tab preset', text: lbl,
+        onclick: () => { KILLED = { ...state }; renderPowercut(); },
+      })),
+    ]);
     const grid = el('div', { class: 'nodes' }, ['etcd', 'redis', 'nats'].map(eng => {
       const label = eng === 'etcd' ? 'etcd v3.5.17 (Raft)' : eng === 'redis' ? 'Redis 7 (Async + WAIT 2)' : 'NATS JetStream v2.10 (R3)';
       if (!mask) {
-        return el('div', { class: 'node' }, [
-          el('h3', {}, [el('span', { text: label }), el('span', { class: 'pill ok', text: 'ALL ONLINE' })]),
-          el('div', { class: 'mono', style: 'font-size:12px;color:var(--muted)', text: 'Toggle any node above to inspect its recorded Virtax power-cut outcome.' }),
+        return el('div', { class: 'node survived' }, [
+          el('h4', {}, [el('span', { text: label }), el('span', { class: 'pill ok', text: 'ALL ONLINE' })]),
+          el('div', { class: 'mono', style: 'font-size:12px;color:var(--muted)', text: 'Toggle any node above or pick a preset to inspect its recorded Virtax power-cut world.' }),
         ]);
       }
       const row = (pm.engines[eng]?.cases || []).find(c => c.cutMask === mask);
-      if (!row) return el('div', { class: 'node' }, [el('h3', { text: label }), el('div', { text: 'No record' })]);
-      return el('div', { class: 'node' + (row.available ? '' : ' killed') }, [
-        el('h3', {}, [el('span', { text: label }), el('span', { class: 'pill ' + (row.available ? 'ok' : 'bad'), text: row.available ? 'SURVIVED' : 'OUTAGE' })]),
+      if (!row) return el('div', { class: 'node' }, [el('h4', { text: label }), el('div', { text: 'No record' })]);
+      return el('div', { class: 'node ' + (row.available ? 'survived' : 'killed') }, [
+        el('h4', {}, [el('span', { text: label }), el('span', { class: 'pill ' + (row.available ? 'ok' : 'bad'), text: row.available ? 'SURVIVED' : 'OUTAGE' })]),
         el('div', { class: 'mono', style: 'font-size:12px', text: `killed: {${row.killed.join(', ')}}` }),
-        el('div', { class: 'mono', style: 'font-size:12px;margin-top:4px', text: `dataIntact: ${row.dataIntact} · writeOk: ${row.writeOk}` }),
-        el('div', { class: 'mono', style: 'font-size:11px;color:var(--muted);margin-top:4px', text: `${row.note} · restore ${row.restoreMs} ms · kill ${row.killMs} ms` }),
+        el('div', { class: 'mono', style: 'font-size:12px;margin-top:4px', text: `dataIntact=${row.dataIntact} · writeOk=${row.writeOk}` }),
+        el('div', { class: 'mono', style: 'font-size:11px;color:var(--muted);margin-top:5px', text: `${row.note} · restore ${row.restoreMs} ms · kill ${row.killMs} ms` }),
       ]);
     }));
     root.append(el('div', { class: 'card' }, [
-      el('h3', { style: 'margin:0 0 4px', text: 'Interactive 2³ Power-Cut Matrix (21 Real Recorded Virtax Worlds)' }),
-      el('div', { style: 'font-size:12px;color:var(--muted)', text: 'Toggle any subset of the 3 nodes to inspect what actually happened when those exact microVMs received machine.stop(force=true).' }),
+      el('h3', {}, [el('span', { text: 'Interactive 2³ − 1 Power-Cut Matrix (21 Real Virtax Worlds)' }), el('span', { class: 'pill info', text: mask ? `cutMask: {${mask.split('').join(',')}}` : 'all online' })]),
+      el('div', { class: 'card-sub', text: 'Every toggle maps directly to a recorded machine.stop(force=true) universe forked from one zero-restart VXLAN cut per engine.' }),
       btnRow,
       grid,
     ]));
   }
+
+  const fsf = DATA.findShrinkFix;
   if (fsf) {
-    const e = fsf.etcdPreVoteLoop;
-    const r = fsf.redisMinReplicasLoop;
     root.append(el('div', { class: 'card' }, [
-      el('h3', { style: 'margin:0 0 8px', text: 'Live Closed-Loop Find → Shrink → Fix (Delta Debugging on Real Virtax Forks)' }),
-      el('table', {}, [el('tbody', {}, [
-        ['etcd term churn (RED → SHRINK)', `${e.originalLen} steps → ${e.minimalLen} step [${e.minimalSteps.join(', ')}] in ${e.trials} live trials`, '#fbbf24'],
-        ['etcd fix (--pre-vote=true)', `GREEN — termDelta=+${e.fixResult.delta} (fixed=${e.greenAfterFix})`, '#34d399'],
-        ['Redis ACK loss (RED → SHRINK)', `${r.originalLen} steps → ${r.minimalLen} step [${r.minimalSteps.join(', ')}] in ${r.trials} live trials`, '#fbbf24'],
-        ['Redis fix (min-replicas-to-write 1)', `GREEN — ${r.fixResult.writeAck} (fixed=${r.greenAfterFix})`, '#34d399'],
-      ].map(([k, v, c]) => el('tr', {}, [el('td', { text: k }), el('td', { class: 'mono', style: `color:${c}`, text: v })])))]),
+      el('h3', {}, [el('span', { text: 'Live Closed-Loop Find → Shrink → Fix (Delta Debugging on Virtax)' }), el('span', { class: 'pill ok', text: 'No Mocks' })]),
+      el('div', { class: 'card-sub', text: 'minimizeFaults() runs real forked clusters to shrink noisy multi-step faults down to the minimal reproducer, then replays that exact reproducer against the hardened config.' }),
+      renderShrinkTrace('etcd v3.5.17 · Disruptive Term Churn', fsf.etcdPreVoteLoop, '--pre-vote=true', r => `termDelta=+${r.delta}`),
+      renderShrinkTrace('Redis 7 · Silent ACKed Write Loss', fsf.redisMinReplicasLoop, 'min-replicas-to-write 1', r => r.writeAck.startsWith('NOREPLICAS') ? 'NOREPLICAS rejected' : `ack=${r.writeAck} → ${r.afterVal}`),
     ]));
   }
+
+  root.append(renderLatencyBars());
+
+  root.append(el('div', { class: 'card' }, [
+    el('h3', {}, [el('span', { text: 'Reproduce Locally in One Command (Zero Cloud Spend)' })]),
+    copyBox('npm run judge'),
+    copyBox('node raftiverse/cli.mjs status'),
+    copyBox('node raftiverse/cli.mjs verify'),
+  ]));
+}
+
+function renderRunnerCard(title, r, specCmd) {
+  if (!r) return null;
+  return el('div', { class: 'card' }, [
+    el('h3', {}, [
+      el('span', { text: title }),
+      el('span', { class: 'pill ok', text: `${r.branches.length} branches · depth ${r.maxDepthExecuted} · 0 restarts` }),
+    ]),
+    el('div', { class: 'card-sub mono', text: `root cut: ${r.rootCapturePauseMs} ms · cold 3-VM: ${r.cold3VmMs} ms · total tree: ${r.totalTreeMs} ms · peak VMs: ${r.peakLiveVMs}` }),
+    ...r.branches.map(b => el('div', { class: 'tree-branch' + (b.depth >= 2 ? ' depth2' : '') }, [
+      el('div', { class: 'tree-head' }, [
+        el('span', { text: `${b.depth >= 2 ? '↳ ' : ''}${b.name}` }),
+        el('span', { style: 'display:flex;gap:6px;flex-wrap:wrap' }, [
+          el('span', { class: 'pill info mono', text: `depth ${b.depth}` }),
+          el('span', { class: 'pill ok mono', text: `restore ${b.restoreMs} ms` }),
+          b.childCapturePauseMs ? el('span', { class: 'pill warn mono', text: `child cut ${b.childCapturePauseMs} ms` }) : null,
+        ]),
+      ]),
+      el('div', { class: 'tree-meta mono', text: `samePid=${b.samePid} sameTcp=${b.sameTcp} · faults: ${(b.faults || []).map(f => f.type + (f.node ? `(${f.node})` : f.from ? `(${f.from}→${f.to})` : '')).join(', ')}` }),
+      el('div', { class: 'tree-meta mono', style: 'color:#cbd5e1', text: `probe: ${JSON.stringify(b.probe)}` }),
+    ])),
+    copyBox(specCmd),
+  ]);
+}
+
+function renderRunner() {
+  const root = document.getElementById('view-runner');
+  root.innerHTML = '';
+  root.append(
+    renderRunnerCard('etcd-vxlan.yaml · Executable Depth-2 Fault Tree', DATA.runnerEtcd, 'node raftiverse/cli.mjs run --spec raftiverse/specs/etcd-vxlan.yaml'),
+    renderRunnerCard('redis-failover.yaml · Executable Depth-2 Fault Tree', DATA.runnerRedis, 'node raftiverse/cli.mjs run --spec raftiverse/specs/redis-failover.yaml'),
+  );
 }
 
 function renderEtcd() {
@@ -200,14 +429,10 @@ function renderEtcd() {
   root.innerHTML = '';
   const vx = DATA.etcdVxlan;
   if (!vx) { root.append(el('div', { class: 'card', text: 'No VXLAN etcd evidence embedded.' })); return; }
-  const zr = vx.zeroRestartProof;
-  const sr = vx.serializableStaleReadAnomaly;
-  const wc = vx.watchContinuity;
-  const pc = vx.powerCutLeader;
-  const nm = vx.kernelNetemFault;
+  const zr = vx.zeroRestartProof, sr = vx.serializableStaleReadAnomaly, wc = vx.watchContinuity, pc = vx.powerCutLeader, nm = vx.kernelNetemFault;
   root.append(el('div', { class: 'grid2' }, [
     el('div', { class: 'card' }, [
-      el('h3', { style: 'margin:0 0 8px', text: 'Zero-Restart Kernel VXLAN TCP Survival' }),
+      el('h3', { text: 'Zero-Restart Kernel VXLAN TCP Survival' }),
       el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px' }, [
         el('span', { class: 'pill ' + (zr.samePids ? 'ok' : 'bad'), text: `same PIDs: ${zr.samePids}` }),
         el('span', { class: 'pill ' + (zr.sameMembers ? 'ok' : 'bad'), text: `same member_id: ${zr.sameMembers}` }),
@@ -217,21 +442,17 @@ function renderEtcd() {
       el('pre', { class: 'mono', text: Object.entries(zr.afterBranchA).map(([n, v]) => `${n} pid=${v.pid} term=${v.raftTerm} member=${v.memberId} sockets=${v.tcpPeerSockets.length}\n  ${v.tcpPeerSockets.slice(0,4).join(', ')}`).join('\n') }),
     ]),
     el('div', { class: 'card' }, [
-      el('h3', { style: 'margin:0 0 8px', text: 'Real Faults on Unmodified etcd v3.5.17' }),
-      el('table', {}, [
-        el('tbody', {}, [
-          ['Live pre-fork watch stream', wc.branchAWatchCaughtNewEvent && wc.sourceWatchUntouched ? 'PASS — Branch A received update, source untouched' : 'FAIL', wc.branchAWatchCaughtNewEvent],
-          [`Partitioned ${sr.isolatedNode} (--consistency=s)`, `Returned STALE "${sr.serializableValue}" (anomaly caught!)`, sr.serializableReturnedStale],
-          [`Partitioned ${sr.isolatedNode} (--consistency=l)`, sr.linearizableRejected ? 'Correctly REJECTED' : 'UNEXPECTED', sr.linearizableRejected],
-          ['After heal (--consistency=l)', sr.healedLinearizableValue, sr.healedLinearizableValue === 'v2-majority-committed'],
-          [`Kernel tc netem (${nm.qdisc})`, `${nm.value} (${nm.writeReadMs} ms)`, nm.value === 'survived-5pct-loss'],
-          [`Power-cut leader ${pc.killedLeader} (${pc.killMs} ms)`, `new=${pc.newLeader}, durable=${pc.durableKeySurvived}`, pc.durableKeySurvived],
-          ['20/20 zero-restart 3-VM forks', `med ${vx.reliability20x3VMs.restoreStats.medianMs} ms · p95 ${vx.reliability20x3VMs.restoreStats.p95Ms} ms`, vx.reliability20x3VMs.passed === 20],
-        ].map(([k, v, ok]) => el('tr', {}, [
-          el('td', { text: k }),
-          el('td', { class: 'mono', style: `color:${ok ? '#34d399' : '#f87171'}`, text: v }),
-        ]))),
-      ]),
+      el('h3', { text: 'Real Faults & Pre-Vote Showdown (Unmodified etcd v3.5.17)' }),
+      tableWrap(null, [
+        ['Live pre-fork watch stream', wc.branchAWatchCaughtNewEvent && wc.sourceWatchUntouched ? 'PASS — Branch A received update, source untouched' : 'FAIL', wc.branchAWatchCaughtNewEvent],
+        [`Partitioned ${sr.isolatedNode} (--consistency=s)`, `Returned STALE "${sr.serializableValue}" (linearizability=False)`, sr.serializableReturnedStale],
+        [`Partitioned ${sr.isolatedNode} (--consistency=l)`, sr.linearizableRejected ? 'Correctly REJECTED (linearizability=True)' : 'UNEXPECTED', sr.linearizableRejected],
+        ['After heal (--consistency=l)', sr.healedLinearizableValue, sr.healedLinearizableValue === 'v2-majority-committed'],
+        DATA.showdown ? ['--pre-vote=false vs true', `term +${DATA.showdown.etcdPreVoteShowdown.preVoteFalse.termDelta} churn vs +${DATA.showdown.etcdPreVoteShowdown.preVoteTrue.termDelta} stable`, true] : null,
+        [`Kernel tc netem (${nm.qdisc})`, `${nm.value} (${nm.writeReadMs} ms)`, nm.value === 'survived-5pct-loss'],
+        [`Power-cut leader ${pc.killedLeader} (${pc.killMs} ms)`, `new=${pc.newLeader}, durable=${pc.durableKeySurvived}`, pc.durableKeySurvived],
+        ['20/20 zero-restart 3-VM forks', `med ${vx.reliability20x3VMs.restoreStats.medianMs} ms · p95 ${vx.reliability20x3VMs.restoreStats.p95Ms} ms`, vx.reliability20x3VMs.passed === 20],
+      ].filter(Boolean).map(([k, v, ok]) => el('tr', {}, [el('td', { text: k }), el('td', { class: 'mono', style: `color:${ok ? '#34d399' : '#f87171'}`, text: v })]))),
     ]),
   ]));
 }
@@ -241,13 +462,10 @@ function renderRedis() {
   root.innerHTML = '';
   const rd = DATA.redisVxlan;
   if (!rd) { root.append(el('div', { class: 'card', text: 'No Redis VXLAN evidence embedded.' })); return; }
-  const zr = rd.zeroRestartProof;
-  const ps = rd.pubsubContinuity;
-  const dl = rd.asyncDataLossBug;
-  const wm = rd.waitMitigation;
+  const zr = rd.zeroRestartProof, ps = rd.pubsubContinuity, dl = rd.asyncDataLossBug, wm = rd.waitMitigation;
   root.append(el('div', { class: 'grid2' }, [
     el('div', { class: 'card' }, [
-      el('h3', { style: 'margin:0 0 8px', text: 'Zero-Restart Redis 7 Kernel VXLAN TCP Survival' }),
+      el('h3', { text: 'Zero-Restart Redis 7 Kernel VXLAN TCP Survival' }),
       el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px' }, [
         el('span', { class: 'pill ' + (zr.samePids ? 'ok' : 'bad'), text: `same PIDs: ${zr.samePids}` }),
         el('span', { class: 'pill ' + (zr.sameTcpSockets ? 'ok' : 'bad'), text: `same TCP sockets: ${zr.sameTcpSockets}` }),
@@ -256,21 +474,17 @@ function renderRedis() {
       el('pre', { class: 'mono', text: Object.entries(zr.afterBranchA).map(([n, v]) => `${n} pid=${v.pid} sockets=${v.tcpSockets.length}\n  ${v.tcpSockets.slice(0,4).join(', ')}`).join('\n') }),
     ]),
     el('div', { class: 'card' }, [
-      el('h3', { style: 'margin:0 0 8px', text: 'Unmodified Redis 7 Split-Brain & Counterfactual Fix' }),
-      el('table', {}, [
-        el('tbody', {}, [
-          ['Live pre-fork SUBSCRIBE socket', ps.branchAReceived && ps.sourceClean ? 'PASS — Branch A received PUBLISH, source untouched' : 'FAIL', ps.branchAReceived],
-          ['Partitioned primary SET critical', `ACKed "${dl.writeAckedByPartitionedPrimary}" (before=${dl.valueBeforeDemote})`, true],
-          ['After failover + rejoin', `SILENTLY TRUNCATED to "${dl.valueAfterRejoin}" (BUG CAUGHT!)`, dl.dataLossCaught],
-          [`Counterfactual ${wm.command}`, `Same-conn returned ${wm.replicasAckedUnderPartition} (protected!)${wm.separateConnectionFootgunReturned != null ? ` · separate-conn footgun returned ${wm.separateConnectionFootgunReturned}` : ''}`, wm.protected],
-          [`Primary power-cut (${rd.powerCutPrimary.killMs} ms)`, `promoted value="${rd.powerCutPrimary.promotedValue}"`, rd.powerCutPrimary.promotedValue === 'power-cut-ok'],
-          [`Kernel tc netem (${rd.kernelNetem.qdisc})`, `${rd.kernelNetem.value} (${rd.kernelNetem.convergedMs} ms)`, rd.kernelNetem.value === 'converged-under-loss'],
-          ['20/20 zero-restart 3-VM forks', `med ${rd.reliability20x3VMs.restoreStats.medianMs} ms · p95 ${rd.reliability20x3VMs.restoreStats.p95Ms} ms`, rd.reliability20x3VMs.passed === 20],
-        ].map(([k, v, ok]) => el('tr', {}, [
-          el('td', { text: k }),
-          el('td', { class: 'mono', style: `color:${ok ? '#34d399' : '#f87171'}`, text: v }),
-        ]))),
-      ]),
+      el('h3', { text: 'Unmodified Redis 7 Split-Brain & Counterfactual Mitigations' }),
+      tableWrap(null, [
+        ['Live pre-fork SUBSCRIBE socket', ps.branchAReceived && ps.sourceClean ? 'PASS — Branch A received PUBLISH, source untouched' : 'FAIL', ps.branchAReceived],
+        ['Partitioned primary SET critical', `ACKed "${dl.writeAckedByPartitionedPrimary}" (before=${dl.valueBeforeDemote})`, true],
+        ['After failover + rejoin', `SILENTLY TRUNCATED to "${dl.valueAfterRejoin}" (BUG CAUGHT!)`, dl.dataLossCaught],
+        [`Counterfactual ${wm.command}`, `Same-conn returned ${wm.replicasAckedUnderPartition} · separate-conn footgun returned ${wm.separateConnectionFootgunReturned}`, wm.protected],
+        DATA.showdown ? ['min-replicas-to-write 1', `Rejected BEFORE ACK: ${DATA.showdown.redisThreeWayShowdown.minReplicasToWrite.response}`, true] : null,
+        [`Primary power-cut (${rd.powerCutPrimary.killMs} ms)`, `promoted value="${rd.powerCutPrimary.promotedValue}"`, rd.powerCutPrimary.promotedValue === 'power-cut-ok'],
+        [`Kernel tc netem (${rd.kernelNetem.qdisc})`, `${rd.kernelNetem.value} (${rd.kernelNetem.convergedMs} ms)`, rd.kernelNetem.value === 'converged-under-loss'],
+        ['20/20 zero-restart 3-VM forks', `med ${rd.reliability20x3VMs.restoreStats.medianMs} ms · p95 ${rd.reliability20x3VMs.restoreStats.p95Ms} ms`, rd.reliability20x3VMs.passed === 20],
+      ].filter(Boolean).map(([k, v, ok]) => el('tr', {}, [el('td', { text: k }), el('td', { class: 'mono', style: `color:${ok ? '#34d399' : '#f87171'}`, text: v })]))),
     ]),
   ]));
 }
@@ -278,49 +492,37 @@ function renderRedis() {
 function renderNats() {
   const root = document.getElementById('view-nats');
   root.innerHTML = '';
-  const nt = DATA.natsVxlan;
-  const sd = DATA.showdown;
-  const dur = DATA.durability;
+  const nt = DATA.natsVxlan, dur = DATA.durability;
   if (nt) {
     root.append(el('div', { class: 'card' }, [
-      el('h3', { style: 'margin:0 0 8px', text: '3rd Engine: Unmodified NATS JetStream v2.10.22 (Zero-Restart VXLAN)' }),
+      el('h3', { text: '3rd Engine: Unmodified NATS JetStream v2.10.22 (Zero-Restart VXLAN)' }),
       el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px' }, [
         el('span', { class: 'pill ok', text: `same PIDs: ${nt.zeroRestartProof.samePids}` }),
         el('span', { class: 'pill ok', text: `same TCP routes: ${nt.zeroRestartProof.sameTcpSockets}` }),
         el('span', { class: 'pill ok', text: `20/20 @ ${nt.reliability20x3VMs.restoreStats.medianMs} ms med` }),
       ]),
-      el('table', {}, [el('tbody', {}, [
+      tableWrap(null, [
         ['Stream isolation', `Branch A msgs=${nt.streamIsolation.branchAMessages}, Source msgs=${nt.streamIsolation.sourceMessages}`],
-        ['R3 quorum power-cut', `killed ${nt.r3QuorumPowerCut.killedLeader} (${nt.r3QuorumPowerCut.killMs} ms) -> newLeader=${nt.r3QuorumPowerCut.newLeader}, msg="${nt.r3QuorumPowerCut.survivedMsg}"`],
-        ['R1 single-copy power-cut', `killed ${nt.r1FragilePowerCut.killedHost} (${nt.r1FragilePowerCut.killMs} ms) -> lostOrUnavailable=${nt.r1FragilePowerCut.lostOrUnavailable}`],
-        ['Kernel tc netem', `${nt.kernelNetem.qdisc} -> ok=${nt.kernelNetem.ok} (${nt.kernelNetem.ackMs} ms)`],
-      ].map(([k, v]) => el('tr', {}, [el('td', { text: k }), el('td', { class: 'mono', style: 'color:#34d399', text: v })])))]),
-    ]));
-  }
-  if (sd) {
-    const pv = sd.etcdPreVoteShowdown;
-    const rd3 = sd.redisThreeWayShowdown;
-    root.append(el('div', { class: 'card' }, [
-      el('h3', { style: 'margin:0 0 8px', text: 'Production Config Showdown (etcd Pre-Vote + Redis 3-Way)' }),
-      el('table', {}, [el('tbody', {}, [
-        ['etcd --pre-vote=false', `term ${pv.preVoteFalse.termBefore} → ${pv.preVoteFalse.termAfter} (+${pv.preVoteFalse.termDelta} churn!)`],
-        ['etcd --pre-vote=true', `term ${pv.preVoteTrue.termBefore} → ${pv.preVoteTrue.termAfter} (+${pv.preVoteTrue.termDelta}, stable)`],
-        ['Redis bare async', `ACK="${rd3.bareAsync.writeAck}" → after rejoin="${rd3.bareAsync.afterRejoin}" (silent loss)`],
-        ['Redis SET + WAIT 1 800', `same-conn returned ${rd3.waitSameConn.replicasAcked} replicas`],
-        ['Redis min-replicas-to-write 1', `server rejected BEFORE ACK: ${rd3.minReplicasToWrite.response}`],
-      ].map(([k, v]) => el('tr', {}, [el('td', { text: k }), el('td', { class: 'mono', text: v })])))]),
+        ['R3 quorum power-cut', `killed ${nt.r3QuorumPowerCut.killedLeader} (${nt.r3QuorumPowerCut.killMs} ms) → newLeader=${nt.r3QuorumPowerCut.newLeader}, msg="${nt.r3QuorumPowerCut.survivedMsg}"`],
+        ['R1 single-copy power-cut', `killed ${nt.r1FragilePowerCut.killedHost} (${nt.r1FragilePowerCut.killMs} ms) → lostOrUnavailable=${nt.r1FragilePowerCut.lostOrUnavailable}`],
+        ['Kernel tc netem', `${nt.kernelNetem.qdisc} → ok=${nt.kernelNetem.ok} (${nt.kernelNetem.ackMs} ms)`],
+      ].map(([k, v]) => el('tr', {}, [el('td', { text: k }), el('td', { class: 'mono', style: 'color:#34d399', text: v })]))),
     ]));
   }
   if (dur) {
     const s = dur.redisAofPowerCutMatrix.summary;
     root.append(el('div', { class: 'card' }, [
-      el('h3', { style: 'margin:0 0 8px', text: 'Redis 7 AOF Post-ACK Hard Power-Cut Durability Matrix (3 × 40 = 120 keys/policy)' }),
-      el('table', {}, [el('tbody', {}, [
-        ['appendfsync always', `${s.always.totalSurvived}/${s.always.totalAcked} survived (${s.always.lossPct}% loss)`],
-        ['appendfsync everysec', `${s.everysec.totalSurvived}/${s.everysec.totalAcked} survived (${s.everysec.lossPct}% loss)`],
-        ['appendfsync no', `${s.no.totalSurvived}/${s.no.totalAcked} survived (${s.no.lossPct}% loss)`],
-        ['etcd tc netem chaos', dur.etcdNetemChaos.map(x => `${x.name}: ok=${x.ok}`).join(' · ')],
-      ].map(([k, v]) => el('tr', {}, [el('td', { text: k }), el('td', { class: 'mono', text: v })])))]),
+      el('h3', { text: 'Redis 7 AOF Post-ACK Hard Power-Cut Durability Matrix (3 × 40 = 120 keys/policy)' }),
+      ...['always', 'everysec', 'no'].map(p => el('div', { class: 'bar-row' }, [
+        el('div', { class: 'bar-head' }, [
+          el('strong', { class: 'mono', text: `appendfsync ${p}` }),
+          el('span', { class: 'mono', text: `${s[p].totalSurvived}/${s[p].totalAcked} survived (${s[p].lossPct}% loss)` }),
+        ]),
+        el('div', { class: 'bar-track' }, [
+          el('div', { class: 'bar-fill', style: `width:${(s[p].totalSurvived / s[p].totalAcked) * 100}%;background:${p === 'always' ? '#34d399' : p === 'everysec' ? '#fbbf24' : '#f87171'}` }),
+        ]),
+      ])),
+      el('div', { class: 'card-sub mono', style: 'margin-top:10px', text: `etcd kernel tc netem chaos: ${dur.etcdNetemChaos.map(x => `${x.name}: ok=${x.ok} (${x.ms} ms)`).join(' · ')}` }),
     ]));
   }
 }
@@ -328,60 +530,50 @@ function renderNats() {
 function renderScale() {
   const root = document.getElementById('view-scale');
   root.innerHTML = '';
-  const mg = DATA.mega;
-  const ex = DATA.explore;
-  const mn = DATA.minimized || [];
+  root.append(el('div', { class: 'grid2' }, [
+    el('div', { class: 'card' }, [
+      el('h3', { text: '60-VM Live CoW Scaling (9.41× Real RAM Sharing)' }),
+      el('img', { class: 'chart-img', src: 'charts/scaling.svg', alt: '60-VM CoW scaling chart comparing logical RAM and real Linux MemAvailable', loading: 'lazy' }),
+    ]),
+    el('div', { class: 'card' }, [
+      el('h3', { text: '4-VM Raft Latency: Cold Boot vs Warm Fork (8.43×)' }),
+      el('img', { class: 'chart-img', src: 'charts/cold-vs-warm.svg', alt: 'Cold boot vs warm fork latency chart for 4-VM Go Raft', loading: 'lazy' }),
+    ]),
+  ]));
+  const mg = DATA.mega, ex = DATA.explore, mn = DATA.minimized || [];
   if (mg) {
     const waves = mg.scaling60VMs.waves;
     const maxLog = waves[waves.length - 1].logicalRamMiB;
     root.append(el('div', { class: 'card' }, [
-      el('h3', { style: 'margin:0 0 8px', text: `60-VM Live CoW Scaling (15 × 4-VM Go Raft Clusters) · ${mg.scaling60VMs.sharingRatio}× RAM Sharing` }),
-      el('table', {}, [
-        el('thead', {}, [el('tr', {}, ['Wave', 'VMs', 'Logical RAM', 'Real Host RAM', 'poolUsed', 'Wave Time'].map(h => el('th', { text: h })))]),
-        el('tbody', {}, waves.map(w => el('tr', {}, [
-          el('td', { class: 'mono', text: String(w.wave) }),
-          el('td', { class: 'mono', text: `${w.vms} (${w.clusters}×4)` }),
-          el('td', { class: 'mono', text: `${w.logicalRamMiB} MiB` }),
-          el('td', {}, [
-            el('div', { class: 'mono', text: `${w.realRamDeltaMiB.toFixed(1)} MiB` }),
-            el('div', { class: 'bar-wrap' }, [el('div', { class: 'bar', style: `width:${Math.min(100, (w.realRamDeltaMiB / maxLog) * 100)}%;background:#34d399` })]),
-          ]),
-          el('td', { class: 'mono', text: `${w.poolUsedMiB.toFixed(0)} MiB` }),
-          el('td', { class: 'mono', text: `${w.waveMs} ms` }),
-        ]))),
-      ]),
-    ]));
-    root.append(el('div', { class: 'card' }, [
-      el('h3', { style: 'margin:0 0 8px', text: 'Live Election Safety Split-Brain Proof (Power-Cut + Cold WAL Restart)' }),
-      el('table', {}, [
-        el('thead', {}, [el('tr', {}, ['Mode', 'node-1', 'node-3', 'Split-Brain?'].map(h => el('th', { text: h })))]),
-        el('tbody', {}, (mg.splitBrainProof || []).map(s => el('tr', {}, [
-          el('td', { class: 'mono', text: s.mode }),
-          el('td', { class: 'mono', text: `${s.n1.role}@t${s.n1.term}` }),
-          el('td', { class: 'mono', text: `${s.n3.role}@t${s.n3.term}` }),
-          el('td', { class: 'mono', style: `color:${s.splitBrain ? '#f87171' : '#34d399'}`, text: String(s.splitBrain) }),
-        ]))),
-      ]),
+      el('h3', { text: `Wave-by-Wave 60-VM Measurements (Teardown ${mg.scaling60VMs.teardownMs} ms → poolUsed=0)` }),
+      tableWrap(['Wave', 'VMs', 'Logical RAM', 'Real Host RAM', 'poolUsed', 'Wave Time'], waves.map(w => el('tr', {}, [
+        el('td', { class: 'mono', text: String(w.wave) }),
+        el('td', { class: 'mono', text: `${w.vms} (${w.clusters}×4)` }),
+        el('td', { class: 'mono', text: `${w.logicalRamMiB} MiB` }),
+        el('td', {}, [
+          el('div', { class: 'mono', text: `${w.realRamDeltaMiB.toFixed(1)} MiB` }),
+          el('div', { class: 'bar-track' }, [el('div', { class: 'bar-fill', style: `width:${Math.min(100, (w.realRamDeltaMiB / maxLog) * 100)}%;background:#34d399` })]),
+        ]),
+        el('td', { class: 'mono', text: `${w.poolUsedMiB.toFixed(0)} MiB` }),
+        el('td', { class: 'mono', text: `${w.waveMs} ms` }),
+      ]))),
     ]));
   }
   if (ex) {
     root.append(el('div', { class: 'card' }, [
-      el('h3', { style: 'margin:0 0 8px', text: `Exhaustive Fault-Space Explorer (${ex.totalSchedules.toLocaleString()} Schedules in ${(ex.totalDurationMs/1000).toFixed(1)} s)` }),
-      el('table', {}, [
-        el('thead', {}, [el('tr', {}, ['Mode', 'Schedules', 'Clean', 'Violations Caught', 'Time'].map(h => el('th', { text: h })))]),
-        el('tbody', {}, ex.modes.map(m => el('tr', {}, [
-          el('td', { class: 'mono', text: m.mode }),
-          el('td', { class: 'mono', text: String(m.schedules) }),
-          el('td', { class: 'mono', text: String(m.clean) }),
-          el('td', { class: 'mono', style: `color:${Object.keys(m.violationsByType).length ? '#fbbf24' : '#34d399'}`, text: Object.keys(m.violationsByType).length ? JSON.stringify(m.violationsByType) : '0 violations' }),
-          el('td', { class: 'mono', text: `${(m.durationMs/1000).toFixed(2)} s` }),
-        ]))),
-      ]),
+      el('h3', { text: `Exhaustive Fault-Space Explorer (${ex.totalSchedules.toLocaleString()} Schedules in ${(ex.totalDurationMs/1000).toFixed(1)} s)` }),
+      tableWrap(['Mode', 'Schedules', 'Clean', 'Violations Caught', 'Time'], ex.modes.map(m => el('tr', {}, [
+        el('td', { class: 'mono', text: m.mode }),
+        el('td', { class: 'mono', text: String(m.schedules) }),
+        el('td', { class: 'mono', text: String(m.clean) }),
+        el('td', { class: 'mono', style: `color:${Object.keys(m.violationsByType).length ? '#fbbf24' : '#34d399'}`, text: Object.keys(m.violationsByType).length ? JSON.stringify(m.violationsByType) : '0 violations' }),
+        el('td', { class: 'mono', text: `${(m.durationMs/1000).toFixed(2)} s` }),
+      ]))),
     ]));
   }
   if (mn.length) {
     root.append(el('div', { class: 'card' }, [
-      el('h3', { style: 'margin:0 0 8px', text: 'Delta-Debugging Counterexample Minimizer' }),
+      el('h3', { text: 'Go Raft Delta-Debugging Counterexamples' }),
       el('pre', { class: 'mono', text: mn.map(x => `${x.name}: ${x.originalLen} → ${x.minimalLen} steps (${x.trials} trials) [${x.invariants.join(', ')}]\n  ` + x.minimalSchedule.map(s => s.action + (s.node ? `(${s.node})` : '')).join(' → ')).join('\n\n') }),
     ]));
   }
@@ -393,7 +585,7 @@ function renderList() {
   (DATA.universes || []).forEach((u, idx) => {
     const ok = u.verify ? u.verify.ok : true;
     const invs = (u.verify?.violations || []).map(v => v.invariant);
-    list.append(el('button', { class: 'u-btn' + (idx === SELECTED ? ' active' : ''), onclick: () => { SELECTED = idx; renderList(); renderDetail(); } }, [
+    list.append(el('button', { type: 'button', class: 'u-btn' + (idx === SELECTED ? ' active' : ''), onclick: () => { SELECTED = idx; renderList(); renderDetail(); } }, [
       el('div', { class: 'top' }, [el('span', { text: u.name }), el('span', { class: 'pill ' + (ok ? 'ok' : 'bad'), text: ok ? 'SAFE' : 'VIOLATION' })]),
       el('div', { class: 'meta', text: `mode=${u.mode} · ${u.scenario || ''}` }),
       invs.length ? el('div', { class: 'meta', style: 'color:#f87171', text: [...new Set(invs)].join(', ') }) : null,
@@ -415,13 +607,13 @@ function renderDetail() {
   const nodesWrap = el('div', { class: 'nodes' });
   for (const nid of ['node-1', 'node-2', 'node-3']) {
     const st = (u.finalNodes || {})[nid];
-    if (!st) { nodesWrap.append(el('div', { class: 'node killed' }, [el('h3', {}, [el('span', { text: nid }), el('span', { class: 'pill bad', text: 'POWER-CUT' })])])); continue; }
+    if (!st) { nodesWrap.append(el('div', { class: 'node killed' }, [el('h4', {}, [el('span', { text: nid }), el('span', { class: 'pill bad', text: 'POWER-CUT' })])])); continue; }
     const logRow = el('div', { class: 'log-row' });
     for (const e of (st.log || []).slice(1)) {
       logRow.append(el('span', { class: `entry mono t${Math.min(5, e.term)}${e.index <= st.commitIndex ? ' committed' : ''}`, text: e.command?.kind === 'noop' ? `[${e.index}] t${e.term} noop` : `[${e.index}] t${e.term} ${e.command?.kind}(${e.command?.key}=${e.command?.value})` }));
     }
     nodesWrap.append(el('div', { class: 'node' }, [
-      el('h3', {}, [el('span', { text: nid }), el('span', { class: 'pill', text: `${st.role} · t${st.term}` })]),
+      el('h4', {}, [el('span', { text: nid }), el('span', { class: 'pill', text: `${st.role} · t${st.term}` })]),
       el('div', { class: 'mono', style: 'font-size:12px;color:var(--muted)', text: `commit=${st.commitIndex} walFsync=${st.walFsyncCount} KV=${JSON.stringify(st.kv)}` }),
       logRow,
     ]));
@@ -429,20 +621,35 @@ function renderDetail() {
   d.append(nodesWrap);
 }
 
-document.querySelectorAll('.tab').forEach(btn => btn.addEventListener('click', () => {
-  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
-  const t = btn.dataset.tab;
-  document.getElementById('view-powercut').style.display = t === 'powercut' ? 'block' : 'none';
-  document.getElementById('view-etcd').style.display = t === 'etcd' ? 'block' : 'none';
-  document.getElementById('view-redis').style.display = t === 'redis' ? 'block' : 'none';
-  document.getElementById('view-nats').style.display = t === 'nats' ? 'block' : 'none';
-  document.getElementById('view-scale').style.display = t === 'scale' ? 'block' : 'none';
-  document.getElementById('view-raft').style.display = t === 'raft' ? 'block' : 'none';
-}));
+function activateTab(tabId, focusBtn = false) {
+  for (const t of TAB_ORDER) {
+    const btn = document.getElementById(`tab-${t}`);
+    const panel = document.getElementById(`view-${t}`);
+    const active = t === tabId;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-selected', String(active));
+    btn.tabIndex = active ? 0 : -1;
+    panel.hidden = !active;
+    if (active && focusBtn) btn.focus();
+  }
+}
+
+document.querySelectorAll('[role="tab"]').forEach(btn => {
+  btn.addEventListener('click', () => activateTab(btn.dataset.tab));
+  btn.addEventListener('keydown', e => {
+    const idx = TAB_ORDER.indexOf(btn.dataset.tab);
+    if (e.key === 'ArrowRight') { e.preventDefault(); activateTab(TAB_ORDER[(idx + 1) % TAB_ORDER.length], true); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); activateTab(TAB_ORDER[(idx - 1 + TAB_ORDER.length) % TAB_ORDER.length], true); }
+    else if (e.key === 'Home') { e.preventDefault(); activateTab(TAB_ORDER[0], true); }
+    else if (e.key === 'End') { e.preventDefault(); activateTab(TAB_ORDER[TAB_ORDER.length - 1], true); }
+  });
+});
 
 const embedded = JSON.parse(document.getElementById('embedded-data').textContent);
-if (embedded) { DATA = embedded; renderTop(); renderPowercut(); renderEtcd(); renderRedis(); renderNats(); renderScale(); renderList(); renderDetail(); }
+if (embedded) {
+  DATA = embedded;
+  renderTop(); renderPowercut(); renderRunner(); renderEtcd(); renderRedis(); renderNats(); renderScale(); renderList(); renderDetail();
+}
 </script>
 </body>
 </html>

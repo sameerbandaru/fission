@@ -67,8 +67,8 @@ def write_scaling_svg(mega, out_path):
 
 
 def write_cold_warm_svg(mega, out_path):
-    w, h = 760, 290
-    pad_l, pad_r, pad_t, pad_b = 185, 60, 56, 48
+    w, h = 820, 290
+    pad_l, pad_r, pad_t, pad_b = 235, 70, 56, 48
     pw = w - pad_l - pad_r
     cold = mega["cold4VmMs"]
     pause = mega["capturePause4VmMs"]
