@@ -72,13 +72,15 @@
 <div class="container">
   <div id="stats" class="stats"></div>
   <div class="tabs">
-    <button class="tab active" data-tab="etcd">etcd v3.5.17 (VXLAN)</button>
+    <button class="tab active" data-tab="powercut">Interactive 2³ Power-Cut + Shrink→Fix</button>
+    <button class="tab" data-tab="etcd">etcd v3.5.17 (VXLAN)</button>
     <button class="tab" data-tab="redis">Redis 7 (VXLAN)</button>
     <button class="tab" data-tab="nats">NATS JetStream + Chaos</button>
     <button class="tab" data-tab="scale">20/20 · 60-VM · 12,500</button>
     <button class="tab" data-tab="raft">Go Raft 12-Universe</button>
   </div>
-  <div id="view-etcd"></div>
+  <div id="view-powercut"></div>
+  <div id="view-etcd" style="display:none"></div>
   <div id="view-redis" style="display:none"></div>
   <div id="view-nats" style="display:none"></div>
   <div id="view-scale" style="display:none"></div>
@@ -133,6 +135,62 @@ function renderTop() {
       el('div', { class: 'label', text: label }),
       el('div', { class: 'value', text: value }),
       el('div', { class: 'hint', text: hint }),
+    ]));
+  }
+}
+
+let KILLED = { 1: true, 2: false, 3: false };
+
+function renderPowercut() {
+  const root = document.getElementById('view-powercut');
+  root.innerHTML = '';
+  const pm = DATA.powercutMatrix;
+  const fsf = DATA.findShrinkFix;
+  if (pm) {
+    const mask = [1, 2, 3].filter(i => KILLED[i]).join('');
+    const btnRow = el('div', { style: 'display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 14px' }, [1, 2, 3].map(i =>
+      el('button', {
+        class: 'tab' + (KILLED[i] ? ' active' : ''),
+        style: KILLED[i] ? 'background:#f87171;border-color:#f87171;color:#0b0e14' : '',
+        text: KILLED[i] ? `⚡ Node ${i}: POWER CUT` : `● Node ${i}: ONLINE`,
+        onclick: () => { KILLED[i] = !KILLED[i]; renderPowercut(); },
+      })
+    ));
+    const grid = el('div', { class: 'nodes' }, ['etcd', 'redis', 'nats'].map(eng => {
+      const label = eng === 'etcd' ? 'etcd v3.5.17 (Raft)' : eng === 'redis' ? 'Redis 7 (Async + WAIT 2)' : 'NATS JetStream v2.10 (R3)';
+      if (!mask) {
+        return el('div', { class: 'node' }, [
+          el('h3', {}, [el('span', { text: label }), el('span', { class: 'pill ok', text: 'ALL ONLINE' })]),
+          el('div', { class: 'mono', style: 'font-size:12px;color:var(--muted)', text: 'Toggle any node above to inspect its recorded Virtax power-cut outcome.' }),
+        ]);
+      }
+      const row = (pm.engines[eng]?.cases || []).find(c => c.cutMask === mask);
+      if (!row) return el('div', { class: 'node' }, [el('h3', { text: label }), el('div', { text: 'No record' })]);
+      return el('div', { class: 'node' + (row.available ? '' : ' killed') }, [
+        el('h3', {}, [el('span', { text: label }), el('span', { class: 'pill ' + (row.available ? 'ok' : 'bad'), text: row.available ? 'SURVIVED' : 'OUTAGE' })]),
+        el('div', { class: 'mono', style: 'font-size:12px', text: `killed: {${row.killed.join(', ')}}` }),
+        el('div', { class: 'mono', style: 'font-size:12px;margin-top:4px', text: `dataIntact: ${row.dataIntact} · writeOk: ${row.writeOk}` }),
+        el('div', { class: 'mono', style: 'font-size:11px;color:var(--muted);margin-top:4px', text: `${row.note} · restore ${row.restoreMs} ms · kill ${row.killMs} ms` }),
+      ]);
+    }));
+    root.append(el('div', { class: 'card' }, [
+      el('h3', { style: 'margin:0 0 4px', text: 'Interactive 2³ Power-Cut Matrix (21 Real Recorded Virtax Worlds)' }),
+      el('div', { style: 'font-size:12px;color:var(--muted)', text: 'Toggle any subset of the 3 nodes to inspect what actually happened when those exact microVMs received machine.stop(force=true).' }),
+      btnRow,
+      grid,
+    ]));
+  }
+  if (fsf) {
+    const e = fsf.etcdPreVoteLoop;
+    const r = fsf.redisMinReplicasLoop;
+    root.append(el('div', { class: 'card' }, [
+      el('h3', { style: 'margin:0 0 8px', text: 'Live Closed-Loop Find → Shrink → Fix (Delta Debugging on Real Virtax Forks)' }),
+      el('table', {}, [el('tbody', {}, [
+        ['etcd term churn (RED → SHRINK)', `${e.originalLen} steps → ${e.minimalLen} step [${e.minimalSteps.join(', ')}] in ${e.trials} live trials`, '#fbbf24'],
+        ['etcd fix (--pre-vote=true)', `GREEN — termDelta=+${e.fixResult.delta} (fixed=${e.greenAfterFix})`, '#34d399'],
+        ['Redis ACK loss (RED → SHRINK)', `${r.originalLen} steps → ${r.minimalLen} step [${r.minimalSteps.join(', ')}] in ${r.trials} live trials`, '#fbbf24'],
+        ['Redis fix (min-replicas-to-write 1)', `GREEN — ${r.fixResult.writeAck} (fixed=${r.greenAfterFix})`, '#34d399'],
+      ].map(([k, v, c]) => el('tr', {}, [el('td', { text: k }), el('td', { class: 'mono', style: `color:${c}`, text: v })])))]),
     ]));
   }
 }
@@ -375,6 +433,7 @@ document.querySelectorAll('.tab').forEach(btn => btn.addEventListener('click', (
   document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
   const t = btn.dataset.tab;
+  document.getElementById('view-powercut').style.display = t === 'powercut' ? 'block' : 'none';
   document.getElementById('view-etcd').style.display = t === 'etcd' ? 'block' : 'none';
   document.getElementById('view-redis').style.display = t === 'redis' ? 'block' : 'none';
   document.getElementById('view-nats').style.display = t === 'nats' ? 'block' : 'none';
@@ -383,7 +442,7 @@ document.querySelectorAll('.tab').forEach(btn => btn.addEventListener('click', (
 }));
 
 const embedded = JSON.parse(document.getElementById('embedded-data').textContent);
-if (embedded) { DATA = embedded; renderTop(); renderEtcd(); renderRedis(); renderNats(); renderScale(); renderList(); renderDetail(); }
+if (embedded) { DATA = embedded; renderTop(); renderPowercut(); renderEtcd(); renderRedis(); renderNats(); renderScale(); renderList(); renderDetail(); }
 </script>
 </body>
 </html>

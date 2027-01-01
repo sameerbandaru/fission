@@ -45,6 +45,8 @@ def main():
     data["runnerRedis"] = load_json(os.path.join(HERE, "evidence-runner-redis-live.json"))
     data["showdown"] = load_json(os.path.join(HERE, "evidence-showdown-live.json"))
     data["durability"] = load_json(os.path.join(HERE, "evidence-durability-live.json"))
+    data["powercutMatrix"] = load_json(os.path.join(HERE, "evidence-powercut-matrix-live.json"))
+    data["findShrinkFix"] = load_json(os.path.join(HERE, "evidence-find-shrink-fix-live.json"))
     data["explore"] = load_json(os.path.join(HERE, "evidence-explore-12500.json"))
     data["minimized"] = load_json(os.path.join(HERE, "minimized-counterexamples.json"))
 

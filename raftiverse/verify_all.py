@@ -126,6 +126,29 @@ def main():
         ok("nats-vxlan:20x3-zero-restart", n20.get("passed") == 20 and n20.get("total") == 20, f"{n20.get('passed')}/{n20.get('total')}")
         ok("nats-vxlan:cleanup", ncl.get("match") is True and ncl.get("poolUsedAfter") == 0 and len(ncl.get("errors") or []) == 0)
 
+    # 1g. 21-world 2^3-1 power-cut combination matrix across all 3 engines
+    pcm_path = os.path.join(HERE, "evidence-powercut-matrix-live.json")
+    if os.path.exists(pcm_path):
+        clean, pm = check_file_no_secrets(pcm_path)
+        engs = pm.get("engines") or {}
+        pcl = pm.get("cleanup") or {}
+        ok("powercut-matrix:no-secrets", clean)
+        ok("powercut-matrix:21-cases", all(len((engs.get(e) or {}).get("cases") or []) == 7 for e in ("etcd", "redis", "nats")))
+        ok("powercut-matrix:all-assertions-ok", pm.get("ok") is True and all((pm.get("assertions") or {}).values()))
+        ok("powercut-matrix:cleanup", pcl.get("match") is True and pcl.get("poolUsedAfter") == 0 and len(pcl.get("errors") or []) == 0)
+
+    # 1h. Live closed-loop Find -> Shrink -> Fix delta-debugging proof
+    fsf_path = os.path.join(HERE, "evidence-find-shrink-fix-live.json")
+    if os.path.exists(fsf_path):
+        clean, fd = check_file_no_secrets(fsf_path)
+        el = fd.get("etcdPreVoteLoop") or {}
+        rl = fd.get("redisMinReplicasLoop") or {}
+        fcl = fd.get("cleanup") or {}
+        ok("find-shrink-fix:no-secrets", clean)
+        ok("find-shrink-fix:etcd-shrunk-and-fixed", el.get("redBeforeFix") is True and el.get("greenAfterFix") is True and el.get("minimalLen", 99) < el.get("originalLen", 0))
+        ok("find-shrink-fix:redis-shrunk-and-fixed", rl.get("redBeforeFix") is True and rl.get("greenAfterFix") is True and rl.get("minimalLen", 99) < rl.get("originalLen", 0))
+        ok("find-shrink-fix:cleanup", fcl.get("match") is True and fcl.get("poolUsedAfter") == 0 and len(fcl.get("errors") or []) == 0)
+
     # 2. Mega-campaign (20/20 Go Raft + 60-VM CoW + live split-brain)
     mega_path = os.path.join(HERE, "evidence-mega-live.json")
     clean, m = check_file_no_secrets(mega_path)

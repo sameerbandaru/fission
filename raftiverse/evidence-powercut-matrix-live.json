@@ -1,0 +1,387 @@
+{
+  "project": "Raftiverse-PowerCut-Matrix-21",
+  "evidenceSource": "live-virtax",
+  "build": "8c7846ee18fee6db",
+  "date": "2027-01-01T08:42:48.817Z",
+  "runId": "pcm-94fa90",
+  "totalCases": 21,
+  "engines": {
+    "etcd": {
+      "engine": "etcd",
+      "nodeNames": [
+        "etcd-1",
+        "etcd-2",
+        "etcd-3"
+      ],
+      "capturePauseMs": 889.76,
+      "cases": [
+        {
+          "cutMask": "1",
+          "killed": [
+            "etcd-1"
+          ],
+          "survivors": [
+            "etcd-2",
+            "etcd-3"
+          ],
+          "killMs": 182.63,
+          "restoreMs": 664.76,
+          "available": true,
+          "dataIntact": true,
+          "writeOk": true,
+          "note": "quorum kept"
+        },
+        {
+          "cutMask": "2",
+          "killed": [
+            "etcd-2"
+          ],
+          "survivors": [
+            "etcd-1",
+            "etcd-3"
+          ],
+          "killMs": 224.71,
+          "restoreMs": 578.3,
+          "available": true,
+          "dataIntact": true,
+          "writeOk": true,
+          "note": "quorum kept"
+        },
+        {
+          "cutMask": "3",
+          "killed": [
+            "etcd-3"
+          ],
+          "survivors": [
+            "etcd-1",
+            "etcd-2"
+          ],
+          "killMs": 186.78,
+          "restoreMs": 577.39,
+          "available": true,
+          "dataIntact": true,
+          "writeOk": true,
+          "note": "quorum kept"
+        },
+        {
+          "cutMask": "12",
+          "killed": [
+            "etcd-1",
+            "etcd-2"
+          ],
+          "survivors": [
+            "etcd-3"
+          ],
+          "killMs": 297.65,
+          "restoreMs": 559.53,
+          "available": false,
+          "dataIntact": false,
+          "writeOk": false,
+          "note": "no Raft quorum (linearizable ops blocked)"
+        },
+        {
+          "cutMask": "13",
+          "killed": [
+            "etcd-1",
+            "etcd-3"
+          ],
+          "survivors": [
+            "etcd-2"
+          ],
+          "killMs": 245.71,
+          "restoreMs": 583.57,
+          "available": false,
+          "dataIntact": false,
+          "writeOk": false,
+          "note": "no Raft quorum (linearizable ops blocked)"
+        },
+        {
+          "cutMask": "23",
+          "killed": [
+            "etcd-2",
+            "etcd-3"
+          ],
+          "survivors": [
+            "etcd-1"
+          ],
+          "killMs": 307.85,
+          "restoreMs": 556.14,
+          "available": false,
+          "dataIntact": false,
+          "writeOk": false,
+          "note": "no Raft quorum (linearizable ops blocked)"
+        },
+        {
+          "cutMask": "123",
+          "killed": [
+            "etcd-1",
+            "etcd-2",
+            "etcd-3"
+          ],
+          "survivors": [],
+          "killMs": 294.77,
+          "restoreMs": 599.18,
+          "available": false,
+          "dataIntact": false,
+          "writeOk": false,
+          "note": "all 3 nodes power-cut"
+        }
+      ]
+    },
+    "redis": {
+      "engine": "redis",
+      "nodeNames": [
+        "redis-1",
+        "redis-2",
+        "redis-3"
+      ],
+      "capturePauseMs": 409.37,
+      "cases": [
+        {
+          "cutMask": "1",
+          "killed": [
+            "redis-1"
+          ],
+          "survivors": [
+            "redis-2",
+            "redis-3"
+          ],
+          "killMs": 225.33,
+          "restoreMs": 566.64,
+          "available": true,
+          "dataIntact": true,
+          "writeOk": true,
+          "note": "primary lost -> promoted redis-2 (2 left)"
+        },
+        {
+          "cutMask": "2",
+          "killed": [
+            "redis-2"
+          ],
+          "survivors": [
+            "redis-1",
+            "redis-3"
+          ],
+          "killMs": 226.5,
+          "restoreMs": 556.02,
+          "available": true,
+          "dataIntact": true,
+          "writeOk": true,
+          "note": "primary alive"
+        },
+        {
+          "cutMask": "3",
+          "killed": [
+            "redis-3"
+          ],
+          "survivors": [
+            "redis-1",
+            "redis-2"
+          ],
+          "killMs": 180.56,
+          "restoreMs": 572.93,
+          "available": true,
+          "dataIntact": true,
+          "writeOk": true,
+          "note": "primary alive"
+        },
+        {
+          "cutMask": "12",
+          "killed": [
+            "redis-1",
+            "redis-2"
+          ],
+          "survivors": [
+            "redis-3"
+          ],
+          "killMs": 315.23,
+          "restoreMs": 534.16,
+          "available": true,
+          "dataIntact": true,
+          "writeOk": true,
+          "note": "primary lost -> promoted redis-3 (1 left)"
+        },
+        {
+          "cutMask": "13",
+          "killed": [
+            "redis-1",
+            "redis-3"
+          ],
+          "survivors": [
+            "redis-2"
+          ],
+          "killMs": 251.58,
+          "restoreMs": 526.63,
+          "available": true,
+          "dataIntact": true,
+          "writeOk": true,
+          "note": "primary lost -> promoted redis-2 (1 left)"
+        },
+        {
+          "cutMask": "23",
+          "killed": [
+            "redis-2",
+            "redis-3"
+          ],
+          "survivors": [
+            "redis-1"
+          ],
+          "killMs": 306.91,
+          "restoreMs": 559.75,
+          "available": true,
+          "dataIntact": true,
+          "writeOk": true,
+          "note": "primary alive"
+        },
+        {
+          "cutMask": "123",
+          "killed": [
+            "redis-1",
+            "redis-2",
+            "redis-3"
+          ],
+          "survivors": [],
+          "killMs": 322.66,
+          "restoreMs": 575.57,
+          "available": false,
+          "dataIntact": false,
+          "writeOk": false,
+          "note": "all 3 nodes power-cut"
+        }
+      ]
+    },
+    "nats": {
+      "engine": "nats",
+      "nodeNames": [
+        "nats-1",
+        "nats-2",
+        "nats-3"
+      ],
+      "capturePauseMs": 288.85,
+      "cases": [
+        {
+          "cutMask": "1",
+          "killed": [
+            "nats-1"
+          ],
+          "survivors": [
+            "nats-2",
+            "nats-3"
+          ],
+          "killMs": 216.67,
+          "restoreMs": 542.61,
+          "available": true,
+          "dataIntact": true,
+          "writeOk": true,
+          "note": "R3 quorum kept"
+        },
+        {
+          "cutMask": "2",
+          "killed": [
+            "nats-2"
+          ],
+          "survivors": [
+            "nats-1",
+            "nats-3"
+          ],
+          "killMs": 194.62,
+          "restoreMs": 563.15,
+          "available": true,
+          "dataIntact": true,
+          "writeOk": true,
+          "note": "R3 quorum kept"
+        },
+        {
+          "cutMask": "3",
+          "killed": [
+            "nats-3"
+          ],
+          "survivors": [
+            "nats-1",
+            "nats-2"
+          ],
+          "killMs": 236.68,
+          "restoreMs": 565.1,
+          "available": true,
+          "dataIntact": true,
+          "writeOk": true,
+          "note": "R3 quorum kept"
+        },
+        {
+          "cutMask": "12",
+          "killed": [
+            "nats-1",
+            "nats-2"
+          ],
+          "survivors": [
+            "nats-3"
+          ],
+          "killMs": 251.53,
+          "restoreMs": 570.71,
+          "available": false,
+          "dataIntact": false,
+          "writeOk": false,
+          "note": "no R3 quorum (stream unavailable)"
+        },
+        {
+          "cutMask": "13",
+          "killed": [
+            "nats-1",
+            "nats-3"
+          ],
+          "survivors": [
+            "nats-2"
+          ],
+          "killMs": 263.04,
+          "restoreMs": 586.84,
+          "available": false,
+          "dataIntact": true,
+          "writeOk": false,
+          "note": "no R3 quorum (stream unavailable)"
+        },
+        {
+          "cutMask": "23",
+          "killed": [
+            "nats-2",
+            "nats-3"
+          ],
+          "survivors": [
+            "nats-1"
+          ],
+          "killMs": 254.89,
+          "restoreMs": 561.35,
+          "available": false,
+          "dataIntact": false,
+          "writeOk": false,
+          "note": "no R3 quorum (stream unavailable)"
+        },
+        {
+          "cutMask": "123",
+          "killed": [
+            "nats-1",
+            "nats-2",
+            "nats-3"
+          ],
+          "survivors": [],
+          "killMs": 354.67,
+          "restoreMs": 592.01,
+          "available": false,
+          "dataIntact": false,
+          "writeOk": false,
+          "note": "all 3 nodes power-cut"
+        }
+      ]
+    }
+  },
+  "assertions": {
+    "etcdQuorumOk": true,
+    "redisDataOk": true,
+    "natsQuorumOk": true
+  },
+  "ok": true,
+  "cleanup": {
+    "errors": [],
+    "match": true,
+    "poolUsedAfter": 0
+  }
+}

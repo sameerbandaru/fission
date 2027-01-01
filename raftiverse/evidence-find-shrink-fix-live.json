@@ -1,0 +1,128 @@
+{
+  "project": "Raftiverse-Find-Shrink-Fix-Live",
+  "evidenceSource": "live-virtax",
+  "build": "8c7846ee18fee6db",
+  "date": "2027-01-01T08:43:59.358Z",
+  "runId": "fsf-1d7be0",
+  "etcdPreVoteLoop": {
+    "originalSteps": [
+      "netem_delay_10ms",
+      "netem_dup_2pct",
+      "asym_drop_heartbeats_to_follower",
+      "netem_jitter_5ms"
+    ],
+    "minimalSteps": [
+      "asym_drop_heartbeats_to_follower"
+    ],
+    "originalLen": 4,
+    "minimalLen": 1,
+    "trials": 4,
+    "redBeforeFix": true,
+    "greenAfterFix": true,
+    "fixResult": {
+      "delta": 0,
+      "t0": 2,
+      "t1": 2,
+      "bug": false
+    },
+    "trace": [
+      {
+        "steps": [
+          "netem_delay_10ms",
+          "netem_dup_2pct",
+          "asym_drop_heartbeats_to_follower",
+          "netem_jitter_5ms"
+        ],
+        "delta": 2,
+        "t0": 2,
+        "t1": 4,
+        "bug": true
+      },
+      {
+        "steps": [
+          "asym_drop_heartbeats_to_follower",
+          "netem_jitter_5ms"
+        ],
+        "delta": 2,
+        "t0": 2,
+        "t1": 4,
+        "bug": true
+      },
+      {
+        "steps": [
+          "netem_jitter_5ms"
+        ],
+        "delta": 1,
+        "t0": 2,
+        "t1": 3,
+        "bug": false
+      },
+      {
+        "steps": [
+          "asym_drop_heartbeats_to_follower"
+        ],
+        "delta": 2,
+        "t0": 2,
+        "t1": 4,
+        "bug": true
+      }
+    ]
+  },
+  "redisMinReplicasLoop": {
+    "originalSteps": [
+      "netem_delay_10ms",
+      "asym_drop_r3_to_r2",
+      "isolate_primary",
+      "failover_and_rejoin"
+    ],
+    "minimalSteps": [
+      "failover_and_rejoin"
+    ],
+    "originalLen": 4,
+    "minimalLen": 1,
+    "trials": 3,
+    "redBeforeFix": true,
+    "greenAfterFix": true,
+    "fixResult": {
+      "writeAck": "NOREPLICAS Not enough good replicas to write.",
+      "afterVal": "new-primary-wins",
+      "bug": false
+    },
+    "trace": [
+      {
+        "steps": [
+          "netem_delay_10ms",
+          "asym_drop_r3_to_r2",
+          "isolate_primary",
+          "failover_and_rejoin"
+        ],
+        "writeAck": "OK",
+        "afterVal": "new-primary-wins",
+        "bug": true
+      },
+      {
+        "steps": [
+          "isolate_primary",
+          "failover_and_rejoin"
+        ],
+        "writeAck": "OK",
+        "afterVal": "new-primary-wins",
+        "bug": true
+      },
+      {
+        "steps": [
+          "failover_and_rejoin"
+        ],
+        "writeAck": "OK",
+        "afterVal": "new-primary-wins",
+        "bug": true
+      }
+    ]
+  },
+  "ok": true,
+  "cleanup": {
+    "errors": [],
+    "match": true,
+    "poolUsedAfter": 0
+  }
+}
