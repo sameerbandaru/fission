@@ -199,7 +199,10 @@ class CaptureCycleTests(RelayTestCase):
         thread = threading.Thread(target=seal_app)
         thread.start()
         self.assertTrue(started.wait(1))
-        time.sleep(0.15)
+        self.assertTrue(
+            wait_for(lambda: app.status()["phase"] == "sealed", timeout=5),
+            f"app phase={app.status()['phase']}",
+        )
         self.assertEqual(db.status()["phase"], "armed")
         self.assertNotIn("error", outcome)
         self.assertEqual(app.status()["phase"], "sealed")
