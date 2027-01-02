@@ -12,6 +12,7 @@
 - Python: `test_relay`, `test_framed_relay`, `test_commit_gate`, `scripts.test_preflight`, `test_framed_guest`, `test_framed_witness`, `test_contention`, `test_pg_v3_proxy` all pass against local PostgreSQL.
 - `.github/workflows/fission.yml` now runs the Node, evidence and Python suites in CI alongside the Raftiverse workflow.
 - `npm run test:framed` is hermetic; `npm run test:framed:record` refreshes `docs/evidence/F91-local-framed.json`.
+- The new CI workflow surfaced and fixed one real concurrency defect and two flaky test assumptions: `relay.py`'s pump no longer holds the state lock across blocking `select()` calls (it previously starved `arm`/`seal`/`status` under load), `test_relay.py` waits for seal completion instead of a fixed sleep, and `test_framed_guest.py` locates the retained held frame by sequence rather than buffer position. Python relay suites dropped from ~5 minutes to seconds in CI.
 
 ## 2026-12-29 · F83 and F84
 
