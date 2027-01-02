@@ -88,6 +88,34 @@ test('F94 verifier rejects contradictory Redis wire-frame counterfactual and etc
   }
 })
 
+test('F94 verifier rejects a CRLF-corrupted Virtax patch', () => {
+  const dir = makeFixture(d => {
+    const p = join(d, 'virtax-fork/virtax-v0.1.30-fission-rules17.patch')
+    const text = readFileSync(p, 'utf8').replaceAll('\n', '\r\n')
+    writeFileSync(p, text)
+  })
+  try {
+    const failed = runOnDir(dir).filter(r => !r.pass).map(r => r.name)
+    assert.ok(failed.includes('F94 Virtax v0.1.30 patch completeness'))
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('F94 verifier rejects a patch whose diffstat does not match 43/+2752/-39', () => {
+  const dir = makeFixture(d => {
+    const p = join(d, 'virtax-fork/virtax-v0.1.30-fission-rules17.patch')
+    const text = readFileSync(p, 'utf8')
+    writeFileSync(p, text + '\n+// tampered line\n')
+  })
+  try {
+    const failed = runOnDir(dir).filter(r => !r.pass).map(r => r.name)
+    assert.ok(failed.includes('F94 Virtax v0.1.30 patch completeness'))
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
 test('F94 verifier rejects a Rust test log with any failure', () => {
   const dir = makeFixture(d => {
     const p = join(d, 'docs/evidence/F94-D-rust-tests.txt')

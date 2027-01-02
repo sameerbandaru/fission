@@ -31,6 +31,29 @@ jobs:
       - name: Raftiverse CLI verification
         run: node raftiverse/cli.mjs verify
 
+  virtax-fork:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Check out upstream Virtax v0.1.30
+        uses: actions/checkout@v5
+        with:
+          repository: boxd-sh/virtax
+          ref: v0.1.30
+          path: upstream-virtax
+          persist-credentials: false
+
+      - name: Apply FISSION rules-17 patch and verify diffstat
+        run: |
+          set -euo pipefail
+          node -e "const fs=require('fs'); const s=fs.readFileSync('virtax-fork/virtax-v0.1.30-fission-rules17.patch','utf8'); if (s.includes('\r')) { console.error('patch contains CRLF'); process.exit(1) }"
+          cd upstream-virtax
+          git apply --check ../virtax-fork/virtax-v0.1.30-fission-rules17.patch
+          git apply ../virtax-fork/virtax-v0.1.30-fission-rules17.patch
+          git add -A
+          git diff --cached --numstat | python3 -c "import sys; rows=[line.split('\t') for line in sys.stdin if line.strip()]; assert len(rows)==43, len(rows); assert sum(int(r[0]) for r in rows)==2752; assert sum(int(r[1]) for r in rows)==39; print('patch applies cleanly: 43 files, +2752/-39')"
+
   python:
     runs-on: ubuntu-latest
     steps:

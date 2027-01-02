@@ -139,7 +139,13 @@ export function verifyF94(rootDir, ok) {
     !/[1-9]\d* failed/.test(rustLog)
   ok('F94-D Virtax Rust 1,269-test suite', rustValid)
 
+  const patchLines = patchText ? patchText.split('\n') : []
+  const patchFiles = patchLines.filter(line => line.startsWith('diff --git ')).length
+  const patchAdded = patchLines.filter(line => line.startsWith('+') && !line.startsWith('+++')).length
+  const patchDeleted = patchLines.filter(line => line.startsWith('-') && !line.startsWith('---')).length
   const patchValid = Boolean(patchText) &&
+    !patchText.includes('\r') &&
+    patchFiles === 43 && patchAdded === 2752 && patchDeleted === 39 &&
     patchText.includes('diff --git a/worker/ebpf/src/cut.rs b/worker/ebpf/src/cut.rs') &&
     patchText.includes('VIRTAX_CUT_GATES') &&
     patchText.includes('VIRTAX_CUT_RING') &&
@@ -147,5 +153,6 @@ export function verifyF94(rootDir, ok) {
     patchText.includes('CaptureGroup') &&
     patchText.includes('SEVENTEENTH') &&
     patchText.includes('finalize_ipv4_transport_checksums')
-  ok('F94 Virtax v0.1.30 patch completeness', patchValid)
+  ok('F94 Virtax v0.1.30 patch completeness', patchValid,
+    patchValid ? '' : `files=${patchFiles} +${patchAdded} -${patchDeleted} crlf=${Boolean(patchText?.includes('\r'))}`)
 }

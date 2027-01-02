@@ -12,7 +12,7 @@ Node 22+, npm and Python 3.11+ (`python`). **No install, credentials or cloud sp
 
 ## 0:20 · Inside Virtax `v0.1.30` (`rules 17`)
 
-We forked [`boxd-sh/virtax`](https://github.com/boxd-sh/virtax) `v0.1.30` ([reproducible patch](virtax-fork/virtax-v0.1.30-fission-rules17.patch), **43 files, +2,752/−39**, applies cleanly with `git apply --check`, **`1,269/1,269`** `virtax-cluster` unit & invariant tests passing in [`F94-D-rust-tests.txt`](docs/evidence/F94-D-rust-tests.txt)):
+We forked [`boxd-sh/virtax`](https://github.com/boxd-sh/virtax) `v0.1.30` ([reproducible patch](virtax-fork/virtax-v0.1.30-fission-rules17.patch), **43 files, +2,752/−39**, applies cleanly with `git apply --check`, re-applied and diffstat-checked against upstream `v0.1.30` in CI, **`1,269/1,269`** `virtax-cluster` unit & invariant tests passing in [`F94-D-rust-tests.txt`](docs/evidence/F94-D-rust-tests.txt)):
 
 1. **Native scoped same-IP private networks (`Extern::Isolated { vni }`, `rules 17`):** routes each forked cluster in its own VNI inside Virtax's `VIRTAX_SNETS`/`VIRTAX_STAPS` eBPF maps with no BGP/EVPN fabric (`Reach::Anywhere`). `guest/init` sees `same_link == true`, preserving every open TCP socket on pure `eth0` with zero VXLAN, zero guest NAT, and zero guest changes.
 2. **Worker-owned atomic `CaptureGroup` (`rules 17`):** one Raft change creates all member points together, settles `ready` atomically in `settle_points`, and cascades failure in `fail_point`. A worker rendezvous barrier (`worker/bin/src/work/group_cut.rs`) proves `max(stilled_at_us) < min(resumed_at_us)` and carries an RAII drop guard so caller `kill -9` never strands a paused VM.
