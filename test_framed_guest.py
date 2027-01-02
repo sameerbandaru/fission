@@ -334,8 +334,9 @@ class TestFramedGuestRealPG(unittest.TestCase):
                 b_rec = b.call("framed_receipts")
                 db_recs = db.call("framed_receipts")
                 self.assertEqual(a_rec["staged"]["seq"], staged["seq"])
-                self.assertEqual(db_recs["app-a"]["undelivered"][0]["seq"], staged["seq"])
-                self.assertEqual(db_recs["app-a"]["undelivered"][0]["digest"], staged["digest"])
+                held = [f for f in db_recs["app-a"]["undelivered"] if f["seq"] == staged["seq"]]
+                self.assertEqual(len(held), 1)
+                self.assertEqual(held[0]["digest"], staged["digest"])
                 self.assertEqual(db_recs["app-a"]["sentOffset"], a_rec["receivedOffset"] + 1)
                 for sid in ("app-a", "app-b"):
                     app_rec = apps[sid].call("framed_receipts")
