@@ -395,7 +395,10 @@ async function run() {
     attempts,
     negative,
   }
-  writeFileSync('docs/evidence/F91-local-framed.json', JSON.stringify(report, null, 2) + '\n')
+  if (process.argv.includes('--record')) {
+    writeFileSync('docs/evidence/F91-local-framed.json', JSON.stringify(report, null, 2) + '\n')
+    console.log('F91 evidence written to docs/evidence/F91-local-framed.json')
+  }
   console.log('F91 passed: 3 clean runs, capture fault and quarantine attempts, cleanup empty')
 }
 

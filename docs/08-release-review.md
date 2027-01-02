@@ -52,7 +52,7 @@ true only under the stated limits.
 
 | ID | Claim | Tasks | Artifact / evidence | Reproduction | Expected → observed | Status |
 |---|---|---|---|---|---|---|
-| Q1 | Reproducible local suites: Node, Python, browser and concurrency tests plus Docker image check | F02, F14–F27 | `package.json`, `test_relay.py`, `scripts/test_console.py`, `scripts/test_concurrent.py`, `scripts/check_image.py` | Fresh checkout commands in `README.md` and below | 236 Node, 30 Python, 18 browser, 6 concurrent tests pass; probe/smoke pass; Docker check passes → observed | Verified |
+| Q1 | Reproducible local suites: Node, Python, browser and concurrency tests plus Docker image check (historical counts; current re-verification below) | F02, F14–F27 | `package.json`, `test_relay.py`, `scripts/test_console.py`, `scripts/test_concurrent.py`, `scripts/check_image.py` | Fresh checkout commands in `README.md` and below | 236 Node, 30 Python, 18 browser, 6 concurrent tests pass; probe/smoke pass; Docker check passes → observed | Verified |
 | Q2 | Repeatable live results with every attempt recorded and honest statistics | F31 | `F31-summary.json`, `F31-trial-*-report.json`, `F29-*`, F30 drill reports | Live CLI trials via `scripts/run_service.mjs` | 6 consecutive successes (3×100, 3×125); failed attempts recorded from F30; medians: pause 3.25 s, cold 25.33 s, restored 2.43 s, branch 4.89 s; p95 omitted (<20 samples) → observed | Verified (Narrowed: n=6, single host) |
 | Q3 | Cleanup accounting against baseline inventory and exact resource IDs; foreign resources never deleted | F07, F10, F21, F29, F30 | Inventory checks in `docs/evidence/` (`F07`, `F10`, `F29`, `F30`, `F34`) | `node scripts/inventory.mjs check baseline.json` | `match: true` after every trial; foreign network listed in diff and removed manually → observed | Verified |
 | Q4 | Redacted report with monotonic timings, VM lineage, receipts, proofs, observed outcomes, failed attempts, honest unknowns and inventory diff | F27 | `server/evidence/report.test.mjs`, `F29-*report.json`, `F31-summary.json` | `node --test server/evidence/report.test.mjs`; `report` CLI command | 16 tests pass; live reports have `redacted: true`, timings summaries, `failures`, `unknowns`, inventory diff; secret/ticket scan clean → observed | Verified |
@@ -160,3 +160,22 @@ This addendum records the Phase 7/F92 claim and narrows it honestly. The earlier
 - Local checkpoint: `1addf7f` (`phase7-local-complete`)
 - F92 runner: `7933a93` (`f92-runner-prepared`)
 - F92 live evidence: `50a5df1` (`f92-live`)
+
+### Final local re-verification (2027-01-02)
+
+A clean checkout at `fd646b9` was re-verified from an independent session before the F35 recording. These counts supersede the earlier historical rehearsal table above.
+
+| Check | Result |
+|---|---|
+| `npm ci && npm test` | **355/355** pass (includes the 13 Raftiverse mesh/runner Node tests) |
+| `npm run verify:evidence` | **236/236** pass |
+| `node raftiverse/cli.mjs verify` | **13/13** Node tests + **88/88** verifier |
+| `npm run test:framed` | 3 clean local coordinator runs at 600/700/900, capture-fault and quarantine attempts, empty cleanup |
+| `python -m unittest test_relay test_framed_relay` | **27/27** pass |
+| `python -m unittest test_framed_guest test_framed_witness test_contention test_pg_v3_proxy` | **26/26** pass against a real local PostgreSQL cluster |
+| `python -m unittest test_commit_gate scripts.test_preflight` | **11/11** pass |
+| Secret scan across repository text | No real credentials; only deliberate test fixtures |
+| Public links | Repository, GitHub Pages explorer and hackathon site all respond 200 |
+
+- `npm run test:framed` no longer rewrites `docs/evidence/F91-local-framed.json` on every run; use `npm run test:framed:record` to refresh that artifact.
+- Continuous integration now covers both layers: `.github/workflows/fission.yml` runs the Node suites, the evidence verifier and the Python relay/framed/real-PostgreSQL tests; `.github/workflows/raftiverse.yml` runs the Raftiverse verifier and Go Raft matrix.

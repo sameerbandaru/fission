@@ -1,0 +1,65 @@
+name: FISSION Verification
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  node:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Coordinator, client and Raftiverse node tests
+        run: npm test
+
+      - name: Sanitized evidence verifier
+        run: npm run verify:evidence
+
+      - name: Raftiverse CLI verification
+        run: node raftiverse/cli.mjs verify
+
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Expose PostgreSQL server binaries
+        run: |
+          PG_BIN="$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1)"
+          echo "using PostgreSQL binaries from $PG_BIN"
+          echo "$PG_BIN" >> "$GITHUB_PATH"
+
+      - name: Install Python dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Relay, framed transport, commit gate and preflight suites
+        run: >-
+          python -m unittest
+          test_relay
+          test_framed_relay
+          test_commit_gate
+          scripts.test_preflight
+          -v
+
+      - name: Real-PostgreSQL guest, witness, contention and proxy suites
+        timeout-minutes: 20
+        run: >-
+          python -m unittest
+          test_framed_guest
+          test_framed_witness
+          test_contention
+          test_pg_v3_proxy
+          -v

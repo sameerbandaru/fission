@@ -4,10 +4,11 @@
   "scripts": {
     "explore": "node server/discovery/cli.mjs",
     "test:contention": "node scripts/contention_local.mjs",
-    "test": "node --test demo.test.mjs server/domain/contracts.test.mjs server/domain/coordinator.test.mjs server/domain/topology.test.mjs server/domain/contention.test.mjs server/domain/framed.test.mjs server/domain/workload.test.mjs server/virtax/adapter.test.mjs scripts/inventory.test.mjs server/store/store.test.mjs server/operations/capture.test.mjs server/operations/contention-capture.test.mjs server/operations/framed-capture.test.mjs server/operations/restore.test.mjs server/operations/contention-restore.test.mjs server/operations/framed-restore.test.mjs server/operations/decide.test.mjs server/operations/contention-decide.test.mjs server/operations/reconcile.test.mjs server/operations/contention-reconcile.test.mjs server/evidence/report.test.mjs server/api/server.test.mjs server/cli/cli.test.mjs server/coordinator.test.mjs server/phase2/phase2.test.mjs server/runner/runner.test.mjs server/discovery/search.test.mjs scripts/f92_runner.test.mjs",
+    "test": "node --test demo.test.mjs server/domain/contracts.test.mjs server/domain/coordinator.test.mjs server/domain/topology.test.mjs server/domain/contention.test.mjs server/domain/framed.test.mjs server/domain/workload.test.mjs server/virtax/adapter.test.mjs scripts/inventory.test.mjs server/store/store.test.mjs server/operations/capture.test.mjs server/operations/contention-capture.test.mjs server/operations/framed-capture.test.mjs server/operations/restore.test.mjs server/operations/contention-restore.test.mjs server/operations/framed-restore.test.mjs server/operations/decide.test.mjs server/operations/contention-decide.test.mjs server/operations/reconcile.test.mjs server/operations/contention-reconcile.test.mjs server/evidence/report.test.mjs server/api/server.test.mjs server/cli/cli.test.mjs server/coordinator.test.mjs server/phase2/phase2.test.mjs server/runner/runner.test.mjs server/discovery/search.test.mjs scripts/f92_runner.test.mjs raftiverse/mesh/vxlan.test.mjs raftiverse/runner.test.mjs",
     "demo": "node demo.mjs",
     "verify:evidence": "node scripts/verify_evidence.mjs",
     "test:framed": "node scripts/framed_local.mjs",
+    "test:framed:record": "node scripts/framed_local.mjs --record",
     "judge": "node scripts/verify_evidence.mjs && python raftiverse/build_explorer.py raftiverse/evidence-live-virtax.json raftiverse/explorer-live.html && python raftiverse/verify_all.py"
   },
   "type": "commonjs",

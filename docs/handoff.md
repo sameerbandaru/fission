@@ -1,5 +1,18 @@
 # FISSION · Engineering handoff
 
+## 2027-01-02 · Final verification and handoff
+
+**State.** All Codex engineering, evidence and verification work is closed. F35 (record the <=3-minute video, publish and confirm the repository/video URLs, release the host) and F36 (submit through the official form) remain owner-only and are the only open tasks.
+
+**Re-verified from a clean checkout at `fd646b9`:**
+
+- `npm ci && npm test`: **355/355** pass, including the Raftiverse mesh and runner Node tests.
+- `npm run verify:evidence`: **236/236**. `node raftiverse/cli.mjs verify`: **13/13 + 88/88**.
+- `npm run test:framed`: three clean local coordinator runs at 600/700/900 plus capture-fault and quarantine attempts, empty cleanup.
+- Python: `test_relay`, `test_framed_relay`, `test_commit_gate`, `scripts.test_preflight`, `test_framed_guest`, `test_framed_witness`, `test_contention`, `test_pg_v3_proxy` all pass against local PostgreSQL.
+- `.github/workflows/fission.yml` now runs the Node, evidence and Python suites in CI alongside the Raftiverse workflow.
+- `npm run test:framed` is hermetic; `npm run test:framed:record` refreshes `docs/evidence/F91-local-framed.json`.
+
 ## 2026-12-29 · F83 and F84
 
 **F83 · Shared clients.** [CLI/API regression](../server/cli/cli.test.mjs) and [console checks](../scripts/test_console.py) cover the contention selector, lock proof, four receipts, three ordered endings and the redacted report. Chromium and concurrency tests passed 25/25 including the keyboard, 390 px and 1440 px layouts, duplicate confirmation and disconnects.
