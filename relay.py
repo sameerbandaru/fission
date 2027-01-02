@@ -252,8 +252,25 @@ class Relay:
                 with self._lock:
                     if self.phase in ("failed", "sealed"):
                         return
-                    if self.phase == "open":
-                        ready, _, _ = select.select([self.local, link], [], [], POLL)
+                    phase = self.phase
+                    link_eof = self._link_eof
+                    if phase == "armed" and self._sealing and link_eof:
+                        return
+                if phase == "open":
+                    watch = [self.local, link]
+                elif phase == "armed":
+                    watch = [self.local]
+                    if not link_eof:
+                        watch.append(link)
+                else:
+                    return
+                ready, _, _ = select.select(watch, [], [], POLL)
+                if not ready:
+                    continue
+                with self._lock:
+                    if self.phase != phase:
+                        continue
+                    if phase == "open":
                         if self.local in ready:
                             data = self.local.recv(65536)
                             if not data:
@@ -267,11 +284,7 @@ class Relay:
                                 raise EOFError("link closed before barrier")
                             self.local.sendall(data)
                             self.received += len(data)
-                    elif self.phase == "armed":
-                        watch = [self.local]
-                        if not self._link_eof:
-                            watch.append(link)
-                        ready, _, _ = select.select(watch, [], [], POLL)
+                    elif phase == "armed":
                         if self.local in ready:
                             data = self.local.recv(65536)
                             if not data:
