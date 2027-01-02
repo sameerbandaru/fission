@@ -9,6 +9,7 @@ import { isDeepStrictEqual } from 'node:util'
 import { judge } from '../server/discovery/search.mjs'
 import { compareContentionStates } from '../server/domain/contention.mjs'
 import { verifyF92 } from './verify_f92.mjs'
+import { verifyF94 } from './verify_f94.mjs'
 
 const EVIDENCE_DIR = join(process.cwd(), 'docs', 'evidence')
 const SECRET_PATTERN = /bxd_[A-Za-z0-9_-]{8,}|gho_[A-Za-z0-9]{12,}|ghp_[A-Za-z0-9]{12,}|BEGIN [A-Z ]*PRIVATE KEY/
@@ -296,6 +297,7 @@ try {
 }
 
 verifyF92(parsed['F92-live-virtax-framed.json'], ok)
+verifyF94(process.cwd(), ok)
 
 const failed = checks.filter(c => !c.pass)
 console.log(JSON.stringify({ totalChecks: checks.length, passed: checks.length - failed.length, failed: failed.length, failures: failed }, null, 2))

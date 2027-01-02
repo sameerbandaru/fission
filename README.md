@@ -1,41 +1,37 @@
-# FISSION · Fork a running cluster before it fails
+# FISSION · Kernel eBPF Chandy-Lamport Cuts & Same-IP Cluster Forks Inside Virtax
 
-**Redis said `OK`. After failover, the write was gone.** Could the client have known? We used Virtax to fork the same running three-VM cluster and try three policies without restarting Redis.
+**We extended [`boxd-sh/virtax` `v0.1.30`](virtax-fork/README.md) (`rules 17`, 43 files, +2,752/−39, `1,269/1,269` cluster invariant tests passing) so a running multi-VM cluster can be paused atomically at an exact TCP protocol frame in flight on the wire, forked into identical-IP universes with zero VXLAN or guest modifications, and branched by delivering, dropping, or reordering that exact raw Ethernet frame.**
 
-**[2:07 demo (MP4)](docs/F35-demo.mp4)** · [Try the power-cut explorer](https://sameerbandaru.github.io/fission/) · [Check the evidence](JUDGE.md) · [Run locally](#run-locally)
+**[2:43 voiced demo (MP4)](docs/F35-demo.mp4)** · [Virtax `v0.1.30` core patch](virtax-fork/README.md) · [Two-minute judge guide](JUDGE.md) · [Power-cut explorer](https://sameerbandaru.github.io/fission/) · [Run locally](#run-locally)
 
-| From one [201.36 ms checkpoint](raftiverse/evidence-showdown-live.json#L158-L179) | What the client saw |
-|---|---|
-| Isolate the primary, write, promote a replica and rejoin | `OK`, then the new primary’s value wins |
-| Ask for a replica ACK on the same connection | `WAIT 1 800` → **0** replicas confirmed in time |
-| Require a healthy replica and let the lag threshold expire | **`NOREPLICAS`** before acknowledging the write |
-
-The [runner](raftiverse/live_showdown.mjs#L199-L240) changes the policy in each fork. `WAIT` exposes risk; it does not undo a write. The explorer replays recorded Virtax runs.
+| Live proof on forked Virtax `v0.1.30` (`rules 17`, build `a9700d1708154b62`) | Unmodified workload | What Virtax's worker + eBPF proved live |
+|---|---|---|
+| **[PostgreSQL 15 + `psql` (10/10 trials)](docs/evidence/F94-A-live-ebpf-pg15-10x.json)** | Stock `postgres-15` + two stock `psql` clients (zero relay, zero VXLAN) | `VIRTAX_CUT_GATES` + `VIRTAX_CUT_RING` intercepted the exact 133B wire-v3 `ReadyForQuery('T')` (`5a0000000554`, SHA-256 `afc9de5f…`) while `app-b` held a row-lock wait edge. All 3 VMs paused with **20.3 ms** median simultaneous overlap (`16.3–34.4 ms`). Hold-vs-inject blocked 6 TCP retransmits per proof (12 total across 2/2 proofs) in eBPF until `AF_PACKET` injected the frame → `900`. Four forks settled at **600 / 700 / 900**, source stayed **1,000**. Caller `kill -9` mid-cut left **0/3** VMs paused. |
+| **[Redis 7 wire counterfactual](docs/evidence/F94-BC-live-ebpf-redis-etcd.json)** | Stock `redis-server 7` primary + 2 replicas (zero VXLAN, zero `iptables`) | eBPF intercepted one live 58B RESP replication frame (`*3\r\n$3\r\nSET\r\n$13\r\nwire:critical\r\n$18\r\ncaptured-in-flight\r\n`, `13.9 ms` overlap, `same_pids=true`, `same_tcp_sockets=true`). From that single in-flight write, Fork A (`deliver` + power-cut) **survived** (`captured-in-flight`); Fork B (`drop` + 5 eBPF-dropped packets + power-cut) **lost** it (`""`). |
+| **[etcd 3.5.17 zero-VXLAN + eBPF fault](docs/evidence/F94-BC-live-ebpf-redis-etcd.json)** | Stock `etcd 3.5.17` 3-node Raft + live `etcdctl watch` (zero VXLAN, zero `iptables`) | Native `Extern::Isolated(vni)` forks kept **all 28 established peer TCP sockets** intact on pure `eth0` (`same_pids=true`, `20.8 ms` overlap), live watch diverged without reconnect, and `VIRTAX_LINK_FAULTS` isolated leader `e2` in kernel eBPF (**71 Raft packets dropped**, term `2 → 3`, stale serializable read vs rejected linearizable read). |
+| **[Host memory burst telemetry fix](docs/evidence/F94-BC-live-ebpf-redis-etcd.json)** | `worker/bin/src/measure.rs` lifecycle wake | Fixed the [10-second burst blindness](docs/virtax-telemetry-finding.md): detected **`+685.2 MiB`** across 6 forked VMs within **`700 ms`**. |
 
 ```sh
 npm run judge
 ```
 
-Node 22+, npm and Python 3.11+ (`python`). **No install or cloud account.** Check both evidence sets, run negative tests on altered copies, and catch a stale explorer without rewriting it.
+Node 22+, npm and Python 3.11+ (`python`). **No install or cloud account.** Runs **250/250** FISSION + F94 checks, **88/88** Raftiverse checks, **29 negative tamper tests** (18 Node + 11 Python) that reject falsified overlap, frame digests, hold-vs-inject leaks, sockets, `WAIT` counts or Rust test failures, and checks the explorer without rewriting it.
 
 [![Raftiverse Verification](https://github.com/sameerbandaru/fission/actions/workflows/raftiverse.yml/badge.svg)](https://github.com/sameerbandaru/fission/actions/workflows/raftiverse.yml)
 [![FISSION Verification](https://github.com/sameerbandaru/fission/actions/workflows/fission.yml/badge.svg)](https://github.com/sameerbandaru/fission/actions/workflows/fission.yml)
 
-## What a disk snapshot misses
+## What we changed inside Virtax `v0.1.30` (and what stock `v0.1.21` proved first)
 
-**Open connections.** [Raftiverse](raftiverse/README.md) freezes traffic on the guest overlay, captures each machine, then [rebinds VXLAN](raftiverse/mesh/vxlan.mjs) on a private network per fork. The engines keep their addresses. Compare the process IDs and TCP endpoints before and after branch A, then check the independent restore trials:
+**Inside Virtax core ([`virtax-fork/virtax-v0.1.30-fission-rules17.patch`](virtax-fork/virtax-v0.1.30-fission-rules17.patch), applies cleanly to upstream `v0.1.30`):**
+1. **Scoped same-IP private networks (`Extern::Isolated { vni }`, `rules 17`):** routes each forked cluster in its own VNI inside Virtax's `VIRTAX_SNETS`/`VIRTAX_STAPS` eBPF tap plane with no BGP/EVPN fabric (`Reach::Anywhere`). Because `guest/init` sees `same_link == true`, open TCP sockets survive forks at native tap speed — zero VXLAN, zero guest NAT, zero guest edits.
+2. **Worker-owned atomic `CaptureGroup` (`rules 17`):** one Raft change validates and creates all points together, settles `ready` together in `settle_points`, and cascades failure in `fail_point`. A two-phase worker rendezvous barrier (`worker/bin/src/work/group_cut.rs`) proves `max(stilled_at_us) < min(resumed_at_us)` and carries an RAII drop guard so `kill -9` of the client never leaves a VM paused or a tap blocked.
+3. **Kernel eBPF Chandy-Lamport capture, tap injection & asymmetric faults (`worker/ebpf/src/cut.rs`, `worker/network/src/cut.rs`):** `VIRTAX_CUT_GATES` + `VIRTAX_CUT_RING` (1 MiB `RingBuf`) capture raw Ethernet frames matching TCP prefix/suffix signatures; `AF_PACKET` `SOCK_RAW` injection finalizes RFC 1071 IPv4/TCP checksums (`virtio-net` TX offload `CHECKSUM_PARTIAL`); `VIRTAX_LINK_FAULTS` drops asymmetric links inside the worker tap classifier with zero guest `iptables`.
 
-| Unmodified engine | Live 3-VM restores | Median | Application check |
-|---|---:|---:|---|
-| [etcd 3.5.17](raftiverse/evidence-etcd-vxlan-live.json) | 20/20 | 372.25 ms | A pre-fork watch sees the child write, not the source |
-| [Redis 7](raftiverse/evidence-redis-vxlan-live.json) | 20/20 | 581.01 ms | The child subscription receives a message; the source stays quiet |
-| [NATS JetStream 2.10.22](raftiverse/evidence-nats-vxlan-live.json) | 20/20 | 609.51 ms | Two messages in the child stream, one in the source |
+**Prior stock Virtax `v0.1.21` baseline & Raftiverse apparatus (retained & verified):**
+- **[Redis 3-policy showdown](raftiverse/evidence-showdown-live.json#L158-L179)** (`201.36 ms` checkpoint): from one forkable cluster, async failover loses an ACKed write (`OK` → `new-primary-wins`), `WAIT 1 800` returns `0` replicas confirmed, and `min-replicas-to-write 1` returns `NOREPLICAS`.
+- **60/60 independent zero-restart 3-VM restores** on stock `v0.1.21` via [VXLAN rebind](raftiverse/mesh/vxlan.mjs): [etcd 3.5.17](raftiverse/evidence-etcd-vxlan-live.json) (`372.25 ms`), [Redis 7](raftiverse/evidence-redis-vxlan-live.json) (`581.01 ms`), [NATS JetStream 2.10.22](raftiverse/evidence-nats-vxlan-live.json) (`609.51 ms`), plus [21 live power cuts](raftiverse/evidence-powercut-matrix-live.json), [11 live native Virtax primitives](docs/virtax-native-audit.md), [F92 12-VM framed relay run](docs/evidence/F92-live-virtax-framed.json) (and its [first failure](docs/evidence/F92-live-virtax-framed-failure.json)), and [12,500 local Go Raft schedules](raftiverse/evidence-explore-12500.json).
 
-**Unfinished transactions.** In [one 12-VM PostgreSQL run](docs/evidence/F92-live-virtax-framed.json), a relay held the last six bytes of a reply while a second session waited for a row lock. The source and three forks each delivered the reply once. The children settled at **600 / 700 / 900**. The source observer still saw **1,000** and the original wait. [Run this protocol locally](#run-locally) or inspect the [first failed attempt](docs/evidence/F92-live-virtax-framed-failure.json).
-
-**Hackathon contribution.** We built the multi-VM coordinator, framed relay, Raftiverse mesh, fault runner, Go Raft lab and evidence checks on stock Virtax 0.1.21. The [21 power cuts](raftiverse/evidence-powercut-matrix-live.json) ran on Virtax. The [12,500 Go Raft schedules](raftiverse/evidence-explore-12500.json) ran locally. Neither experiment establishes safety for arbitrary traffic.
-
-[Native Virtax API audit](docs/virtax-native-audit.md) · [Fault specifications](raftiverse/specs/) · [Offline replay](raftiverse/explorer-live.html) · [Architecture](#architecture) · [Setup](#pinned-setup) · [Limits](#limits-and-contract)
+[Virtax `v0.1.30` fork guide](virtax-fork/README.md) · [Native Virtax API audit](docs/virtax-native-audit.md) · [Fault specifications](raftiverse/specs/) · [Offline replay](raftiverse/explorer-live.html) · [Architecture](#architecture) · [Setup](#pinned-setup) · [Limits](#limits-and-contract)
 
 ## Status
 

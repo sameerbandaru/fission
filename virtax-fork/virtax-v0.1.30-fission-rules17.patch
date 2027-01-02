@@ -1,0 +1,3621 @@
+diff --git a/cli/src/group.rs b/cli/src/group.rs
+new file mode 100644
+index 0000000..ba98a52
+--- /dev/null
++++ b/cli/src/group.rs
+@@ -0,0 +1,235 @@
++use clap::{Args, Subcommand};
++use virtax_control_api::machine::{
++    CaptureGroupRequest, CutTrigger, InjectCutRequest, InspectCutRequest,
++};
++use virtax_control_api::network::{SetCutGateRequest, SetLinkFaultRequest};
++use virtax_machine::proto::Described;
++
++use crate::cx::Cx;
++use crate::failure::Failure;
++use crate::out::write_out;
++
++pub type Ran = Result<u8, Failure>;
++
++#[derive(Subcommand)]
++pub enum Group {
++    #[command(about = "Atomically capture a group of VMs behind a worker rendezvous barrier and eBPF Chandy-Lamport cut gate")]
++    Capture(Capture),
++    #[command(about = "Inspect a captured group cut's overlap timestamps and raw in-flight frames")]
++    Inspect(Inspect),
++    #[command(about = "Inject, drop, or reorder a cut's captured in-flight frames onto a forked network's taps")]
++    Inject(Inject),
++    #[command(about = "Set or clear a worker eBPF tap-level asymmetric link fault on a network")]
++    Fault(Fault),
++    #[command(about = "Set a network's worker eBPF cut gate to hold or pass")]
++    Gate(Gate),
++}
++
++#[derive(Args)]
++pub struct Capture {
++    #[arg(required = true, num_args = 2.., help = "two or more machine IDs on the same worker")]
++    machines: Vec<String>,
++    #[arg(long, help = "name prefix for created points")]
++    name: Option<String>,
++    #[arg(long, help = "arm eBPF protocol-frame trigger on this TCP port (0 = any TCP)")]
++    trigger_port: Option<u32>,
++    #[arg(long, help = "hex bytes to match inside the TCP payload (up to 8 bytes, e.g. 5a0000000554)")]
++    trigger_hex: Option<String>,
++    #[arg(long, default_value_t = false, help = "match trigger bytes at the END of the TCP payload")]
++    trigger_end: bool,
++    #[arg(long, default_value = "", help = "optional source IP filter for eBPF trigger")]
++    trigger_src: String,
++    #[arg(long, default_value = "", help = "optional destination IP filter for eBPF trigger")]
++    trigger_dst: String,
++    #[arg(long, default_value_t = 15000, help = "bounded worker wait timeout in milliseconds")]
++    timeout_ms: u32,
++}
++
++#[derive(Args)]
++pub struct Inspect {
++    #[arg(help = "group ID (grp_...)")]
++    group: String,
++}
++
++#[derive(Args)]
++pub struct Inject {
++    #[arg(help = "group ID (grp_...)")]
++    group: String,
++    #[arg(long, help = "target forked network ID (net_...)")]
++    network: String,
++    #[arg(long, default_value = "deliver", help = "deliver, drop, or reorder")]
++    mode: String,
++    #[arg(long = "index", help = "specific frame index to act on; repeat for multiple")]
++    indices: Vec<u32>,
++    #[arg(long, default_value_t = 0, help = "delay before injecting in milliseconds")]
++    delay_ms: u32,
++    #[arg(long, default_value_t = false, help = "release HOLD_ALL cut gate on target network after injecting")]
++    release_gate: bool,
++}
++
++#[derive(Args)]
++pub struct Fault {
++    #[arg(help = "network ID (net_...)")]
++    network: String,
++    #[arg(long, default_value = "*", help = "source IPv4 or * for any")]
++    src: String,
++    #[arg(long, default_value = "*", help = "destination IPv4 or * for any")]
++    dst: String,
++    #[arg(long, default_value = "drop", help = "pass, drop, or loss")]
++    action: String,
++    #[arg(long, default_value_t = 100, help = "drop percentage (0..=100) when action=loss")]
++    drop_pct: u32,
++}
++
++#[derive(Args)]
++pub struct Gate {
++    #[arg(help = "network ID (net_...)")]
++    network: String,
++    #[arg(long, help = "pass or hold")]
++    mode: String,
++}
++
++fn decode_hex(s: &str) -> Result<Vec<u8>, Failure> {
++    let b = s.as_bytes();
++    if b.len() % 2 != 0 || b.len() > 16 {
++        return Err(Failure::invalid("--trigger-hex must be an even hex string up to 8 bytes (16 hex chars)"));
++    }
++    let val = |c: u8| -> Result<u8, Failure> {
++        match c {
++            b'0'..=b'9' => Ok(c - b'0'),
++            b'a'..=b'f' => Ok(c - b'a' + 10),
++            b'A'..=b'F' => Ok(c - b'A' + 10),
++            _ => Err(Failure::invalid("invalid hex character in --trigger-hex")),
++        }
++    };
++    let mut out = Vec::with_capacity(b.len() / 2);
++    for pair in b.chunks_exact(2) {
++        out.push((val(pair[0])? << 4) | val(pair[1])?);
++    }
++    Ok(out)
++}
++
++impl Group {
++    pub async fn run(self, cx: &mut Cx) -> Ran {
++        let control = cx.control().await?;
++        match self {
++            Self::Capture(cmd) => {
++                let trigger = if cmd.trigger_port.is_some()
++                    || cmd.trigger_hex.is_some()
++                    || !cmd.trigger_src.is_empty()
++                    || !cmd.trigger_dst.is_empty()
++                {
++                    let match_bytes = match cmd.trigger_hex.as_deref() {
++                        Some(h) => decode_hex(h)?,
++                        None => Vec::new(),
++                    };
++                    Some(CutTrigger {
++                        port: cmd.trigger_port.unwrap_or(0),
++                        match_bytes,
++                        match_end: cmd.trigger_end,
++                        src_ip: cmd.trigger_src,
++                        dst_ip: cmd.trigger_dst,
++                        timeout_ms: cmd.timeout_ms,
++                    })
++                } else {
++                    None
++                };
++                let ans = control
++                    .machine
++                    .capture_group(CaptureGroupRequest {
++                        machines: cmd.machines,
++                        described: Some(Described {
++                            name: cmd.name,
++                            ..Default::default()
++                        }),
++                        trigger,
++                    })
++                    .await?
++                    .into_inner();
++                let points: Vec<serde_json::Value> = ans
++                    .points
++                    .iter()
++                    .map(|p| {
++                        serde_json::json!({
++                            "id": p.id,
++                            "of": p.of,
++                            "ready": p.ready,
++                            "group": p.group,
++                            "group_members": p.group_members,
++                            "disks": p.disks.iter().map(|d| serde_json::json!({"name": d.name, "disk": d.disk})).collect::<Vec<_>>(),
++                        })
++                    })
++                    .collect();
++                let out = serde_json::to_string_pretty(&serde_json::json!({
++                    "group": ans.group,
++                    "points": points,
++                }))
++                .unwrap();
++                write_out(format!("{out}\n").as_bytes());
++                Ok(0)
++            }
++            Self::Inspect(cmd) => {
++                let ans = control
++                    .machine
++                    .inspect_cut(InspectCutRequest { group: cmd.group })
++                    .await?
++                    .into_inner();
++                write_out(format!("{}\n", ans.json).as_bytes());
++                Ok(0)
++            }
++            Self::Inject(cmd) => {
++                let ans = control
++                    .machine
++                    .inject_cut(InjectCutRequest {
++                        group: cmd.group,
++                        network: cmd.network,
++                        mode: cmd.mode,
++                        indices: cmd.indices,
++                        delay_ms: cmd.delay_ms,
++                        release_gate: cmd.release_gate,
++                    })
++                    .await?
++                    .into_inner();
++                write_out(format!("{}\n", ans.json).as_bytes());
++                Ok(0)
++            }
++            Self::Fault(cmd) => {
++                let ans = control
++                    .network
++                    .set_link_fault(SetLinkFaultRequest {
++                        network: cmd.network,
++                        src_ip: cmd.src,
++                        dst_ip: cmd.dst,
++                        action: cmd.action,
++                        drop_pct: cmd.drop_pct,
++                    })
++                    .await?
++                    .into_inner();
++                let out = serde_json::to_string_pretty(&serde_json::json!({
++                    "vni": ans.vni,
++                    "matched": ans.matched,
++                }))
++                .unwrap();
++                write_out(format!("{out}\n").as_bytes());
++                Ok(0)
++            }
++            Self::Gate(cmd) => {
++                let ans = control
++                    .network
++                    .set_cut_gate(SetCutGateRequest {
++                        network: cmd.network,
++                        mode: cmd.mode,
++                    })
++                    .await?
++                    .into_inner();
++                let out = serde_json::to_string_pretty(&serde_json::json!({
++                    "vni": ans.vni,
++                    "held_count": ans.held_count,
++                }))
++                .unwrap();
++                write_out(format!("{out}\n").as_bytes());
++                Ok(0)
++            }
++        }
++    }
++}
+diff --git a/cli/src/main.rs b/cli/src/main.rs
+index 2ba7768..1cdd31a 100644
+--- a/cli/src/main.rs
++++ b/cli/src/main.rs
+@@ -10,6 +10,7 @@ mod cx;
+ mod failure;
+ mod files;
+ mod gateways;
++mod group;
+ mod inert;
+ mod inside;
+ mod json;
+@@ -92,6 +93,8 @@ pub enum Command {
+     Point(storage::Point),
+     #[command(about = "Networks", subcommand)]
+     Network(storage::Network),
++    #[command(about = "Atomic multi-VM group cuts, eBPF wire-frame capture/injection, and tap-level faults", subcommand)]
++    Group(group::Group),
+     #[command(about = "Public ports", subcommand)]
+     Port(ports::Port),
+     #[command(about = "SSH gateways", subcommand)]
+@@ -141,6 +144,7 @@ impl Command {
+             Self::Disk(command) => command.run(cx).await,
+             Self::Point(command) => command.run(cx).await,
+             Self::Network(command) => command.run(cx).await,
++            Self::Group(command) => command.run(cx).await,
+             Self::Port(command) => command.run(cx).await,
+             Self::Gateway(command) => command.run(cx).await,
+             Self::Host(command) => command.run(cx).await,
+diff --git a/cli/src/storage.rs b/cli/src/storage.rs
+index ab3025c..6bcc1c4 100644
+--- a/cli/src/storage.rs
++++ b/cli/src/storage.rs
+@@ -79,6 +79,7 @@ fn about_of(labels: &BTreeMap<String, String>, tags: &[String]) -> [(&'static st
+ fn connected_to(network: &virtax::Network) -> Shown {
+     match &network.r#extern {
+         Some(virtax::ExternSeen::Evpn(evpn)) => format!("evpn {}", evpn.vni).into(),
++        Some(virtax::ExternSeen::Isolated(vni)) => format!("isolated {vni}").into(),
+         Some(_) => "unknown".into(),
+         None => Shown::None,
+     }
+diff --git a/cli/src/words.rs b/cli/src/words.rs
+index c8cbef3..1867282 100644
+--- a/cli/src/words.rs
++++ b/cli/src/words.rs
+@@ -37,6 +37,11 @@ pub struct Connect {
+     pub evpn_vni: Option<u32>,
+     #[command(flatten)]
+     pub targets: Reconnect,
++    #[arg(
++        long,
++        help = "isolate this private network in its own eBPF VNI scope (0 = auto-assign) so forked clusters keep identical IPs with no VXLAN or EVPN fabric"
++    )]
++    pub isolated_vni: Option<u32>,
+ }
+ 
+ #[derive(Args, Clone, Debug, Default)]
+@@ -60,6 +65,17 @@ pub struct Reconnect {
+ /// the order given, when all three are, and otherwise the failure that names
+ /// what is missing. None of them is ever filled in from another.
+ pub fn connecting(flags: Connect) -> Result<Option<virtax::Extern>, Failure> {
++    if let Some(vni) = flags.isolated_vni {
++        if flags.evpn_vni.is_some()
++            || !flags.targets.evpn_import.is_empty()
++            || !flags.targets.evpn_export.is_empty()
++        {
++            return Err(Failure::invalid(
++                "--isolated-vni cannot be combined with --evpn-* flags",
++            ));
++        }
++        return Ok(Some(virtax::Extern::Isolated(vni)));
++    }
+     let Reconnect {
+         evpn_import: import,
+         evpn_export: export,
+diff --git a/cluster/proto/virtax/cluster/changes.proto b/cluster/proto/virtax/cluster/changes.proto
+index 00f4470..9a36e72 100644
+--- a/cluster/proto/virtax/cluster/changes.proto
++++ b/cluster/proto/virtax/cluster/changes.proto
+@@ -1051,3 +1051,15 @@ message PinLacking {
+   StoredLayerName layer = 1;
+   optional uint64 lacks = 2;
+ }
++
++// From rules 17: atomically creates points for a group of co-located machines
++// captured together behind a worker-owned rendezvous barrier + eBPF cut gate.
++message CaptureGroup {
++  string group = 1;
++  repeated CaptureMachine captures = 2;
++}
++
++message CapturedGroup {
++  string group = 1;
++  repeated virtax.machine.Point points = 2;
++}
+diff --git a/cluster/proto/virtax/cluster/cluster.proto b/cluster/proto/virtax/cluster/cluster.proto
+index 3732022..9a4e46a 100644
+--- a/cluster/proto/virtax/cluster/cluster.proto
++++ b/cluster/proto/virtax/cluster/cluster.proto
+@@ -234,6 +234,7 @@ message Change {
+     HasSaid has_said = 121;
+     Pin pin = 122;
+     PinnedSaid pinned_said = 123;
++      CaptureGroup capture_group = 125;
+   }
+ }
+ 
+diff --git a/cluster/src/apply.rs b/cluster/src/apply.rs
+index 187e8fc..3e6ac57 100644
+--- a/cluster/src/apply.rs
++++ b/cluster/src/apply.rs
+@@ -87,6 +87,10 @@ impl Class {
+ pub trait Named: Message {
+     const NAME: &'static str;
+ }
++impl Named for proto::CapturedGroup {
++    const NAME: &'static str = "virtax.cluster.CapturedGroup";
++}
++
+ 
+ pub trait Failure: Named {
+     const CLASS: Class;
+@@ -976,6 +980,10 @@ fn applied(state: &mut State, change: Change) -> Applied {
+             )
+         }
+         Change::CaptureMachine(change) => capture(state, change),
++        Change::CaptureGroup(change) => match crate::rules::seventeenth(state) {
++            true => capture_group(state, change),
++            false => Err(malformed("group capture requires rules 17")),
++        },
+         Change::MoveMachine(change) => move_machine(state, change),
+         Change::Switch(change) => switch::switch(state, change),
+         Change::ResizeMachine(change) => resize(state, change),
+@@ -1559,14 +1567,25 @@ fn create_network(state: &mut State, change: proto::CreateNetwork) -> Applied {
+     let by = change.described.unwrap_or_default();
+     within_limits(&by)?;
+     fresh_id(state, &change.id)?;
+-    let extern_ = change.extern_.filter(|_| crate::rules::seventh(state));
++    let extern_ = match change.extern_ {
++        Some(extern_)
++            if matches!(
++                extern_.kind.as_ref(),
++                Some(model::extern_::Kind::Isolated(_))
++            ) =>
++        {
++            crate::rules::seventeenth(state).then_some(extern_)
++        }
++        Some(extern_) => crate::rules::seventh(state).then_some(extern_),
++        None => None,
++    };
+     let scope = match fabric::connecting(extern_.as_ref())? {
+         None => fabric::Scope::Cluster,
+-        Some(evpn) => {
++        Some(connected) => {
+             if change.range.is_none() {
+                 return Err(model::NoRangeGiven {}.into());
+             }
+-            fabric::Scope::Evpn(evpn.vni)
++            fabric::Scope::Evpn(connected.vni())
+         }
+     };
+     if let Some(range) = &change.range {
+@@ -3275,6 +3294,7 @@ fn placed_device(
+         Some(proto::new_device::Kind::Net(net)) => {
+             let network = network_of(state, &net.network)?;
+             let scope = fabric::scope_of(state, network);
++            let isolated = fabric::is_isolated(state, network);
+             let range = network.range.clone();
+             let address = match (net.address.as_str(), range) {
+                 ("", Some(range)) => free_in_range(state, &range, scope, addresses, &net.kept)?,
+@@ -3312,6 +3332,7 @@ fn placed_device(
+                 })),
+                 names: net.names,
+                 scope: scope.carried(),
++                isolated,
+             }))
+         }
+         None => Err(malformed("the device's kind")),
+@@ -5052,6 +5073,57 @@ fn capture(state: &mut State, change: proto::CaptureMachine) -> Applied {
+ /// Forgets what the volumes of `point`'s machine's disks note of its
+ /// capture: the point is removed, or failed before its word came. Nothing
+ /// below the tenth rules, which note no capture.
++
++/// From rules 17: atomically creates points for a group of >= 2 distinct
++/// machines co-located on the same worker, tagged with a shared group id and
++/// member list. Validated on a cloned state first so partial mutations never
++/// leak if any single machine is refused.
++fn capture_group(state: &mut State, change: proto::CaptureGroup) -> Applied {
++    given(&change.group, "the capture group's id")?;
++    if change.captures.len() < 2 {
++        return Err(malformed("a capture group needs at least two machines"));
++    }
++    let mut seen_machines = HashSet::new();
++    let mut worker: Option<String> = None;
++    let mut member_points = Vec::with_capacity(change.captures.len());
++    for item in &change.captures {
++        if !seen_machines.insert(item.machine.clone()) {
++            return Err(malformed("a capture group cannot name the same machine twice"));
++        }
++        let m = machine_at(state, &item.machine)?;
++        let Some(on) = m.on.as_ref() else {
++            return Err(malformed("every machine in a capture group must be placed on a worker"));
++        };
++        match &worker {
++            None => worker = Some(on.clone()),
++            Some(prev) if prev != on => {
++                return Err(malformed("every machine in a capture group must run on the same worker"));
++            }
++            Some(_) => {}
++        }
++        member_points.push(item.point.clone());
++    }
++    // Apply atomically onto a clone first; commit only when every member succeeds.
++    let mut staged = state.clone();
++    let mut points = Vec::with_capacity(change.captures.len());
++    for item in change.captures {
++        let pid = item.point.clone();
++        let _ = capture(&mut staged, item)?;
++        staged.update::<Points, _>(&pid, |stored| {
++            stored.group = Some(change.group.clone());
++            stored.group_members = member_points.clone();
++        });
++        if let Some(pt) = staged.table::<Points>().get(&pid).cloned() {
++            points.push(pt);
++        }
++    }
++    *state = staged;
++    Ok(Answer::of(&proto::CapturedGroup {
++        group: change.group,
++        points,
++    }))
++}
++
+ fn forget_captures(state: &mut State, point: &model::Point) {
+     if !crate::rules::tenth(state) {
+         return;
+@@ -6327,10 +6399,32 @@ fn fail_points(state: &mut State) {
+ /// Fails the point `id`, not ready, for `why`, and gives back what was
+ /// already kept of it.
+ fn fail_point(state: &mut State, id: &str, why: String) {
++    let siblings = fail_point_one(state, id, why.clone());
++    for sib in siblings {
++        if state
++            .table::<Points>()
++            .get(&sib)
++            .is_some_and(|p| p.failed.is_none() && !p.ready)
++        {
++            let _ = fail_point_one(state, &sib, format!("capture group aborted: {why}"));
++        }
++    }
++}
++
++fn fail_point_one(state: &mut State, id: &str, why: String) -> Vec<String> {
+     let id = String::from(id);
++    let mut siblings = Vec::new();
+     if crate::rules::tenth(state)
+         && let Some(point) = state.table::<Points>().get(&id).cloned()
+     {
++        if point.group.is_some() {
++            siblings = point
++                .group_members
++                .iter()
++                .filter(|m| m.as_str() != id.as_str())
++                .cloned()
++                .collect();
++        }
+         forget_captures(state, &point);
+     }
+     fail_frozen(state, &id, &why);
+@@ -6345,6 +6439,7 @@ fn fail_point(state: &mut State, id: &str, why: String) {
+         },
+         pool::Release::unsaid(state),
+     );
++    siblings
+ }
+ 
+ #[cfg(test)]
+@@ -6452,17 +6547,45 @@ fn settle_points(state: &mut State) {
+         })
+     };
+     let judged = false..=false;
+-    let made_ready: Vec<String> = state
++    let candidates: Vec<(String, Vec<String>)> = state
+         .table::<Points>()
+         .by::<Unready>(judged)
+         .filter(|point| {
+-            state
+-                .table::<Taken>()
+-                .get(&point.id)
+-                .is_some_and(|taken| taken.kept && memory(taken) && disks_whole(state, point))
++            point.failed.is_none()
++                && state
++                    .table::<Taken>()
++                    .get(&point.id)
++                    .is_some_and(|taken| taken.kept && memory(taken) && disks_whole(state, point))
++        })
++        .map(|point| {
++            let members = if point.group.is_some() {
++                point.group_members.clone()
++            } else {
++                Vec::new()
++            };
++            (point.id.clone(), members)
+         })
+-        .map(|point| point.id.clone())
+         .collect();
++    let has_grouped = candidates.iter().any(|(_, m)| !m.is_empty());
++    let made_ready: Vec<String> = if !has_grouped {
++        candidates.into_iter().map(|(id, _)| id).collect()
++    } else {
++        let ready_set: HashSet<&str> = candidates.iter().map(|(id, _)| id.as_str()).collect();
++        candidates
++            .iter()
++            .filter(|(_, members)| {
++                members.is_empty()
++                    || members.iter().all(|member_id| {
++                        ready_set.contains(member_id.as_str())
++                            || state
++                                .table::<Points>()
++                                .get(member_id)
++                                .is_some_and(|p| p.ready && p.failed.is_none())
++                    })
++            })
++            .map(|(id, _)| id.clone())
++            .collect()
++    };
+     for id in &made_ready {
+         state.update::<Points, _>(id, |point| point.ready = true);
+     }
+@@ -8861,3 +8984,181 @@ mod tests {
+         assert!(state.table::<Machines>().is_empty());
+     }
+ }
++
++#[cfg(test)]
++mod fission_rules17_tests {
++    use super::*;
++
++    fn run(state: &mut State, change: Change) -> Outcome {
++        let change = proto::Change { change: Some(change) };
++        apply_to(state, change)
++    }
++
++    fn state_at_rules_17() -> State {
++        let mut state = State::default();
++        state.set_rules(crate::rules::SEVENTEENTH);
++        let _ = run(
++            &mut state,
++            Change::Join(proto::JoinNode {
++                name: "w1".into(),
++                at: "10.0.0.1".into(),
++                kind: proto::NodeKind::Worker as i32,
++                applies: Some(crate::APPLIES),
++                has: Some(model::Has::default()),
++            }),
++        );
++        state
++    }
++
++    #[test]
++    fn isolated_networks_allow_same_cidr_on_distinct_vnis_without_fabric() {
++        let mut state = state_at_rules_17();
++        for (id, vni) in [("net_a", 1001u32), ("net_b", 1002u32)] {
++            let res = run(
++                &mut state,
++                Change::CreateNetwork(proto::CreateNetwork {
++                    id: id.into(),
++                    made: None,
++                    described: None,
++                    range: Some("10.200.0.0/24".into()),
++                    extern_: Some(model::Extern {
++                        kind: Some(model::extern_::Kind::Isolated(model::Isolated { vni })),
++                    }),
++                    own: Some("10.64.0.0/10".into()),
++                }),
++            );
++            assert!(matches!(res, Outcome::Done(_)), "create {id}: {res:?}");
++        }
++        // Same VNI + same CIDR must still be refused as RangeTaken
++        let conflict = run(
++            &mut state,
++            Change::CreateNetwork(proto::CreateNetwork {
++                id: "net_dup".into(),
++                made: None,
++                described: None,
++                range: Some("10.200.0.0/24".into()),
++                extern_: Some(model::Extern {
++                    kind: Some(model::extern_::Kind::Isolated(model::Isolated { vni: 1001 })),
++                }),
++                own: Some("10.64.0.0/10".into()),
++            }),
++        );
++        assert!(matches!(conflict, Outcome::Refused(_)), "expected conflict: {conflict:?}");
++
++        // NetDevice with isolated=true must NOT require Reach::Fabric
++        let dev = model::device::Kind::Net(model::NetDevice {
++            name: "eth0".into(),
++            network: "net_a".into(),
++            address: Some("10.200.0.2".into()),
++            scope: Some(1001),
++            isolated: true,
++            ..Default::default()
++        });
++        assert_eq!(place::Reach::of([&dev]), place::Reach::Anywhere);
++
++        let evpn_dev = model::device::Kind::Net(model::NetDevice {
++            name: "eth0".into(),
++            network: "net_a".into(),
++            address: Some("10.200.0.2".into()),
++            scope: Some(1001),
++            isolated: false,
++            ..Default::default()
++        });
++        assert_eq!(place::Reach::of([&evpn_dev]), place::Reach::Fabric);
++    }
++
++    #[test]
++    fn capture_group_refuses_under_two_or_duplicate_machines_atomically() {
++        let mut state = state_at_rules_17();
++        let one = run(
++            &mut state,
++            Change::CaptureGroup(proto::CaptureGroup {
++                group: "grp_1".into(),
++                captures: vec![proto::CaptureMachine {
++                    machine: "mch_a".into(),
++                    point: "pnt_a".into(),
++                    made: None,
++                    described: None,
++                    disks: vec![],
++                }],
++            }),
++        );
++        assert!(matches!(one, Outcome::Refused(_)));
++        assert_eq!(state.table::<Points>().len(), 0);
++
++        let dup = run(
++            &mut state,
++            Change::CaptureGroup(proto::CaptureGroup {
++                group: "grp_2".into(),
++                captures: vec![
++                    proto::CaptureMachine {
++                        machine: "mch_a".into(),
++                        point: "pnt_a".into(),
++                        made: None,
++                        described: None,
++                        disks: vec![],
++                    },
++                    proto::CaptureMachine {
++                        machine: "mch_a".into(),
++                        point: "pnt_b".into(),
++                        made: None,
++                        described: None,
++                        disks: vec![],
++                    },
++                ],
++            }),
++        );
++        assert!(matches!(dup, Outcome::Refused(_)));
++        assert_eq!(state.table::<Points>().len(), 0);
++    }
++
++    #[test]
++    fn grouped_points_settle_ready_atomically_and_fail_together() {
++        let mut state = state_at_rules_17();
++        for pid in ["pnt_1", "pnt_2"] {
++            let _ = state.put::<Points>(model::Point {
++                id: pid.into(),
++                of: format!("mch_{pid}"),
++                group: Some("grp_atomic".into()),
++                group_members: vec!["pnt_1".into(), "pnt_2".into()],
++                ..Default::default()
++            });
++        }
++        // Only pnt_1 kept so far -> NEITHER may become ready!
++        let _ = state.put::<Taken>(proto::PointTaken {
++            point: "pnt_1".into(),
++            taken: None,
++            kept: true,
++            machine: "mch_pnt_1".into(),
++        });
++        settle_points(&mut state);
++        assert!(!state.table::<Points>().get(&"pnt_1".to_owned()).unwrap().ready);
++        assert!(!state.table::<Points>().get(&"pnt_2".to_owned()).unwrap().ready);
++
++        // Once pnt_2 is also kept -> BOTH flip ready in the exact same settle_points call!
++        let _ = state.put::<Taken>(proto::PointTaken {
++            point: "pnt_2".into(),
++            taken: None,
++            kept: true,
++            machine: "mch_pnt_2".into(),
++        });
++        settle_points(&mut state);
++        assert!(state.table::<Points>().get(&"pnt_1".to_owned()).unwrap().ready);
++        assert!(state.table::<Points>().get(&"pnt_2".to_owned()).unwrap().ready);
++
++        // Cascading failure test on a fresh pair
++        for pid in ["pnt_3", "pnt_4"] {
++            let _ = state.put::<Points>(model::Point {
++                id: pid.into(),
++                of: format!("mch_{pid}"),
++                group: Some("grp_fail".into()),
++                group_members: vec!["pnt_3".into(), "pnt_4".into()],
++                ..Default::default()
++            });
++        }
++        fail_point(&mut state, "pnt_3", "barrier timeout".into());
++        assert!(state.table::<Points>().get(&"pnt_3".to_owned()).unwrap().failed.is_some());
++        let f4 = state.table::<Points>().get(&"pnt_4".to_owned()).unwrap().failed.clone();
++        assert!(f4.as_deref().is_some_and(|w| w.contains("capture group aborted")));
++    }
++}
+diff --git a/cluster/src/apply/fabric.rs b/cluster/src/apply/fabric.rs
+index 1a6365b..dca84e0 100644
+--- a/cluster/src/apply/fabric.rs
++++ b/cluster/src/apply/fabric.rs
+@@ -30,14 +30,25 @@ impl Scope {
+ /// network of the cluster's own, which every network is below the seventh
+ /// rules.
+ pub fn evpn_of(state: &State, network: &proto::KeptNetwork) -> Option<u32> {
+-    if !crate::rules::seventh(state) {
+-        return None;
+-    }
+     match network.extern_.as_ref()?.kind.as_ref()? {
+-        model::extern_::Kind::Evpn(evpn) => Some(evpn.vni),
++        model::extern_::Kind::Evpn(evpn) => crate::rules::seventh(state).then_some(evpn.vni),
++        model::extern_::Kind::Isolated(iso) => crate::rules::seventeenth(state).then_some(iso.vni),
+     }
+ }
+ 
++/// Whether `network` is an isolated per-VNI private scope (rules 17): uses
++/// scoped tap routing without requiring an EVPN fabric endpoint.
++pub fn is_isolated(state: &State, network: &proto::KeptNetwork) -> bool {
++    crate::rules::seventeenth(state)
++        && matches!(
++            network
++                .extern_
++                .as_ref()
++                .and_then(|extern_| extern_.kind.as_ref()),
++            Some(model::extern_::Kind::Isolated(_))
++        )
++}
++
+ /// The scope the nets of `network` have their addresses in.
+ pub fn scope_of(state: &State, network: &proto::KeptNetwork) -> Scope {
+     Scope::of_carried(evpn_of(state, network))
+@@ -52,6 +63,7 @@ pub fn scope_of_row(network: &proto::KeptNetwork) -> Scope {
+         .and_then(|extern_| extern_.kind.as_ref())
+     {
+         Some(model::extern_::Kind::Evpn(evpn)) => Scope::Evpn(evpn.vni),
++        Some(model::extern_::Kind::Isolated(iso)) => Scope::Evpn(iso.vni),
+         None => Scope::Cluster,
+     }
+ }
+@@ -114,14 +126,42 @@ pub fn evpn_form(evpn: &model::Evpn) -> Result<(), Refusal> {
+ /// The routed network a network is to be connected to, from the change
+ /// that makes it, judged for its form: none when the change connects it to
+ /// nothing.
+-pub fn connecting(extern_: Option<&model::Extern>) -> Result<Option<&model::Evpn>, Refusal> {
++pub enum Connected<'a> {
++    Evpn(&'a model::Evpn),
++    Isolated(&'a model::Isolated),
++}
++
++impl Connected<'_> {
++    pub fn vni(&self) -> u32 {
++        match self {
++            Self::Evpn(evpn) => evpn.vni,
++            Self::Isolated(iso) => iso.vni,
++        }
++    }
++}
++
++pub fn isolated_form(iso: &model::Isolated) -> Result<(), Refusal> {
++    if !(1..=LARGEST_VNI).contains(&iso.vni) {
++        return Err(model::NotAVni {
++            vni: u64::from(iso.vni),
++        }
++        .into());
++    }
++    Ok(())
++}
++
++pub fn connecting(extern_: Option<&model::Extern>) -> Result<Option<Connected<'_>>, Refusal> {
+     let Some(extern_) = extern_ else {
+         return Ok(None);
+     };
+     match extern_.kind.as_ref() {
+         Some(model::extern_::Kind::Evpn(evpn)) => {
+             evpn_form(evpn)?;
+-            Ok(Some(evpn))
++            Ok(Some(Connected::Evpn(evpn)))
++        }
++        Some(model::extern_::Kind::Isolated(iso)) => {
++            isolated_form(iso)?;
++            Ok(Some(Connected::Isolated(iso)))
+         }
+         None => Err(malformed("what the network is connected to")),
+     }
+diff --git a/cluster/src/apply/place.rs b/cluster/src/apply/place.rs
+index 76f130d..abd11f5 100644
+--- a/cluster/src/apply/place.rs
++++ b/cluster/src/apply/place.rs
+@@ -110,7 +110,7 @@ pub enum Reach {
+ impl Reach {
+     pub fn of<'a>(devices: impl IntoIterator<Item = &'a model::device::Kind>) -> Self {
+         let connected = devices.into_iter().any(|kind| match kind {
+-            model::device::Kind::Net(net) => net.scope.is_some(),
++            model::device::Kind::Net(net) => net.scope.is_some() && !net.isolated,
+             model::device::Kind::Block(_) => false,
+         });
+         match connected {
+diff --git a/cluster/src/apply/walks_tests.rs b/cluster/src/apply/walks_tests.rs
+index c305bd9..4686b84 100644
+--- a/cluster/src/apply/walks_tests.rs
++++ b/cluster/src/apply/walks_tests.rs
+@@ -127,6 +127,7 @@ fn net(address: String) -> model::Device {
+     model::Device {
+         kind: Some(model::device::Kind::Net(model::NetDevice {
+             scope: None,
++            isolated: false,
+             name: String::from("eth0"),
+             network: String::from("n"),
+             address: Some(address),
+diff --git a/cluster/src/lib.rs b/cluster/src/lib.rs
+index 42f7b2f..5c49a9d 100644
+--- a/cluster/src/lib.rs
++++ b/cluster/src/lib.rs
+@@ -1,7 +1,7 @@
+ pub const BUILD: &str = env!("VIRTAX_CLUSTER_BUILD");
+ 
+ /// The rules this build can apply changes by, oldest to newest.
+-pub const APPLIES: proto::Applies = proto::Applies { from: 5, to: 16 };
++pub const APPLIES: proto::Applies = proto::Applies { from: 5, to: 17 };
+ 
+ /// The rules `state` names; a state from before there were numbered rules
+ /// names none, and is at the first.
+diff --git a/cluster/src/rules.rs b/cluster/src/rules.rs
+index 8d4e686..5ea0a95 100644
+--- a/cluster/src/rules.rs
++++ b/cluster/src/rules.rs
+@@ -282,6 +282,21 @@ pub fn sixteenth_number(rules: u32) -> bool {
+     rules >= SIXTEENTH
+ }
+ 
++/// The number of the seventeenth rules (FISSION fork): isolated per-VNI scoped
++/// private networks (same-IP forks without an EVPN fabric) and atomic multi-VM
++/// group captures.
++pub const SEVENTEENTH: u32 = 17;
++
++/// Whether `state` applies changes by the seventeenth rules or newer.
++pub fn seventeenth(state: &crate::state::State) -> bool {
++    seventeenth_number(crate::rules_of(state))
++}
++
++/// [`seventeenth`] for a number of rules that no state holds yet.
++pub fn seventeenth_number(rules: u32) -> bool {
++    rules >= SEVENTEENTH
++}
++
+ /// Whether a node whose build said `applies` can apply `rules`: one that
+ /// said nothing cannot.
+ pub fn can(applies: Option<Applies>, rules: u32) -> bool {
+diff --git a/cluster/src/state/networks.rs b/cluster/src/state/networks.rs
+index 2fe6b0a..358cb1f 100644
+--- a/cluster/src/state/networks.rs
++++ b/cluster/src/state/networks.rs
+@@ -50,6 +50,9 @@ pub fn answered(kept: &proto::KeptNetwork) -> model::Network {
+                         said: None,
+                     })
+                 }
++                model::extern_::Kind::Isolated(iso) => {
++                    model::extern_seen::Kind::Isolated(iso.clone())
++                }
+             }),
+         }),
+     }
+diff --git a/control/api/proto/virtax/control/machine.proto b/control/api/proto/virtax/control/machine.proto
+index c4bcde0..b8387c0 100644
+--- a/control/api/proto/virtax/control/machine.proto
++++ b/control/api/proto/virtax/control/machine.proto
+@@ -28,6 +28,9 @@ service Machine {
+   rpc Names(NamesRequest) returns (virtax.cluster.Placed);
+   rpc Console(stream ConsoleRequest) returns (stream Chunk);
+   rpc Moving(MovingRequest) returns (stream MoveProgress);
++  rpc CaptureGroup(CaptureGroupRequest) returns (CaptureGroupAnswer);
++  rpc InspectCut(InspectCutRequest) returns (InspectCutAnswer);
++  rpc InjectCut(InjectCutRequest) returns (InjectCutAnswer);
+ }
+ 
+ message Chunk {
+@@ -220,3 +223,47 @@ message MoveProgress {
+   // move that is called off.
+   optional string why = 8;
+ }
++
++message CutTrigger {
++  uint32 port = 1;
++  bytes match_bytes = 2;
++  bool match_end = 3;
++  string src_ip = 4;
++  string dst_ip = 5;
++  uint32 timeout_ms = 6;
++}
++
++message CaptureGroupRequest {
++  repeated string machines = 1;
++  virtax.machine.Described described = 2;
++  optional CutTrigger trigger = 3;
++}
++
++message CaptureGroupAnswer {
++  string group = 1;
++  repeated virtax.machine.Point points = 2;
++}
++
++message InspectCutRequest {
++  string group = 1;
++}
++
++message InspectCutAnswer {
++  string json = 1;
++}
++
++message InjectCutRequest {
++  string group = 1;
++  string network = 2;
++  string mode = 3;
++  repeated uint32 indices = 4;
++  uint32 delay_ms = 5;
++  bool release_gate = 6;
++}
++
++message InjectCutAnswer {
++  uint32 injected = 1;
++  uint32 dropped = 2;
++  uint32 target_vni = 3;
++  string json = 4;
++}
+diff --git a/control/api/proto/virtax/control/network.proto b/control/api/proto/virtax/control/network.proto
+index 3e7f51a..9c48e5c 100644
+--- a/control/api/proto/virtax/control/network.proto
++++ b/control/api/proto/virtax/control/network.proto
+@@ -10,6 +10,8 @@ service Network {
+   rpc List(ListRequest) returns (ListAnswer);
+   rpc Update(UpdateRequest) returns (virtax.machine.Network);
+   rpc Remove(RemoveRequest) returns (RemoveAnswer);
++  rpc SetLinkFault(SetLinkFaultRequest) returns (SetLinkFaultAnswer);
++  rpc SetCutGate(SetCutGateRequest) returns (SetCutGateAnswer);
+ }
+ 
+ message CreateRequest {
+@@ -47,3 +49,26 @@ message RemoveRequest {
+ message RemoveAnswer {
+   string removed = 1;
+ }
++
++message SetLinkFaultRequest {
++  string network = 1;
++  string src_ip = 2;
++  string dst_ip = 3;
++  string action = 4;
++  uint32 drop_pct = 5;
++}
++
++message SetLinkFaultAnswer {
++  uint32 vni = 1;
++  uint64 matched = 2;
++}
++
++message SetCutGateRequest {
++  string network = 1;
++  string mode = 2;
++}
++
++message SetCutGateAnswer {
++  uint32 vni = 1;
++  uint64 held_count = 2;
++}
+diff --git a/control/bin/src/api.rs b/control/bin/src/api.rs
+index 827b924..89491a5 100644
+--- a/control/bin/src/api.rs
++++ b/control/bin/src/api.rs
+@@ -207,6 +207,7 @@ pub enum Kind {
+     Nonce,
+     Pairing,
+     Credential,
++    Group,
+ }
+ 
+ impl Kind {
+@@ -229,6 +230,7 @@ impl Kind {
+             Self::Attempt => "att",
+             Self::Nonce => "non",
+             Self::Pairing => "par",
++            Self::Group => "grp",
+         }
+     }
+ }
+diff --git a/control/bin/src/machine.rs b/control/bin/src/machine.rs
+index f9c97af..e15a274 100644
+--- a/control/bin/src/machine.rs
++++ b/control/bin/src/machine.rs
+@@ -945,6 +945,173 @@ impl Service for Api {
+             ),
+         ))))
+     }
++    async fn capture_group(
++        &self,
++        request: Request<virtax_control_api::machine::CaptureGroupRequest>,
++    ) -> Result<Response<virtax_control_api::machine::CaptureGroupAnswer>, Status> {
++        let req = request.into_inner();
++        if req.machines.len() < 2 {
++            return Err(Status::invalid_argument(
++                "capture_group requires at least two machines",
++            ));
++        }
++        let state = self.state();
++        if !virtax_cluster::rules::seventeenth(&state) {
++            return Err(crate::api::rules_not_agreed(
++                &state,
++                &self.control_names(),
++                virtax_cluster::rules::SEVENTEENTH,
++            ));
++        }
++        let group = new_id(Kind::Group)?;
++        let mut worker_name: Option<String> = None;
++        let mut group_vni: u32 = 0;
++        let mut captures = Vec::with_capacity(req.machines.len());
++        for machine_id in &req.machines {
++            machine_not_lost(&state, machine_id)?;
++            let placed = state
++                .table::<virtax_cluster::state::Machines>()
++                .get(machine_id)
++                .ok_or_else(|| no_such_machine(machine_id))?;
++            let on = placed.on.as_ref().ok_or_else(|| {
++                Status::failed_precondition(format!("machine {machine_id} is not placed on a worker"))
++            })?;
++            match &worker_name {
++                None => worker_name = Some(on.clone()),
++                Some(prev) if prev != on => {
++                    return Err(Status::failed_precondition(
++                        "all machines in a capture group must run on the same worker",
++                    ));
++                }
++                Some(_) => {}
++            }
++            if group_vni == 0 {
++                if let Some(shape) = placed.shape.as_ref() {
++                    for dev in &shape.devices {
++                        if let Some(virtax_machine::proto::device::Kind::Net(net)) = &dev.kind
++                            && let Some(vni) = net.scope
++                        {
++                            group_vni = vni;
++                            break;
++                        }
++                    }
++                }
++            }
++            let disks = block_names(placed)
++                .into_iter()
++                .map(|name| {
++                    Ok(CapturedDisk {
++                        name,
++                        disk: new_id(Kind::Disk)?,
++                        live: new_id(Kind::Layer)?,
++                    })
++                })
++                .collect::<Result<Vec<_>, Status>>()?;
++            captures.push(CaptureMachine {
++                machine: machine_id.clone(),
++                point: new_id(Kind::Point)?,
++                made: Some(now()),
++                described: req.described.clone(),
++                disks,
++            });
++        }
++        drop(state);
++
++        if let Some(trigger) = req.trigger {
++            let mut reach = self.reach_worker(worker_name.as_deref())?;
++            reach
++                .arm_cut(crate::reach::proto::ArmCutRequest {
++                    group: group.clone(),
++                    vni: group_vni,
++                    port: trigger.port,
++                    match_bytes: trigger.match_bytes,
++                    match_end: trigger.match_end,
++                    src_ip: trigger.src_ip,
++                    dst_ip: trigger.dst_ip,
++                    timeout_ms: trigger.timeout_ms,
++                    has_trigger: true,
++                })
++                .await?;
++        } else {
++            let mut reach = self.reach_worker(worker_name.as_deref())?;
++            let _ = reach
++                .arm_cut(crate::reach::proto::ArmCutRequest {
++                    group: group.clone(),
++                    vni: group_vni,
++                    port: 0,
++                    match_bytes: Vec::new(),
++                    match_end: false,
++                    src_ip: String::new(),
++                    dst_ip: String::new(),
++                    timeout_ms: 15_000,
++                    has_trigger: false,
++                })
++                .await;
++        }
++
++        let answered: virtax_cluster::proto::CapturedGroup = self
++            .propose(Change::CaptureGroup(virtax_cluster::proto::CaptureGroup {
++                group: group.clone(),
++                captures,
++            }))
++            .await?;
++        Ok(Response::new(
++            virtax_control_api::machine::CaptureGroupAnswer {
++                group: answered.group,
++                points: answered.points,
++            },
++        ))
++    }
++
++    async fn inspect_cut(
++        &self,
++        request: Request<virtax_control_api::machine::InspectCutRequest>,
++    ) -> Result<Response<virtax_control_api::machine::InspectCutAnswer>, Status> {
++        let req = request.into_inner();
++        let mut reach = self.reach_worker(None)?;
++        let ans = reach
++            .inspect_cut(crate::reach::proto::InspectCutRequest { group: req.group })
++            .await?
++            .into_inner();
++        Ok(Response::new(
++            virtax_control_api::machine::InspectCutAnswer { json: ans.json },
++        ))
++    }
++
++    async fn inject_cut(
++        &self,
++        request: Request<virtax_control_api::machine::InjectCutRequest>,
++    ) -> Result<Response<virtax_control_api::machine::InjectCutAnswer>, Status> {
++        let req = request.into_inner();
++        let state = self.state();
++        let network = state
++            .table::<virtax_cluster::state::Networks>()
++            .get(&req.network)
++            .ok_or_else(|| crate::network::no_such_network(&req.network))?;
++        let target_vni = virtax_cluster::apply::fabric::evpn_of(&state, network).unwrap_or(0);
++        drop(state);
++        let mut reach = self.reach_worker(None)?;
++        let ans = reach
++            .inject_cut(crate::reach::proto::InjectCutRequest {
++                group: req.group,
++                target_vni,
++                mode: req.mode,
++                indices: req.indices,
++                delay_ms: req.delay_ms,
++                release_gate: req.release_gate,
++            })
++            .await?
++            .into_inner();
++        Ok(Response::new(
++            virtax_control_api::machine::InjectCutAnswer {
++                injected: ans.injected,
++                dropped: ans.dropped,
++                target_vni: ans.target_vni,
++                json: ans.json,
++            },
++        ))
++    }
++
+ }
+ 
+ /// The longest a move may hold its machine still, as the cluster keeps it:
+diff --git a/control/bin/src/network.rs b/control/bin/src/network.rs
+index 7f97385..424f997 100644
+--- a/control/bin/src/network.rs
++++ b/control/bin/src/network.rs
+@@ -126,6 +126,65 @@ impl Service for Api {
+             })
+         })
+     }
++
++    async fn set_link_fault(
++        &self,
++        request: Request<virtax_control_api::network::SetLinkFaultRequest>,
++    ) -> Result<Response<virtax_control_api::network::SetLinkFaultAnswer>, Status> {
++        let req = request.into_inner();
++        let state = self.state();
++        let network = state
++            .table::<virtax_cluster::state::Networks>()
++            .get(&req.network)
++            .ok_or_else(|| no_such_network(&req.network))?;
++        let vni = virtax_cluster::apply::fabric::evpn_of(&state, network).unwrap_or(0);
++        drop(state);
++        let mut reach = self.reach_worker(None)?;
++        let ans = reach
++            .set_link_fault(crate::reach::proto::SetLinkFaultRequest {
++                vni,
++                src_ip: req.src_ip,
++                dst_ip: req.dst_ip,
++                action: req.action,
++                drop_pct: req.drop_pct,
++            })
++            .await?
++            .into_inner();
++        Ok(Response::new(
++            virtax_control_api::network::SetLinkFaultAnswer {
++                vni: ans.vni,
++                matched: ans.matched,
++            },
++        ))
++    }
++
++    async fn set_cut_gate(
++        &self,
++        request: Request<virtax_control_api::network::SetCutGateRequest>,
++    ) -> Result<Response<virtax_control_api::network::SetCutGateAnswer>, Status> {
++        let req = request.into_inner();
++        let state = self.state();
++        let network = state
++            .table::<virtax_cluster::state::Networks>()
++            .get(&req.network)
++            .ok_or_else(|| no_such_network(&req.network))?;
++        let vni = virtax_cluster::apply::fabric::evpn_of(&state, network).unwrap_or(0);
++        drop(state);
++        let mut reach = self.reach_worker(None)?;
++        let ans = reach
++            .set_cut_gate(crate::reach::proto::SetCutGateRequest {
++                vni,
++                mode: req.mode,
++            })
++            .await?
++            .into_inner();
++        Ok(Response::new(
++            virtax_control_api::network::SetCutGateAnswer {
++                vni: ans.vni,
++                held_count: ans.held_count,
++            },
++        ))
++    }
+ }
+ 
+ impl Api {
+@@ -149,10 +208,43 @@ pub(crate) async fn connected(
+     controls: &[String],
+     own: &str,
+     reserved: &Reserved,
+-    request: CreateRequest,
++    mut request: CreateRequest,
+ ) -> Result<Network, Status> {
+     let state = agrees.state();
+-    if !virtax_cluster::rules::seventh(&state) {
++    let is_isolated = matches!(
++        request
++            .extern_
++            .as_ref()
++            .and_then(|e| e.kind.as_ref()),
++        Some(virtax_machine::proto::extern_::Kind::Isolated(_))
++    );
++    if is_isolated {
++        if !virtax_cluster::rules::seventeenth(&state) {
++            return Err(crate::api::rules_not_agreed(
++                &state,
++                controls,
++                virtax_cluster::rules::SEVENTEENTH,
++            ));
++        }
++        // Auto-allocate a fresh VNI in 100_000..=16_000_000 when caller passes vni = 0.
++        if let Some(virtax_machine::proto::Extern {
++            kind: Some(virtax_machine::proto::extern_::Kind::Isolated(iso)),
++        }) = request.extern_.as_mut()
++            && iso.vni == 0
++        {
++            let used: std::collections::BTreeSet<u32> = state
++                .taken_order::<virtax_cluster::state::Networks>()
++                .filter_map(|net| match virtax_cluster::apply::fabric::scope_of_row(net) {
++                    virtax_cluster::apply::fabric::Scope::Evpn(vni) => Some(vni),
++                    virtax_cluster::apply::fabric::Scope::Cluster => None,
++                })
++                .collect();
++            let chosen = (100_000u32..=16_000_000u32)
++                .find(|v| !used.contains(v))
++                .ok_or_else(|| Status::resource_exhausted("no isolated scope VNI free"))?;
++            iso.vni = chosen;
++        }
++    } else if !virtax_cluster::rules::seventh(&state) {
+         return Err(crate::api::rules_not_agreed(
+             &state,
+             controls,
+@@ -160,14 +252,16 @@ pub(crate) async fn connected(
+         ));
+     }
+     drop(state);
+-    if let Some(evpn) = virtax_cluster::apply::fabric::connecting(request.extern_.as_ref())
++    if let Some(conn) = virtax_cluster::apply::fabric::connecting(request.extern_.as_ref())
+         .map_err(failure::of_refusal)?
+     {
+-        not_reserved(
+-            reserved,
+-            Some(evpn.vni),
+-            evpn.import.iter().chain(&evpn.export),
+-        )?;
++        if let virtax_cluster::apply::fabric::Connected::Evpn(evpn) = conn {
++            not_reserved(
++                reserved,
++                Some(evpn.vni),
++                evpn.import.iter().chain(&evpn.export),
++            )?;
++        }
+     }
+     agrees
+         .propose(Change::CreateNetwork(CreateNetwork {
+diff --git a/control/bin/src/reach.rs b/control/bin/src/reach.rs
+index e3ee6cb..b0d80a4 100644
+--- a/control/bin/src/reach.rs
++++ b/control/bin/src/reach.rs
+@@ -229,6 +229,30 @@ pub fn relayed(
+ 
+ impl Api {
+     /// The worker a machine is on, and a way to reach it there.
++    pub(crate) fn reach_worker(
++        &self,
++        worker: Option<&str>,
++    ) -> Result<ReachClient<InterceptedService<Channel, Carry>>, Status> {
++        let state = self.state();
++        let at = match worker {
++            Some(name) => worker_address(&state, name),
++            None => state
++                .taken_order::<virtax_cluster::state::Members>()
++                .find_map(|m| match m.node.as_ref()?.kind.as_ref()? {
++                    virtax_cluster::proto::learner::Kind::Worker(w) => Some(w.at.clone()),
++                    virtax_cluster::proto::learner::Kind::Ingress(_) => None,
++                }),
++        }
++        .ok_or_else(|| Status::unavailable("no worker reachable for cut operation"))?;
++        let channel = self
++            .workers
++            .to(&at, virtax_cluster::ports::WORKERS)
++            .map_err(|_| Status::unavailable(format!("cannot reach worker at {at}")))?;
++        let proof = NodeProof::new(Some(&self.cluster.common().node_key))
++            .map_err(|refused| Status::internal(refused.to_string()))?;
++        Ok(ReachClient::with_interceptor(channel, proof.carry()))
++    }
++
+     fn worker_of(
+         &self,
+         machine: &str,
+diff --git a/installer/node/install-node.sh b/installer/node/install-node.sh
+index ba778c5..a046e25 100755
+--- a/installer/node/install-node.sh
++++ b/installer/node/install-node.sh
+@@ -1265,7 +1265,7 @@ dummy:DUMMY:the device its machines' gateway is on
+ geneve:GENEVE:the tunnel between the workers
+ tun:TUN:a machine's network card
+ vhost_net:VHOST_NET:the kernel's side of a machine's network card
+-nf_conntrack_netlink:NF_CT_NETLINK:forgetting the host's tracking of a machine's connections when its address goes to another machine
++nf_conntrack_netlink:NF_CT_NETLINK:-:wanted
+ nf_tables:NF_TABLES:the machines' way out
+ nft_chain_nat:NFT_NAT:the machines' way out
+ nft_masq:NFT_MASQ:the machines' way out
+diff --git a/machine/proto/virtax/machine/model.proto b/machine/proto/virtax/machine/model.proto
+index c4cfd62..2f204ee 100644
+--- a/machine/proto/virtax/machine/model.proto
++++ b/machine/proto/virtax/machine/model.proto
+@@ -86,9 +86,16 @@ message Network {
+ message Extern {
+   oneof kind {
+     Evpn evpn = 1;
++    Isolated isolated = 2;
+   }
+ }
+ 
++// A private per-VNI address scope inside Virtax's eBPF tap plane (rules 17):
++// requires no BGP/EVPN fabric and allows forked clusters to keep identical IPs.
++message Isolated {
++  uint32 vni = 1;
++}
++
+ // A routed network of an EVPN fabric, as a caller names it.
+ message Evpn {
+   uint32 vni = 1;
+@@ -119,6 +126,7 @@ message Targets {
+ message ExternSeen {
+   oneof kind {
+     EvpnSeen evpn = 1;
++    Isolated isolated = 2;
+   }
+ }
+ 
+@@ -319,6 +327,7 @@ message NetDevice {
+   // From rules 7: the routed network whose scope the address is in, by its
+   // number in the fabric; none for the cluster's own addresses.
+   optional uint32 scope = 6;
++  bool isolated = 7;
+ }
+ 
+ message Device {
+@@ -479,6 +488,9 @@ message Point {
+   // There when the point is pinned: how far the cluster has got with keeping
+   // it on every worker of its architecture.
+   Pinned pinned = 14;
++  // From rules 17: atomic multi-VM group capture id and all member point ids.
++  optional string group = 15;
++  repeated string group_members = 16;
+ }
+ 
+ message PointFailed {
+diff --git a/sdk/rust/src/json.rs b/sdk/rust/src/json.rs
+index 8668e68..ff6ac87 100644
+--- a/sdk/rust/src/json.rs
++++ b/sdk/rust/src/json.rs
+@@ -413,6 +413,18 @@ impl Serialize for ExternSeen {
+                 out.field("kind", "evpn")?;
+                 out.field("evpn", evpn)?;
+             }
++            Self::Isolated(vni) => {
++                struct Iso(u32);
++                impl Serialize for Iso {
++                    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
++                        let mut out = object(serializer)?;
++                        out.field("vni", &self.0)?;
++                        out.end()
++                    }
++                }
++                out.field("kind", "isolated")?;
++                out.field("isolated", &Iso(*vni))?;
++            }
+             Self::Unknown => out.field("kind", "unknown")?,
+         }
+         out.end()
+diff --git a/sdk/rust/src/machine.rs b/sdk/rust/src/machine.rs
+index e762b3c..64377b1 100644
+--- a/sdk/rust/src/machine.rs
++++ b/sdk/rust/src/machine.rs
+@@ -730,6 +730,7 @@ impl Device {
+                         .then(|| net.egress.wire()),
+                     names: net.names,
+                     scope: None,
++                    isolated: false,
+                 }),
+             }),
+         }
+diff --git a/sdk/rust/src/network.rs b/sdk/rust/src/network.rs
+index b895135..da515ac 100644
+--- a/sdk/rust/src/network.rs
++++ b/sdk/rust/src/network.rs
+@@ -54,6 +54,8 @@ impl Network {
+ pub enum Extern {
+     /// A routed network of an EVPN fabric.
+     Evpn(Evpn),
++    /// A private isolated per-VNI scope for same-IP forks without an EVPN fabric.
++    Isolated(u32),
+ }
+ 
+ impl Extern {
+@@ -66,6 +68,9 @@ impl Extern {
+                     export: evpn.export,
+                 })),
+             },
++            Self::Isolated(vni) => model::Extern {
++                kind: Some(model::extern_::Kind::Isolated(model::Isolated { vni })),
++            },
+         }
+     }
+ }
+@@ -89,6 +94,8 @@ pub struct Evpn {
+ pub enum ExternSeen {
+     /// A routed network of an EVPN fabric.
+     Evpn(EvpnSeen),
++    /// A private isolated per-VNI scope (rules 17).
++    Isolated(u32),
+     /// A kind this build does not know, of a cluster newer than it: connected, to something it cannot read. No build
+     /// sends it, and a caller cannot give it.
+     Unknown,
+@@ -118,6 +125,7 @@ impl ExternSeen {
+                     said: wire::time(evpn.said.as_ref()),
+                 })
+             }
++            model::extern_seen::Kind::Isolated(iso) => Self::Isolated(iso.vni),
+         }
+     }
+ }
+diff --git a/worker/bin/proto/virtax/worker/reach.proto b/worker/bin/proto/virtax/worker/reach.proto
+index 3cd8c21..c5a0391 100644
+--- a/worker/bin/proto/virtax/worker/reach.proto
++++ b/worker/bin/proto/virtax/worker/reach.proto
+@@ -9,6 +9,11 @@ service Reach {
+   // Whether this worker runs a machine: asked by a control node before it
+   // brings back a machine moved here.
+   rpc Runs(RunsRequest) returns (RunsAnswer);
++  rpc ArmCut(ArmCutRequest) returns (ArmCutAnswer);
++  rpc InspectCut(InspectCutRequest) returns (InspectCutAnswer);
++  rpc InjectCut(InjectCutRequest) returns (InjectCutAnswer);
++  rpc SetLinkFault(SetLinkFaultRequest) returns (SetLinkFaultAnswer);
++  rpc SetCutGate(SetCutGateRequest) returns (SetCutGateAnswer);
+ }
+ 
+ message Chunk {
+@@ -90,3 +95,66 @@ message RunsAnswer {
+   // The position of the view the answer came from.
+   optional uint64 view = 2;
+ }
++
++message ArmCutRequest {
++  string group = 1;
++  uint32 vni = 2;
++  uint32 port = 3;
++  bytes match_bytes = 4;
++  bool match_end = 5;
++  string src_ip = 6;
++  string dst_ip = 7;
++  uint32 timeout_ms = 8;
++  bool has_trigger = 9;
++}
++
++message ArmCutAnswer {
++  bool armed = 1;
++}
++
++message InspectCutRequest {
++  string group = 1;
++}
++
++message InspectCutAnswer {
++  string json = 1;
++}
++
++message InjectCutRequest {
++  string group = 1;
++  uint32 target_vni = 2;
++  string mode = 3;
++  repeated uint32 indices = 4;
++  uint32 delay_ms = 5;
++  bool release_gate = 6;
++}
++
++message InjectCutAnswer {
++  uint32 injected = 1;
++  uint32 dropped = 2;
++  uint32 target_vni = 3;
++  string json = 4;
++}
++
++message SetLinkFaultRequest {
++  uint32 vni = 1;
++  string src_ip = 2;
++  string dst_ip = 3;
++  string action = 4;
++  uint32 drop_pct = 5;
++}
++
++message SetLinkFaultAnswer {
++  uint32 vni = 1;
++  uint64 matched = 2;
++}
++
++message SetCutGateRequest {
++  uint32 vni = 1;
++  string mode = 2;
++}
++
++message SetCutGateAnswer {
++  uint32 vni = 1;
++  uint64 held_count = 2;
++}
+diff --git a/worker/bin/src/control.rs b/worker/bin/src/control.rs
+index e1be6af..63cbfdb 100644
+--- a/worker/bin/src/control.rs
++++ b/worker/bin/src/control.rs
+@@ -331,6 +331,8 @@ pub(crate) async fn answer(local: &Local, request: Request) -> anyhow::Result<Ve
+                                 disks: Vec::new(),
+                                 ready: false,
+                                 failed: false,
++                                group: None,
++                                group_members: Vec::new(),
+                             },
+                         );
+                         point = Some(id);
+@@ -384,6 +386,8 @@ pub(crate) async fn answer(local: &Local, request: Request) -> anyhow::Result<Ve
+                         disks: Vec::new(),
+                         ready: false,
+                         failed: false,
++                        group: None,
++                        group_members: Vec::new(),
+                     },
+                 );
+                 Ok(())
+diff --git a/worker/bin/src/main.rs b/worker/bin/src/main.rs
+index 0c17f6c..6da0633 100644
+--- a/worker/bin/src/main.rs
++++ b/worker/bin/src/main.rs
+@@ -401,6 +401,7 @@ fn net(text: &str) -> Result<Net, String> {
+         name: name.into(),
+         address: address.to_owned(),
+         scope: None,
++        isolated: false,
+         routes: Vec::new(),
+     })
+ }
+@@ -821,6 +822,15 @@ fn network(
+     };
+     let addresses: virtax_network::Block = addresses.parse()?;
+     let gateway = net::gateway(addresses);
++    let cuts_dir = flags
++        .held
++        .parent()
++        .map_or_else(|| PathBuf::from("/var/lib/virtax/worker/cuts"), |p| p.join("cuts"));
++    work::group_cut::GroupCutCoordinator::global().configure(
++        PathBuf::from(virtax_network::PIN_DIRECTORY),
++        cuts_dir,
++        gateway,
++    );
+     Ok(virtax_network::Network::open(virtax_network::Settings {
+         addresses,
+         gateway,
+diff --git a/worker/bin/src/measure.rs b/worker/bin/src/measure.rs
+index 123fb7b..e3d6d3f 100644
+--- a/worker/bin/src/measure.rs
++++ b/worker/bin/src/measure.rs
+@@ -9,6 +9,18 @@ use crate::metered::HostPressure;
+ 
+ pub const EVERY: Duration = Duration::from_secs(10);
+ 
++static WAKE: std::sync::OnceLock<tokio::sync::Notify> = std::sync::OnceLock::new();
++
++fn wake_signal() -> &'static tokio::sync::Notify {
++    WAKE.get_or_init(tokio::sync::Notify::new)
++}
++
++/// Requests an immediate host usage re-sample (e.g. after machine start/fork/stop)
++/// so cluster.totals.memoryUsed reflects short bursts without waiting 10 seconds.
++pub fn notify_change() {
++    wake_signal().notify_one();
++}
++
+ #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+ struct Ticks {
+     busy: u64,
+@@ -286,9 +298,20 @@ async fn measure<C: Cluster>(
+     let mut last_away = None;
+     let mut every = tokio::time::interval(every);
+     every.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
++    let wake = wake_signal();
++    let min_gap = Duration::from_millis(250);
+     loop {
+         tokio::select! {
+             _ = every.tick() => {}
++            () = wake.notified() => {
++                let since = last_at.elapsed();
++                if since < min_gap {
++                    tokio::select! {
++                        () = tokio::time::sleep(min_gap - since) => {}
++                        () = stop.cancelled() => return,
++                    }
++                }
++            }
+             () = stop.cancelled() => return,
+         }
+         let now = Instant::now();
+diff --git a/worker/bin/src/net.rs b/worker/bin/src/net.rs
+index 0368a28..7025542 100644
+--- a/worker/bin/src/net.rs
++++ b/worker/bin/src/net.rs
+@@ -236,8 +236,11 @@ fn connected(state: &virtax_cluster::state::State) -> Vec<ConnectedRoute> {
+         .table::<virtax_cluster::state::Networks>()
+         .in_order()
+         .filter_map(|network| {
+-            let model::extern_::Kind::Evpn(evpn) = network.extern_.as_ref()?.kind.as_ref()?;
+-            let vni = Vni::new(evpn.vni).ok()?;
++            let vni_raw = match network.extern_.as_ref()?.kind.as_ref()? {
++                model::extern_::Kind::Evpn(evpn) => evpn.vni,
++                model::extern_::Kind::Isolated(iso) => iso.vni,
++            };
++            let vni = Vni::new(vni_raw).ok()?;
+             let range = Block::v4(network.range.as_deref()?).ok().flatten()?;
+             Some(ConnectedRoute {
+                 vni,
+@@ -256,7 +259,9 @@ pub fn told(state: &virtax_cluster::state::State) -> crate::speaker::Told {
+         .table::<virtax_cluster::state::Networks>()
+         .in_order()
+         .filter_map(|network| {
+-            let model::extern_::Kind::Evpn(evpn) = network.extern_.as_ref()?.kind.as_ref()?;
++            let model::extern_::Kind::Evpn(evpn) = network.extern_.as_ref()?.kind.as_ref()? else {
++                return None;
++            };
+             Some((
+                 network.id.clone(),
+                 crate::speaker::Network {
+diff --git a/worker/bin/src/reach.rs b/worker/bin/src/reach.rs
+index dc8d842..182510e 100644
+--- a/worker/bin/src/reach.rs
++++ b/worker/bin/src/reach.rs
+@@ -388,6 +388,108 @@ impl Reach for Reached {
+             None => Ok(Response::new(chunks(failing(answer, failed)))),
+         }
+     }
++    async fn arm_cut(
++        &self,
++        request: Request<crate::proto::ArmCutRequest>,
++    ) -> Result<Response<crate::proto::ArmCutAnswer>, Status> {
++        let req = request.into_inner();
++        let parse_opt_ip = |s: &str| -> Result<Option<std::net::Ipv4Addr>, Status> {
++            if s.is_empty() {
++                Ok(None)
++            } else {
++                s.parse()
++                    .map(Some)
++                    .map_err(|e| Status::invalid_argument(format!("invalid ip {s}: {e}")))
++            }
++        };
++        let spec = crate::work::group_cut::ArmSpec {
++            group: req.group,
++            vni: req.vni,
++            has_trigger: req.has_trigger,
++            port: u16::try_from(req.port)
++                .map_err(|_| Status::invalid_argument("invalid tcp port"))?,
++            match_bytes: req.match_bytes,
++            match_end: req.match_end,
++            src_ip: parse_opt_ip(&req.src_ip)?,
++            dst_ip: parse_opt_ip(&req.dst_ip)?,
++            timeout_ms: if req.timeout_ms == 0 {
++                15_000
++            } else {
++                req.timeout_ms
++            },
++        };
++        crate::work::group_cut::GroupCutCoordinator::global().arm_cut(spec);
++        Ok(Response::new(crate::proto::ArmCutAnswer { armed: true }))
++    }
++
++    async fn inspect_cut(
++        &self,
++        request: Request<crate::proto::InspectCutRequest>,
++    ) -> Result<Response<crate::proto::InspectCutAnswer>, Status> {
++        let req = request.into_inner();
++        let json = crate::work::group_cut::GroupCutCoordinator::global()
++            .inspect_cut(&req.group)
++            .map_err(|e| Status::not_found(e.to_string()))?;
++        Ok(Response::new(crate::proto::InspectCutAnswer { json }))
++    }
++
++    async fn inject_cut(
++        &self,
++        request: Request<crate::proto::InjectCutRequest>,
++    ) -> Result<Response<crate::proto::InjectCutAnswer>, Status> {
++        let req = request.into_inner();
++        let mode = if req.mode.is_empty() {
++            "deliver".to_owned()
++        } else {
++            req.mode
++        };
++        let (injected, dropped, json) = crate::work::group_cut::GroupCutCoordinator::global()
++            .inject_cut(
++                &req.group,
++                req.target_vni,
++                &mode,
++                &req.indices,
++                req.delay_ms,
++                req.release_gate,
++            )
++            .await
++            .map_err(|e| Status::failed_precondition(e.to_string()))?;
++        Ok(Response::new(crate::proto::InjectCutAnswer {
++            injected,
++            dropped,
++            target_vni: req.target_vni,
++            json,
++        }))
++    }
++
++    async fn set_link_fault(
++        &self,
++        request: Request<crate::proto::SetLinkFaultRequest>,
++    ) -> Result<Response<crate::proto::SetLinkFaultAnswer>, Status> {
++        let req = request.into_inner();
++        let matched = crate::work::group_cut::GroupCutCoordinator::global()
++            .set_link_fault(req.vni, &req.src_ip, &req.dst_ip, &req.action, req.drop_pct)
++            .map_err(|e| Status::invalid_argument(e.to_string()))?;
++        Ok(Response::new(crate::proto::SetLinkFaultAnswer {
++            vni: req.vni,
++            matched,
++        }))
++    }
++
++    async fn set_cut_gate(
++        &self,
++        request: Request<crate::proto::SetCutGateRequest>,
++    ) -> Result<Response<crate::proto::SetCutGateAnswer>, Status> {
++        let req = request.into_inner();
++        let held_count = crate::work::group_cut::GroupCutCoordinator::global()
++            .set_cut_gate(req.vni, &req.mode)
++            .map_err(|e| Status::invalid_argument(e.to_string()))?;
++        Ok(Response::new(crate::proto::SetCutGateAnswer {
++            vni: req.vni,
++            held_count,
++        }))
++    }
++
+ }
+ 
+ #[cfg(test)]
+diff --git a/worker/bin/src/real.rs b/worker/bin/src/real.rs
+index ab0d145..9a342d1 100644
+--- a/worker/bin/src/real.rs
++++ b/worker/bin/src/real.rs
+@@ -3471,6 +3471,7 @@ fn shape(agreed: &Agreed, shape: Option<&model::Shape>) -> (Shape, Vec<Disk>) {
+                 name: net.name.as_str().into(),
+                 address: net.address.clone().unwrap_or_default(),
+                 scope: net.scope,
++                isolated: net.isolated,
+                 routes: connected_range(agreed, &net.network),
+             }),
+             Some(device::Kind::Block(_)) | None => None,
+@@ -3890,6 +3891,12 @@ fn listed_point(agreed: &Agreed, point: &model::Point, fitted: &Fitted) -> Point
+         segments: Vec::new(),
+         ready: point.ready,
+         failed: point.failed.is_some(),
++        group: point.group.clone(),
++        group_members: point
++            .group_members
++            .iter()
++            .map(|id| PointId::from(id.as_str()))
++            .collect(),
+         disks: point
+             .disks
+             .iter()
+@@ -3946,6 +3953,8 @@ fn taken_point(
+         segments: Vec::new(),
+         ready: found.kept,
+         failed: false,
++        group: None,
++        group_members: Vec::new(),
+         disks: Vec::new(),
+     })
+ }
+diff --git a/worker/bin/src/state.rs b/worker/bin/src/state.rs
+index aeb2972..4098ee5 100644
+--- a/worker/bin/src/state.rs
++++ b/worker/bin/src/state.rs
+@@ -100,6 +100,8 @@ pub struct Net {
+     /// the cluster's own. Given with the net and never changed.
+     #[serde(default, skip_serializing_if = "Option::is_none")]
+     pub scope: Option<u32>,
++    #[serde(default)]
++    pub isolated: bool,
+     /// The blocks the net is the way to when it is not the machine's first:
+     /// for a net of a connected network, that network's own range; none for
+     /// the cluster's own. Given with the net and never changed.
+@@ -221,6 +223,10 @@ pub struct Point {
+     /// never taken.
+     #[serde(default)]
+     pub failed: bool,
++    #[serde(default, skip_serializing_if = "Option::is_none")]
++    pub group: Option<String>,
++    #[serde(default, skip_serializing_if = "Vec::is_empty")]
++    pub group_members: Vec<PointId>,
+ }
+ 
+ impl Point {
+@@ -1953,6 +1959,8 @@ impl State {
+                 disks: Vec::new(),
+                 ready: false,
+                 failed: false,
++                group: None,
++                group_members: Vec::new(),
+             };
+             self.points.insert(id.clone(), point);
+         }
+diff --git a/worker/bin/src/work.rs b/worker/bin/src/work.rs
+index 73a0839..ec5863e 100644
+--- a/worker/bin/src/work.rs
++++ b/worker/bin/src/work.rs
+@@ -1698,7 +1698,7 @@ struct GoneCopy {
+ /// The name of the first of `nets` on a connected network, if any is.
+ fn connected_net(nets: &[crate::state::Net]) -> Option<&str> {
+     nets.iter()
+-        .find(|net| net.scope.is_some())
++        .find(|net| net.scope.is_some() && !net.isolated)
+         .map(|net| net.name.0.as_str())
+ }
+ 
+@@ -13085,6 +13085,25 @@ impl<C: Cluster, P: Processes> Hand<C, P> {
+             )
+             .await;
+         }
++        let mut group_guard = if let Some(group_id) = point_named.and_then(|p| p.group.as_deref()) {
++            let expected = point_named
++                .map(|p| p.group_members.len().max(1))
++                .unwrap_or(1);
++            let fallback_vni = found
++                .shape
++                .nets
++                .iter()
++                .find_map(|n| n.scope)
++                .unwrap_or(0);
++            Some(
++                group_cut::GroupCutCoordinator::global()
++                    .arrive_before_pause(group_id, expected, fallback_vni, &id.0, &point.0)
++                    .await?,
++            )
++        } else {
++            None
++        };
++        let mut stilled_at_us = 0u64;
+         if was == Phase::Running {
+             // A point taken for its callers holds the machine still for a
+             // moment, and this hold resumes it: what is asked of it meanwhile
+@@ -13096,6 +13115,9 @@ impl<C: Cluster, P: Processes> Hand<C, P> {
+                 .pause(vmm::PauseRequest { still })
+                 .await
+                 .map_err(refused("pause"))?;
++            stilled_at_us = group_cut::now_us();
++        } else if group_guard.is_some() {
++            stilled_at_us = group_cut::now_us();
+         }
+         if self.slowed.is_some() {
+             let freed = running
+@@ -13338,6 +13360,10 @@ impl<C: Cluster, P: Processes> Hand<C, P> {
+             }),
+             false => BTreeMap::new(),
+         };
++        let frozen_at_us = group_cut::now_us();
++        if let Some(ref mut g) = group_guard {
++            g.arrive_before_resume(stilled_at_us, frozen_at_us).await;
++        }
+         if waited.is_err() || resume(kept) {
+             let Some(running) = self.running.as_mut() else {
+                 if let Some(writing) = held_kept {
+@@ -13361,6 +13387,11 @@ impl<C: Cluster, P: Processes> Hand<C, P> {
+                     return Err(resume);
+                 }
+             }
++            if let Some(g) = group_guard.take() {
++                g.finish_after_resume(group_cut::now_us());
++            }
++        } else if let Some(g) = group_guard.take() {
++            g.finish_after_resume(group_cut::now_us());
+         }
+         match held_kept {
+             Some(writing) => held_written(writing).await?,
+@@ -15437,7 +15468,18 @@ enum Stage {
+ }
+ 
+ fn record_machine_counts(state: &State, node: &NodeName) {
+-    crate::metered::machines(state.here(node).map(|(_, machine)| machine.phase));
++    static LAST_ACTIVE: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
++    let mut active = 0usize;
++    crate::metered::machines(state.here(node).map(|(_, machine)| {
++        if matches!(machine.phase, Phase::Running | Phase::Paused) {
++            active += 1;
++        }
++        machine.phase
++    }));
++    let prev = LAST_ACTIVE.swap(active, std::sync::atomic::Ordering::Relaxed);
++    if prev != active {
++        crate::measure::notify_change();
++    }
+ }
+ 
+ #[derive(Debug, Default)]
+@@ -16100,6 +16142,7 @@ mod built;
+ mod deleting;
+ mod disks;
+ pub(crate) mod durable;
++pub mod group_cut;
+ mod forgotten;
+ mod guard;
+ mod laying;
+diff --git a/worker/bin/src/work/alter.rs b/worker/bin/src/work/alter.rs
+index 0df8185..b1482ec 100644
+--- a/worker/bin/src/work/alter.rs
++++ b/worker/bin/src/work/alter.rs
+@@ -55,6 +55,7 @@ impl From<&machine::Machine> for Has {
+                     name: net.name.as_str().into(),
+                     address: net.address.clone(),
+                     scope: None,
++                    isolated: false,
+                     routes: Vec::new(),
+                 })
+                 .collect(),
+diff --git a/worker/bin/src/work/group_cut.rs b/worker/bin/src/work/group_cut.rs
+new file mode 100644
+index 0000000..3581054
+--- /dev/null
++++ b/worker/bin/src/work/group_cut.rs
+@@ -0,0 +1,727 @@
++//! Worker-owned atomic multi-VM rendezvous barrier, eBPF Chandy-Lamport
++//! cut-gate controller, VIRTAX_CUT_RING frame drain, and raw AF_PACKET tap
++//! frame injector for rules 17 group captures.
++
++use std::collections::HashMap;
++use std::net::Ipv4Addr;
++use std::path::{Path, PathBuf};
++use std::sync::{Arc, Mutex, OnceLock};
++use std::time::{Duration, SystemTime, UNIX_EPOCH};
++
++use serde::{Deserialize, Serialize};
++use sha2::{Digest, Sha256};
++use tokio::sync::Notify;
++use virtax_network::cut::{CutController, CutGate, cut_mode, fault_action};
++
++pub fn now_us() -> u64 {
++    SystemTime::now()
++        .duration_since(UNIX_EPOCH)
++        .map_or(0, |d| d.as_micros() as u64)
++}
++
++fn hex_encode(bytes: &[u8]) -> String {
++    const HEX: &[u8; 16] = b"0123456789abcdef";
++    let mut out = String::with_capacity(bytes.len() * 2);
++    for &b in bytes {
++        out.push(HEX[(b >> 4) as usize] as char);
++        out.push(HEX[(b & 0x0f) as usize] as char);
++    }
++    out
++}
++
++fn hex_decode(s: &str) -> Result<Vec<u8>, String> {
++    let b = s.as_bytes();
++    if b.len() % 2 != 0 {
++        return Err("odd hex length".to_owned());
++    }
++    let val = |c: u8| -> Result<u8, String> {
++        match c {
++            b'0'..=b'9' => Ok(c - b'0'),
++            b'a'..=b'f' => Ok(c - b'a' + 10),
++            b'A'..=b'F' => Ok(c - b'A' + 10),
++            _ => Err(format!("invalid hex byte {c}")),
++        }
++    };
++    let mut out = Vec::with_capacity(b.len() / 2);
++    for pair in b.chunks_exact(2) {
++        out.push((val(pair[0])? << 4) | val(pair[1])?);
++    }
++    Ok(out)
++}
++
++fn sha256_hex(bytes: &[u8]) -> String {
++    let mut h = Sha256::new();
++    h.update(bytes);
++    hex_encode(&h.finalize())
++}
++
++#[derive(Debug, Clone, Serialize, Deserialize)]
++pub struct ArmSpec {
++    pub group: String,
++    pub vni: u32,
++    pub has_trigger: bool,
++    pub port: u16,
++    pub match_bytes: Vec<u8>,
++    pub match_end: bool,
++    pub src_ip: Option<Ipv4Addr>,
++    pub dst_ip: Option<Ipv4Addr>,
++    pub timeout_ms: u32,
++}
++
++#[derive(Debug, Clone, Serialize, Deserialize)]
++pub struct MemberTiming {
++    pub machine: String,
++    pub point: String,
++    pub stilled_at_us: u64,
++    pub frozen_at_us: u64,
++    pub resumed_at_us: u64,
++}
++
++#[derive(Debug, Clone, Serialize, Deserialize)]
++pub struct SavedFrame {
++    pub index: u32,
++    pub ts_ns: u64,
++    pub vni: u32,
++    pub src_ifindex: u32,
++    pub dst_ifindex: u32,
++    pub src_ip: String,
++    pub dst_ip: String,
++    pub src_port: u16,
++    pub dst_port: u16,
++    pub tcp_flags: u8,
++    pub tcp_seq: u32,
++    pub tcp_ack: u32,
++    pub triggered: bool,
++    pub pkt_len: usize,
++    pub payload_offset: usize,
++    pub payload_len: usize,
++    pub payload_sha256: String,
++    pub payload_hex: String,
++    pub raw_frame_hex: String,
++}
++
++#[derive(Debug, Clone, Serialize, Deserialize)]
++pub struct CutReport {
++    pub group: String,
++    pub vni: u32,
++    pub trigger: Option<ArmSpec>,
++    pub gate_armed_us: u64,
++    pub triggered_us: u64,
++    pub triggered_ktime_ns: u64,
++    pub max_stilled_at_us: u64,
++    pub min_resumed_at_us: u64,
++    pub overlap_us: u64,
++    pub strict_overlap: bool,
++    pub source_reinjected: u32,
++    pub members: Vec<MemberTiming>,
++    pub frames: Vec<SavedFrame>,
++}
++
++struct SessionInner {
++    expected: usize,
++    vni: u32,
++    arm: Option<ArmSpec>,
++    arrived_pre: usize,
++    pre_released: bool,
++    arrived_frozen: usize,
++    frozen_released: bool,
++    arrived_resumed: usize,
++    aborted: bool,
++    abort_reason: Option<String>,
++    gate_armed_us: u64,
++    triggered_us: u64,
++    triggered_ktime_ns: u64,
++    members: Vec<MemberTiming>,
++    frames: Vec<SavedFrame>,
++}
++
++struct GroupSession {
++    inner: Mutex<SessionInner>,
++    notify: Notify,
++}
++
++struct Config {
++    pins: PathBuf,
++    cuts_dir: PathBuf,
++    gateway: Ipv4Addr,
++}
++
++pub struct GroupCutCoordinator {
++    config: Mutex<Config>,
++    armed: Mutex<HashMap<String, ArmSpec>>,
++    sessions: Mutex<HashMap<String, Arc<GroupSession>>>,
++    reports: Mutex<HashMap<String, CutReport>>,
++}
++
++static GLOBAL: OnceLock<Arc<GroupCutCoordinator>> = OnceLock::new();
++
++impl GroupCutCoordinator {
++    pub fn global() -> Arc<Self> {
++        Arc::clone(GLOBAL.get_or_init(|| {
++            Arc::new(Self {
++                config: Mutex::new(Config {
++                    pins: PathBuf::from(virtax_network::PIN_DIRECTORY),
++                    cuts_dir: PathBuf::from("/var/lib/virtax/worker/cuts"),
++                    gateway: Ipv4Addr::new(10, 64, 0, 1),
++                }),
++                armed: Mutex::new(HashMap::new()),
++                sessions: Mutex::new(HashMap::new()),
++                reports: Mutex::new(HashMap::new()),
++            })
++        }))
++    }
++
++    pub fn configure(&self, pins: PathBuf, cuts_dir: PathBuf, gateway: Ipv4Addr) {
++        let _ = std::fs::create_dir_all(&cuts_dir);
++        let mut cfg = self.config.lock().unwrap_or_else(|e| e.into_inner());
++        cfg.pins = pins;
++        cfg.cuts_dir = cuts_dir;
++        cfg.gateway = gateway;
++    }
++
++    fn controller(&self) -> (CutController, Ipv4Addr, PathBuf) {
++        let cfg = self.config.lock().unwrap_or_else(|e| e.into_inner());
++        (
++            CutController::new(cfg.pins.clone()),
++            cfg.gateway,
++            cfg.cuts_dir.clone(),
++        )
++    }
++
++    pub fn arm_cut(&self, spec: ArmSpec) {
++        let mut armed = self.armed.lock().unwrap_or_else(|e| e.into_inner());
++        armed.insert(spec.group.clone(), spec);
++    }
++
++    pub fn set_link_fault(
++        &self,
++        vni: u32,
++        src_ip: &str,
++        dst_ip: &str,
++        action: &str,
++        drop_pct: u32,
++    ) -> anyhow::Result<u64> {
++        let src: Ipv4Addr = if src_ip.is_empty() || src_ip == "*" {
++            Ipv4Addr::UNSPECIFIED
++        } else {
++            src_ip.parse()?
++        };
++        let dst: Ipv4Addr = if dst_ip.is_empty() || dst_ip == "*" {
++            Ipv4Addr::UNSPECIFIED
++        } else {
++            dst_ip.parse()?
++        };
++        let act = match action {
++            "pass" | "clear" | "none" => fault_action::PASS,
++            "drop" => fault_action::DROP,
++            "loss" | "loss_pct" => fault_action::LOSS_PCT,
++            other => anyhow::bail!("unknown link fault action: {other}"),
++        };
++        let (ctrl, _, _) = self.controller();
++        let matched = ctrl.set_link_fault(vni, src, dst, act, drop_pct)?;
++        Ok(matched)
++    }
++
++    pub fn set_cut_gate(&self, vni: u32, mode: &str) -> anyhow::Result<u64> {
++        let (ctrl, _, _) = self.controller();
++        match mode {
++            "pass" | "clear" | "release" => {
++                let held = ctrl.get_cut_gate(vni)?.map_or(0, |g| g.held_count);
++                ctrl.clear_cut_gate(vni)?;
++                Ok(held)
++            }
++            "hold" | "hold_all" => {
++                ctrl.set_cut_gate(
++                    vni,
++                    CutGate {
++                        mode: cut_mode::HOLD_ALL,
++                        ..CutGate::default()
++                    },
++                )?;
++                Ok(0)
++            }
++            other => anyhow::bail!("unknown cut gate mode: {other}"),
++        }
++    }
++
++    pub async fn arrive_before_pause(
++        self: &Arc<Self>,
++        group: &str,
++        expected: usize,
++        fallback_vni: u32,
++        machine: &str,
++        point: &str,
++    ) -> anyhow::Result<GroupCutGuard> {
++        let session = {
++            let mut sessions = self.sessions.lock().unwrap_or_else(|e| e.into_inner());
++            Arc::clone(sessions.entry(group.to_owned()).or_insert_with(|| {
++                let arm = self
++                    .armed
++                    .lock()
++                    .unwrap_or_else(|e| e.into_inner())
++                    .remove(group);
++                let vni = arm.as_ref().map_or(fallback_vni, |a| {
++                    if a.vni != 0 { a.vni } else { fallback_vni }
++                });
++                Arc::new(GroupSession {
++                    inner: Mutex::new(SessionInner {
++                        expected,
++                        vni,
++                        arm,
++                        arrived_pre: 0,
++                        pre_released: false,
++                        arrived_frozen: 0,
++                        frozen_released: false,
++                        arrived_resumed: 0,
++                        aborted: false,
++                        abort_reason: None,
++                        gate_armed_us: 0,
++                        triggered_us: 0,
++                        triggered_ktime_ns: 0,
++                        members: Vec::with_capacity(expected),
++                        frames: Vec::new(),
++                    }),
++                    notify: Notify::new(),
++                })
++            }))
++        };
++
++        let (is_leader, vni, arm_spec) = {
++            let mut inner = session.inner.lock().unwrap_or_else(|e| e.into_inner());
++            if inner.aborted {
++                anyhow::bail!(
++                    "group cut {} already aborted: {}",
++                    group,
++                    inner.abort_reason.as_deref().unwrap_or("unknown")
++                );
++            }
++            inner.arrived_pre += 1;
++            let leader = inner.arrived_pre == inner.expected;
++            (leader, inner.vni, inner.arm.clone())
++        };
++
++        let guard = GroupCutGuard {
++            coordinator: Arc::clone(self),
++            session: Arc::clone(&session),
++            group: group.to_owned(),
++            machine: machine.to_owned(),
++            point: point.to_owned(),
++            vni,
++            completed: false,
++        };
++
++        if is_leader {
++            let (ctrl, _, _) = self.controller();
++            // Drain any stale ringbuf packets before arming this cut.
++            let _ = ctrl.drain_ring();
++            let armed_us = now_us();
++            let mut triggered_us = armed_us;
++            let mut triggered_ktime_ns = 0u64;
++
++            if let Some(spec) = arm_spec.as_ref().filter(|s| s.has_trigger) {
++                let mut tbytes = [0u8; 8];
++                let tlen = spec.match_bytes.len().min(8);
++                tbytes[..tlen].copy_from_slice(&spec.match_bytes[..tlen]);
++                let gate = CutGate {
++                    mode: cut_mode::ARMED_TRIGGER,
++                    trigger_port: spec.port,
++                    trigger_len: tlen as u8,
++                    trigger_match_end: u8::from(spec.match_end),
++                    src_filter: spec.src_ip.map_or([0; 4], |ip| ip.octets()),
++                    dst_filter: spec.dst_ip.map_or([0; 4], |ip| ip.octets()),
++                    trigger_bytes: tbytes,
++                    held_count: 0,
++                    triggered_ns: 0,
++                };
++                if let Err(err) = ctrl.set_cut_gate(vni, gate) {
++                    self.abort_session(&session, vni, format!("arm eBPF trigger failed: {err}"));
++                    anyhow::bail!("arm eBPF trigger failed: {err}");
++                }
++                let timeout = Duration::from_millis(u64::from(spec.timeout_ms.max(1000)));
++                let start = tokio::time::Instant::now();
++                let mut fired = false;
++                while start.elapsed() < timeout {
++                    if let Ok(Some(g)) = ctrl.get_cut_gate(vni)
++                        && g.mode == cut_mode::HOLD_ALL
++                    {
++                        triggered_us = now_us();
++                        triggered_ktime_ns = g.triggered_ns;
++                        fired = true;
++                        break;
++                    }
++                    tokio::time::sleep(Duration::from_millis(1)).await;
++                }
++                if !fired {
++                    let why = format!(
++                        "eBPF protocol trigger on vni={vni} port={} timed out after {}ms (zero VMs paused)",
++                        spec.port,
++                        timeout.as_millis()
++                    );
++                    self.abort_session(&session, vni, why.clone());
++                    anyhow::bail!("{why}");
++                }
++            } else {
++                let gate = CutGate {
++                    mode: cut_mode::HOLD_ALL,
++                    ..CutGate::default()
++                };
++                if let Err(err) = ctrl.set_cut_gate(vni, gate) {
++                    tracing::warn!(vni, error = %err, "failed to arm HOLD_ALL gate (continuing pause barrier)");
++                }
++            }
++
++            {
++                let mut inner = session.inner.lock().unwrap_or_else(|e| e.into_inner());
++                inner.gate_armed_us = armed_us;
++                inner.triggered_us = triggered_us;
++                inner.triggered_ktime_ns = triggered_ktime_ns;
++                inner.pre_released = true;
++            }
++            session.notify.notify_waiters();
++            return Ok(guard);
++        }
++
++        // Non-leader waits for leader to arm gate / match protocol trigger (bounded timeout).
++        let wait_limit = Duration::from_millis(
++            arm_spec
++                .as_ref()
++                .map_or(20_000, |s| u64::from(s.timeout_ms.max(5_000)) + 5_000),
++        );
++        let deadline = tokio::time::Instant::now() + wait_limit;
++        loop {
++            let notified = session.notify.notified();
++            {
++                let inner = session.inner.lock().unwrap_or_else(|e| e.into_inner());
++                if inner.aborted {
++                    anyhow::bail!(
++                        "group cut {} aborted before pause: {}",
++                        group,
++                        inner.abort_reason.as_deref().unwrap_or("unknown")
++                    );
++                }
++                if inner.pre_released {
++                    return Ok(guard);
++                }
++            }
++            if tokio::time::timeout_at(deadline, notified).await.is_err() {
++                let why = format!("group cut {group} timed out at pre-pause rendezvous");
++                self.abort_session(&session, vni, why.clone());
++                anyhow::bail!("{why}");
++            }
++        }
++    }
++
++    fn abort_session(&self, session: &GroupSession, vni: u32, why: String) {
++        let (ctrl, _, _) = self.controller();
++        let _ = ctrl.clear_cut_gate(vni);
++        {
++            let mut inner = session.inner.lock().unwrap_or_else(|e| e.into_inner());
++            inner.aborted = true;
++            if inner.abort_reason.is_none() {
++                inner.abort_reason = Some(why);
++            }
++        }
++        session.notify.notify_waiters();
++    }
++
++    pub fn inspect_cut(&self, group: &str) -> anyhow::Result<String> {
++        if let Some(report) = self
++            .reports
++            .lock()
++            .unwrap_or_else(|e| e.into_inner())
++            .get(group)
++            .cloned()
++        {
++            return Ok(serde_json::to_string_pretty(&report)?);
++        }
++        let (_, _, cuts_dir) = self.controller();
++        let path = cut_file(&cuts_dir, group);
++        let raw = std::fs::read_to_string(&path)
++            .map_err(|e| anyhow::anyhow!("cut report for {group} not found at {}: {e}", path.display()))?;
++        Ok(raw)
++    }
++
++    pub async fn inject_cut(
++        &self,
++        group: &str,
++        target_vni: u32,
++        mode: &str,
++        indices: &[u32],
++        delay_ms: u32,
++        release_gate: bool,
++    ) -> anyhow::Result<(u32, u32, String)> {
++        let raw_json = self.inspect_cut(group)?;
++        let report: CutReport = serde_json::from_str(&raw_json)?;
++        let (ctrl, gateway, _) = self.controller();
++
++        let mut selected: Vec<SavedFrame> = if indices.is_empty() {
++            report.frames.clone()
++        } else {
++            report
++                .frames
++                .iter()
++                .filter(|f| indices.contains(&f.index))
++                .cloned()
++                .collect()
++        };
++        if mode == "reorder" {
++            selected.reverse();
++        }
++        if delay_ms > 0 {
++            tokio::time::sleep(Duration::from_millis(u64::from(delay_ms))).await;
++        }
++
++        let mut injected = 0u32;
++        let mut dropped = 0u32;
++        let mut details = Vec::new();
++        if mode == "drop" {
++            dropped = selected.len() as u32;
++            for f in &selected {
++                details.push(serde_json::json!({
++                    "index": f.index,
++                    "action": "dropped",
++                    "dst_ip": f.dst_ip,
++                    "payload_sha256": f.payload_sha256,
++                }));
++            }
++        } else {
++            for f in &selected {
++                let dst_ip: Ipv4Addr = f.dst_ip.parse()?;
++                let raw = hex_decode(&f.raw_frame_hex)
++                    .map_err(|e| anyhow::anyhow!("decode frame {}: {e}", f.index))?;
++                let ifindex = ctrl.inject_frame(target_vni, dst_ip, gateway, &raw)?;
++                injected += 1;
++                details.push(serde_json::json!({
++                    "index": f.index,
++                    "action": mode,
++                    "dst_ip": f.dst_ip,
++                    "dst_ifindex": ifindex,
++                    "pkt_len": raw.len(),
++                    "payload_len": f.payload_len,
++                    "payload_sha256": f.payload_sha256,
++                }));
++            }
++        }
++
++        if release_gate {
++            let _ = ctrl.clear_cut_gate(target_vni);
++        }
++
++        let out = serde_json::to_string_pretty(&serde_json::json!({
++            "group": group,
++            "target_vni": target_vni,
++            "mode": mode,
++            "injected": injected,
++            "dropped": dropped,
++            "release_gate": release_gate,
++            "frames": details,
++        }))?;
++        Ok((injected, dropped, out))
++    }
++}
++
++fn cut_file(dir: &Path, group: &str) -> PathBuf {
++    dir.join(format!("{group}.json"))
++}
++
++pub struct GroupCutGuard {
++    coordinator: Arc<GroupCutCoordinator>,
++    session: Arc<GroupSession>,
++    group: String,
++    machine: String,
++    point: String,
++    vni: u32,
++    completed: bool,
++}
++
++impl GroupCutGuard {
++    /// Barrier 2: every member waits until ALL members have paused, saved, and
++    /// frozen memory & disks BEFORE ANY member resumes. Leader drains
++    /// VIRTAX_CUT_RING while all VMs are simultaneously paused.
++    pub async fn arrive_before_resume(&mut self, stilled_at_us: u64, frozen_at_us: u64) {
++        let is_leader = {
++            let mut inner = self.session.inner.lock().unwrap_or_else(|e| e.into_inner());
++            inner.members.push(MemberTiming {
++                machine: self.machine.clone(),
++                point: self.point.clone(),
++                stilled_at_us,
++                frozen_at_us,
++                resumed_at_us: 0,
++            });
++            inner.arrived_frozen += 1;
++            inner.arrived_frozen == inner.expected
++        };
++
++        if is_leader {
++            let (ctrl, _, _) = self.coordinator.controller();
++            let drained = ctrl.drain_ring().unwrap_or_default();
++            let mut saved = Vec::new();
++            for (idx, f) in drained.into_iter().filter(|f| f.vni == self.vni).enumerate() {
++                let p_end = (f.payload_offset + f.payload_len).min(f.raw_frame.len());
++                let payload = if f.payload_offset <= p_end {
++                    &f.raw_frame[f.payload_offset..p_end]
++                } else {
++                    &[]
++                };
++                // Decode TCP seq/ack directly from raw Ethernet+IPv4+TCP bytes
++                let (tcp_seq, tcp_ack) = if f.raw_frame.len() >= 14 + 20 {
++                    let ihl = usize::from(f.raw_frame[14] & 0x0f) * 4;
++                    let tcp_off = 14 + ihl;
++                    if f.raw_frame.len() >= tcp_off + 12 {
++                        let seq = u32::from_be_bytes([
++                            f.raw_frame[tcp_off + 4],
++                            f.raw_frame[tcp_off + 5],
++                            f.raw_frame[tcp_off + 6],
++                            f.raw_frame[tcp_off + 7],
++                        ]);
++                        let ack = u32::from_be_bytes([
++                            f.raw_frame[tcp_off + 8],
++                            f.raw_frame[tcp_off + 9],
++                            f.raw_frame[tcp_off + 10],
++                            f.raw_frame[tcp_off + 11],
++                        ]);
++                        (seq, ack)
++                    } else {
++                        (0, 0)
++                    }
++                } else {
++                    (0, 0)
++                };
++                saved.push(SavedFrame {
++                    index: idx as u32,
++                    ts_ns: f.ts_ns,
++                    vni: f.vni,
++                    src_ifindex: f.src_ifindex,
++                    dst_ifindex: f.dst_ifindex,
++                    src_ip: f.src_ip.to_string(),
++                    dst_ip: f.dst_ip.to_string(),
++                    src_port: f.src_port,
++                    dst_port: f.dst_port,
++                    tcp_flags: f.tcp_flags,
++                    tcp_seq,
++                    tcp_ack,
++                    triggered: f.triggered,
++                    pkt_len: f.raw_frame.len(),
++                    payload_offset: f.payload_offset,
++                    payload_len: payload.len(),
++                    payload_sha256: sha256_hex(payload),
++                    payload_hex: hex_encode(payload),
++                    raw_frame_hex: hex_encode(&f.raw_frame),
++                });
++            }
++            {
++                let mut inner = self.session.inner.lock().unwrap_or_else(|e| e.into_inner());
++                inner.frames = saved;
++                inner.frozen_released = true;
++            }
++            self.session.notify.notify_waiters();
++            return;
++        }
++
++        let deadline = tokio::time::Instant::now() + Duration::from_secs(20);
++        loop {
++            let notified = self.session.notify.notified();
++            {
++                let inner = self.session.inner.lock().unwrap_or_else(|e| e.into_inner());
++                if inner.frozen_released || inner.aborted {
++                    return;
++                }
++            }
++            if tokio::time::timeout_at(deadline, notified).await.is_err() {
++                self.coordinator.abort_session(
++                    &self.session,
++                    self.vni,
++                    format!("group cut {} timed out at post-freeze barrier", self.group),
++                );
++                return;
++            }
++        }
++    }
++
++    /// Called right after this member's VMM resumes. The final member disarms
++    /// the eBPF gate, re-injects all captured frames back into the source VMs'
++    /// taps (zero-loss source continuity), computes strict overlap, and writes
++    /// the durable cut report JSON.
++    pub fn finish_after_resume(mut self, resumed_at_us: u64) {
++        self.completed = true;
++        let report_opt = {
++            let mut inner = self.session.inner.lock().unwrap_or_else(|e| e.into_inner());
++            if let Some(m) = inner.members.iter_mut().find(|m| m.point == self.point) {
++                m.resumed_at_us = resumed_at_us;
++            }
++            inner.arrived_resumed += 1;
++            if inner.arrived_resumed == inner.expected {
++                let (ctrl, gateway, cuts_dir) = self.coordinator.controller();
++                let _ = ctrl.clear_cut_gate(inner.vni);
++                let mut reinjected = 0u32;
++                for f in &inner.frames {
++                    if let (Ok(dst_ip), Ok(raw)) = (f.dst_ip.parse::<Ipv4Addr>(), hex_decode(&f.raw_frame_hex)) {
++                        if ctrl.inject_frame(inner.vni, dst_ip, gateway, &raw).is_ok() {
++                            reinjected += 1;
++                        }
++                    }
++                }
++                let max_stilled = inner
++                    .members
++                    .iter()
++                    .map(|m| m.stilled_at_us)
++                    .max()
++                    .unwrap_or(0);
++                let min_resumed = inner
++                    .members
++                    .iter()
++                    .filter(|m| m.resumed_at_us > 0)
++                    .map(|m| m.resumed_at_us)
++                    .min()
++                    .unwrap_or(0);
++                let overlap_us = min_resumed.saturating_sub(max_stilled);
++                let report = CutReport {
++                    group: self.group.clone(),
++                    vni: inner.vni,
++                    trigger: inner.arm.clone(),
++                    gate_armed_us: inner.gate_armed_us,
++                    triggered_us: inner.triggered_us,
++                    triggered_ktime_ns: inner.triggered_ktime_ns,
++                    max_stilled_at_us: max_stilled,
++                    min_resumed_at_us: min_resumed,
++                    overlap_us,
++                    strict_overlap: min_resumed > max_stilled && max_stilled > 0,
++                    source_reinjected: reinjected,
++                    members: inner.members.clone(),
++                    frames: inner.frames.clone(),
++                };
++                let _ = std::fs::create_dir_all(&cuts_dir);
++                if let Ok(json) = serde_json::to_string_pretty(&report) {
++                    let _ = std::fs::write(cut_file(&cuts_dir, &self.group), json);
++                }
++                Some(report)
++            } else {
++                None
++            }
++        };
++        if let Some(report) = report_opt {
++            self.coordinator
++                .reports
++                .lock()
++                .unwrap_or_else(|e| e.into_inner())
++                .insert(self.group.clone(), report);
++            self.coordinator
++                .sessions
++                .lock()
++                .unwrap_or_else(|e| e.into_inner())
++                .remove(&self.group);
++        }
++    }
++}
++
++impl Drop for GroupCutGuard {
++    fn drop(&mut self) {
++        if !self.completed {
++            self.coordinator.abort_session(
++                &self.session,
++                self.vni,
++                format!("member {} dropped guard before completion", self.machine),
++            );
++        }
++    }
++}
+diff --git a/worker/ebpf/src/connected.rs b/worker/ebpf/src/connected.rs
+index c991d6e..eb2ab5a 100644
+--- a/worker/ebpf/src/connected.rs
++++ b/worker/ebpf/src/connected.rs
+@@ -5,7 +5,7 @@ use virtax_network_maps::{Config, Scoped, Trace, hardware, host, reason, scope,
+ use crate::decision::{Decision, Reason};
+ use crate::egress::{self, Leaving};
+ use crate::packet::{ARP, Frame, IPV4, Packet, same};
+-use crate::{arp, deliver, dhcp, fabric, machine, maps, names, nodes};
++use crate::{arp, cut, deliver, dhcp, fabric, machine, maps, names, nodes};
+ 
+ /// What a machine sends through the net of a connected network that `tap`
+ /// is: its questions of where an address is and for its settings answered
+@@ -49,7 +49,7 @@ pub fn at_the_machine(mut ctx: TcContext, config: &Config, ifindex: u32, tap: Sc
+             );
+             return action;
+         }
+-        match route(frame, config, tap) {
++        match route(&ctx, frame, config, ifindex, tap) {
+             Toward::Decided(decision) => decision,
+             Toward::Fabric { destination } => {
+                 return fabric::send(&ctx, frame, config, tap.vni, destination);
+@@ -76,7 +76,7 @@ impl From<Decision> for Toward {
+ 
+ // More arguments than a BPF call passes in registers: inlined it takes none.
+ #[inline(always)]
+-fn route(frame: Frame, config: &Config, tap: Scoped) -> Toward {
++fn route(ctx: &TcContext, frame: Frame, config: &Config, ifindex: u32, tap: Scoped) -> Toward {
+     let (Some(ethernet), Some(packet)) = (frame.ethernet(), frame.ipv4()) else {
+         return Decision::Drop(Reason::Short).into();
+     };
+@@ -106,6 +106,14 @@ fn route(frame: Frame, config: &Config, tap: Scoped) -> Toward {
+         address: destination,
+     }) && net.network == sender.network
+     {
++        if cut::check_link_fault(tap.vni, source, destination) {
++            return Decision::Drop(Reason::LinkFault).into();
++        }
++        if let Some(dst_ifindex) = deliver::here(&net)
++            && cut::check_cut_gate(ctx, tap.vni, ifindex, dst_ifindex, source, destination)
++        {
++            return Decision::Drop(Reason::CutHeld).into();
++        }
+         return deliver::to_net(frame, config, &net, tap.vni, destination, wrapped::NORMAL).into();
+     }
+     if maps::range_of(tap.vni, destination) == Some(sender.network) {
+diff --git a/worker/ebpf/src/cut.rs b/worker/ebpf/src/cut.rs
+new file mode 100644
+index 0000000..eb58876
+--- /dev/null
++++ b/worker/ebpf/src/cut.rs
+@@ -0,0 +1,233 @@
++use core::intrinsics::{AtomicOrdering, atomic_xadd};
++
++use aya_ebpf::EbpfContext;
++use aya_ebpf::bindings::BPF_F_NO_PREALLOC;
++use aya_ebpf::helpers::{bpf_get_prandom_u32, bpf_ktime_get_ns, bpf_skb_load_bytes};
++use aya_ebpf::macros::map;
++use aya_ebpf::maps::{HashMap, RingBuf};
++use aya_ebpf::programs::TcContext;
++use virtax_network_maps::{
++    Address, CapturedPacket, CutGate, LinkFault, LinkKey, MAX_CAPTURED_FRAME, cut_mode,
++    fault_action, most, protocol,
++};
++
++#[map(name = "VIRTAX_LINK_FAULTS")]
++static LINK_FAULTS: HashMap<LinkKey, LinkFault> =
++    HashMap::pinned(most::LINK_FAULTS, BPF_F_NO_PREALLOC);
++
++#[map(name = "VIRTAX_CUT_GATES")]
++static CUT_GATES: HashMap<u32, CutGate> = HashMap::pinned(most::CUT_GATES, BPF_F_NO_PREALLOC);
++
++#[map(name = "VIRTAX_CUT_RING")]
++static CUT_RING: RingBuf = RingBuf::pinned(most::CUT_RING_BYTES, 0);
++
++const ANY_ADDR: Address = [0, 0, 0, 0];
++
++#[inline(always)]
++fn eval_fault(ptr: *mut LinkFault) -> bool {
++    // SAFETY: pointer is a live map entry for the duration of this BPF run.
++    let action = unsafe { (&raw const (*ptr).action).read_volatile() };
++    let drop_it = match action {
++        fault_action::DROP => true,
++        fault_action::LOSS_PCT => {
++            let pct = unsafe { (&raw const (*ptr).drop_pct).read_volatile() };
++            let r = unsafe { bpf_get_prandom_u32() } % 100;
++            r < pct
++        }
++        _ => false,
++    };
++    if drop_it {
++        unsafe { atomic_xadd::<u64, u64, { AtomicOrdering::Relaxed }>(&raw mut (*ptr).matched, 1) };
++    }
++    drop_it
++}
++
++/// Checks tap-level eBPF link faults for (vni, src -> dst), including node wildcards.
++#[inline(never)]
++pub fn check_link_fault(vni: u32, src: Address, dst: Address) -> bool {
++    if let Some(ptr) = LINK_FAULTS.get_ptr_mut(&LinkKey { vni, src, dst }) {
++        if eval_fault(ptr) {
++            return true;
++        }
++    }
++    if let Some(ptr) = LINK_FAULTS.get_ptr_mut(&LinkKey {
++        vni,
++        src,
++        dst: ANY_ADDR,
++    }) {
++        if eval_fault(ptr) {
++            return true;
++        }
++    }
++    if let Some(ptr) = LINK_FAULTS.get_ptr_mut(&LinkKey {
++        vni,
++        src: ANY_ADDR,
++        dst,
++    }) {
++        if eval_fault(ptr) {
++            return true;
++        }
++    }
++    false
++}
++
++/// Fast-path gate presence check (1 map lookup) so normal traffic stays minimal.
++struct CutMeta {
++    mode: u32,
++    vni: u32,
++    src_ifindex: u32,
++    dst_ifindex: u32,
++    src_ip: Address,
++    dst_ip: Address,
++}
++
++#[inline(always)]
++pub fn check_cut_gate(
++    ctx: &TcContext,
++    vni: u32,
++    src_ifindex: u32,
++    dst_ifindex: u32,
++    src_ip: Address,
++    dst_ip: Address,
++) -> bool {
++    let Some(gate) = CUT_GATES.get_ptr_mut(&vni) else {
++        return false;
++    };
++    // SAFETY: gate is a valid map value pointer.
++    let mode = unsafe { (&raw const (*gate).mode).read_volatile() };
++    if mode == cut_mode::PASS {
++        return false;
++    }
++    let meta = CutMeta {
++        mode,
++        vni,
++        src_ifindex,
++        dst_ifindex,
++        src_ip,
++        dst_ip,
++    };
++    handle_cut_gate(ctx, gate, &meta)
++}
++
++#[inline(never)]
++fn handle_cut_gate(ctx: &TcContext, gate: *mut CutGate, meta: &CutMeta) -> bool {
++    let mode = meta.mode;
++    let vni = meta.vni;
++    let src_ifindex = meta.src_ifindex;
++    let dst_ifindex = meta.dst_ifindex;
++    let src_ip = meta.src_ip;
++    let dst_ip = meta.dst_ip;
++    let mut ip_hdr = [0u8; 20];
++    let skb = ctx.as_ptr().cast();
++    let has_ip = unsafe { bpf_skb_load_bytes(skb, 14, ip_hdr.as_mut_ptr().cast(), 20) } == 0;
++
++    let mut sport: u16 = 0;
++    let mut dport: u16 = 0;
++    let mut tcp_flags: u8 = 0;
++    let mut payload_off: u32 = 0;
++    let mut payload_len: u32 = 0;
++    let mut is_tcp = false;
++
++    if has_ip {
++        let ihl = u32::from(ip_hdr[0] & 0x0f) * 4;
++        let ip_total = u32::from(u16::from_be_bytes([ip_hdr[2], ip_hdr[3]]));
++        let proto = ip_hdr[9];
++        if proto == protocol::TCP && (20..=60).contains(&ihl) {
++            let mut tcp_hdr = [0u8; 20];
++            if unsafe { bpf_skb_load_bytes(skb, 14 + ihl, tcp_hdr.as_mut_ptr().cast(), 20) } == 0 {
++                is_tcp = true;
++                sport = u16::from_be_bytes([tcp_hdr[0], tcp_hdr[1]]);
++                dport = u16::from_be_bytes([tcp_hdr[2], tcp_hdr[3]]);
++                let doff = u32::from(tcp_hdr[12] >> 4) * 4;
++                tcp_flags = tcp_hdr[13];
++                if (20..=60).contains(&doff) && ip_total >= ihl + doff {
++                    payload_off = 14 + ihl + doff;
++                    payload_len = ip_total - (ihl + doff);
++                }
++            }
++        }
++    }
++
++    let mut triggered: u8 = 0;
++    if mode == cut_mode::ARMED_TRIGGER {
++        if !is_tcp || payload_len == 0 {
++            return false;
++        }
++        // SAFETY: gate is a valid map value pointer.
++        let src_f = unsafe { (*gate).src_filter };
++        let dst_f = unsafe { (*gate).dst_filter };
++        if src_f != ANY_ADDR && src_f != src_ip {
++            return false;
++        }
++        if dst_f != ANY_ADDR && dst_f != dst_ip {
++            return false;
++        }
++        let tport = unsafe { (*gate).trigger_port };
++        if tport != 0 && sport != tport && dport != tport {
++            return false;
++        }
++        let tlen = u32::from(unsafe { (*gate).trigger_len }).min(8);
++        let match_end = unsafe { (*gate).trigger_match_end };
++        if tlen > 0 {
++            if payload_len < tlen {
++                return false;
++            }
++            let base = if match_end != 0 {
++                payload_off + payload_len - tlen
++            } else {
++                payload_off
++            };
++            if base > 1500 {
++                return false;
++            }
++            let tbytes = unsafe { (*gate).trigger_bytes };
++            for i in 0..8usize {
++                if (i as u32) < tlen {
++                    let mut b: u8 = 0;
++                    if unsafe { bpf_skb_load_bytes(skb, base + i as u32, (&raw mut b).cast(), 1) } < 0 {
++                        return false;
++                    }
++                    if b != tbytes[i] {
++                        return false;
++                    }
++                }
++            }
++        }
++        // Trigger matched! Atomically trip gate into HOLD_ALL for the entire VNI.
++        let now = unsafe { bpf_ktime_get_ns() };
++        unsafe {
++            (&raw mut (*gate).triggered_ns).write_volatile(now);
++            (&raw mut (*gate).mode).write_volatile(cut_mode::HOLD_ALL);
++        }
++        triggered = 1;
++    }
++
++    // HOLD_ALL (or just tripped): capture full raw Ethernet frame into VIRTAX_CUT_RING.
++    let now = unsafe { bpf_ktime_get_ns() };
++    let raw_len = ctx.len();
++    let copy_len = core::hint::black_box(raw_len.clamp(1, MAX_CAPTURED_FRAME as u32))
++        .clamp(1, MAX_CAPTURED_FRAME as u32);
++    if let Some(mut entry) = CUT_RING.reserve::<CapturedPacket>(0) {
++        let ptr = entry.as_mut_ptr();
++        unsafe {
++            (*ptr).ts_ns = now;
++            (*ptr).vni = vni;
++            (*ptr).src_ifindex = src_ifindex;
++            (*ptr).dst_ifindex = dst_ifindex;
++            (*ptr).src_ip = src_ip;
++            (*ptr).dst_ip = dst_ip;
++            (*ptr).src_port = sport;
++            (*ptr).dst_port = dport;
++            (*ptr).tcp_flags = tcp_flags;
++            (*ptr).triggered = triggered;
++            (*ptr).pkt_len = copy_len as u16;
++            (*ptr).payload_offset = payload_off as u16;
++            (*ptr).payload_len = payload_len as u16;
++            (*ptr)._pad = [0; 6];
++            let _ = bpf_skb_load_bytes(skb, 0, (&raw mut (*ptr).data).cast(), copy_len);
++        }
++        entry.submit(0);
++    }
++    unsafe { atomic_xadd::<u64, u64, { AtomicOrdering::Relaxed }>(&raw mut (*gate).held_count, 1) };
++    true
++}
+diff --git a/worker/ebpf/src/decision.rs b/worker/ebpf/src/decision.rs
+index 361c0e6..5e1d5d1 100644
+--- a/worker/ebpf/src/decision.rs
++++ b/worker/ebpf/src/decision.rs
+@@ -31,6 +31,8 @@ pub enum Reason {
+     NotAnAnswer = reason::NOT_AN_ANSWER,
+     NotHandedAcross = reason::NOT_HANDED_ACROSS,
+     NotOpened = reason::NOT_OPENED,
++    LinkFault = reason::LINK_FAULT,
++    CutHeld = reason::CUT_HELD,
+ }
+ 
+ pub enum Decision {
+diff --git a/worker/ebpf/src/main.rs b/worker/ebpf/src/main.rs
+index 4656d2f..884ca2d 100644
+--- a/worker/ebpf/src/main.rs
++++ b/worker/ebpf/src/main.rs
+@@ -13,6 +13,7 @@
+ mod answer;
+ mod arp;
+ mod connected;
++mod cut;
+ mod decision;
+ mod deliver;
+ mod dhcp;
+diff --git a/worker/network/maps/src/lib.rs b/worker/network/maps/src/lib.rs
+index 79a5371..cebccde 100644
+--- a/worker/network/maps/src/lib.rs
++++ b/worker/network/maps/src/lib.rs
+@@ -419,6 +419,12 @@ pub mod flags {
+ pub mod names {
+     pub const SINGLE_NODE_CONFIG: &str = "VIRTAX_SINGLE_NODE_CONFIG";
+     pub const SINGLE_NODE_PORTS: &str = "VIRTAX_SINGLE_NODE_PORTS";
++    /// Per-link fault rules (asymmetric drop / loss) keyed by LinkKey.
++    pub const LINK_FAULTS: &str = "VIRTAX_LINK_FAULTS";
++    /// Per-VNI Chandy-Lamport cut gates (pass / hold-all / protocol-triggered hold).
++    pub const CUT_GATES: &str = "VIRTAX_CUT_GATES";
++    /// Ring buffer carrying captured in-flight Ethernet frames during an active cut.
++    pub const CUT_RING: &str = "VIRTAX_CUT_RING";
+     pub const NETS: &str = "VIRTAX_NETS";
+     pub const TAPS: &str = "VIRTAX_TAPS";
+     pub const HOSTS: &str = "VIRTAX_HOSTS";
+@@ -531,6 +537,9 @@ pub mod most {
+     pub const NAMES_DEVICES: u32 = 4_096;
+     /// Every port of both protocols a single node's address may give out.
+     pub const SINGLE_NODE_PORTS: u32 = 131_072;
++    pub const LINK_FAULTS: u32 = 4_096;
++    pub const CUT_GATES: u32 = 256;
++    pub const CUT_RING_BYTES: u32 = 1024 * 1024;
+ }
+ 
+ pub mod reason {
+@@ -616,6 +625,10 @@ pub mod reason {
+     /// bearing a machine's address at a worker off a single node: no
+     /// machine's, whatever a from says.
+     pub const MACHINES_ADDRESS_FROM_OUTSIDE: u32 = 33;
++    /// Dropped by a worker eBPF tap-level link fault rule (VIRTAX_LINK_FAULTS).
++    pub const LINK_FAULT: u32 = 34;
++    /// Held and captured into VIRTAX_CUT_RING by an active Chandy-Lamport cut gate.
++    pub const CUT_HELD: u32 = 35;
+     /// How many reasons the drops' counts have room for.
+     pub const MOST: u32 = 40;
+ 
+@@ -666,6 +679,8 @@ pub mod reason {
+             MACHINES_ADDRESS_FROM_OUTSIDE => "a-machines-address-from-outside",
+             HANDED_ACROSS => "handed-across",
+             NOT_HANDED_ACROSS => "not-handed-across",
++            LINK_FAULT => "link-fault",
++            CUT_HELD => "cut-held",
+             _ => "other",
+         }
+     }
+@@ -683,11 +698,76 @@ pub struct Trace {
+     pub ingress: Address,
+ }
+ 
++pub mod fault_action {
++    pub const PASS: u32 = 0;
++    pub const DROP: u32 = 1;
++    pub const LOSS_PCT: u32 = 2;
++}
++
++#[repr(C)]
++#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
++pub struct LinkKey {
++    pub vni: u32,
++    pub src: Address,
++    pub dst: Address,
++}
++
++#[repr(C)]
++#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
++pub struct LinkFault {
++    pub action: u32,
++    pub drop_pct: u32,
++    pub matched: u64,
++}
++
++pub mod cut_mode {
++    pub const PASS: u32 = 0;
++    pub const HOLD_ALL: u32 = 1;
++    pub const ARMED_TRIGGER: u32 = 2;
++}
++
++#[repr(C)]
++#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
++pub struct CutGate {
++    pub mode: u32,
++    pub trigger_port: u16,
++    pub trigger_len: u8,
++    pub trigger_match_end: u8,
++    pub src_filter: Address,
++    pub dst_filter: Address,
++    pub trigger_bytes: [u8; 8],
++    pub held_count: u64,
++    pub triggered_ns: u64,
++}
++
++pub const MAX_CAPTURED_FRAME: usize = 1514;
++
++#[repr(C)]
++#[derive(Clone, Copy)]
++pub struct CapturedPacket {
++    pub ts_ns: u64,
++    pub vni: u32,
++    pub src_ifindex: u32,
++    pub dst_ifindex: u32,
++    pub src_ip: Address,
++    pub dst_ip: Address,
++    pub src_port: u16,
++    pub dst_port: u16,
++    pub tcp_flags: u8,
++    pub triggered: u8,
++    pub pkt_len: u16,
++    pub payload_offset: u16,
++    pub payload_len: u16,
++    pub data: [u8; MAX_CAPTURED_FRAME],
++    pub _pad: [u8; 6],
++}
++
+ #[cfg(feature = "user")]
+ mod user {
+     use super::{
+-        Back, Blocks, Config, Egress, Fabric, FlowKey, Host, Left, Net, Pointed, PortKey, Public,
+-        Published, Range, Scoped, SingleNodeConfig, Tap, Through, Trace,
++        Back, Blocks, Config, CutGate, Egress, Fabric, FlowKey, Host, Left, LinkFault, LinkKey,
++        Net, Pointed, PortKey, Public, Published, Range, Scoped, SingleNodeConfig, Tap, Through,
++        Trace,
+     };
+ 
+     macro_rules! pod {
+@@ -716,6 +796,9 @@ mod user {
+         Scoped,
+         Fabric,
+         Range,
+-        SingleNodeConfig
++        SingleNodeConfig,
++        LinkKey,
++        LinkFault,
++        CutGate
+     );
+ }
+diff --git a/worker/network/src/cut.rs b/worker/network/src/cut.rs
+new file mode 100644
+index 0000000..068e7ce
+--- /dev/null
++++ b/worker/network/src/cut.rs
+@@ -0,0 +1,354 @@
++//! Userspace controller for Virtax's worker eBPF Chandy-Lamport cut gates,
++//! ring buffer packet capture, tap-level asymmetric link faults, and raw
++//! AF_PACKET Ethernet frame injection into forked or resumed VMs' taps.
++
++use std::net::Ipv4Addr;
++use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
++use std::path::{Path, PathBuf};
++
++use aya::maps::{HashMap as BpfHashMap, Map, MapData, RingBuf};
++pub use virtax_network_maps::{CutGate, cut_mode, fault_action};
++use virtax_network_maps::{
++    Address, CapturedPacket, LinkFault, LinkKey, MAX_CAPTURED_FRAME, Net, Scoped,
++    hardware, names, place, scope,
++};
++
++use crate::Error;
++
++#[derive(Debug, Clone)]
++pub struct CapturedFrame {
++    pub ts_ns: u64,
++    pub vni: u32,
++    pub src_ifindex: u32,
++    pub dst_ifindex: u32,
++    pub src_ip: Ipv4Addr,
++    pub dst_ip: Ipv4Addr,
++    pub src_port: u16,
++    pub dst_port: u16,
++    pub tcp_flags: u8,
++    pub triggered: bool,
++    pub payload_offset: usize,
++    pub payload_len: usize,
++    pub raw_frame: Vec<u8>,
++}
++
++pub struct CutController {
++    pins: PathBuf,
++}
++
++impl CutController {
++    pub fn new(pins: impl Into<PathBuf>) -> Self {
++        Self { pins: pins.into() }
++    }
++
++    pub fn pins(&self) -> &Path {
++        &self.pins
++    }
++
++    fn open_hash<K: aya::Pod, V: aya::Pod>(
++        &self,
++        name: &'static str,
++    ) -> Result<BpfHashMap<MapData, K, V>, Error> {
++        let data = MapData::from_pin(self.pins.join(name)).map_err(|source| Error::Map {
++            name,
++            source,
++        })?;
++        BpfHashMap::try_from(Map::HashMap(data)).map_err(|source| Error::Map { name, source })
++    }
++
++    pub fn set_link_fault(
++        &self,
++        vni: u32,
++        src: Ipv4Addr,
++        dst: Ipv4Addr,
++        action: u32,
++        drop_pct: u32,
++    ) -> Result<u64, Error> {
++        let mut map = self.open_hash::<LinkKey, LinkFault>(names::LINK_FAULTS)?;
++        let key = LinkKey {
++            vni,
++            src: src.octets(),
++            dst: dst.octets(),
++        };
++        if action == fault_action::PASS {
++            let prev = map.get(&key, 0).map(|f| f.matched).unwrap_or(0);
++            let _ = map.remove(&key);
++            return Ok(prev);
++        }
++        let prev = map.get(&key, 0).map(|f| f.matched).unwrap_or(0);
++        let value = LinkFault {
++            action,
++            drop_pct: drop_pct.min(100),
++            matched: prev,
++        };
++        map.insert(&key, &value, 0).map_err(|source| Error::Map {
++            name: names::LINK_FAULTS,
++            source,
++        })?;
++        Ok(prev)
++    }
++
++    pub fn get_link_fault(&self, vni: u32, src: Ipv4Addr, dst: Ipv4Addr) -> Result<Option<LinkFault>, Error> {
++        let map = self.open_hash::<LinkKey, LinkFault>(names::LINK_FAULTS)?;
++        let key = LinkKey {
++            vni,
++            src: src.octets(),
++            dst: dst.octets(),
++        };
++        Ok(map.get(&key, 0).ok())
++    }
++
++    pub fn set_cut_gate(&self, vni: u32, gate: CutGate) -> Result<(), Error> {
++        let mut map = self.open_hash::<u32, CutGate>(names::CUT_GATES)?;
++        map.insert(&vni, &gate, 0).map_err(|source| Error::Map {
++            name: names::CUT_GATES,
++            source,
++        })
++    }
++
++    pub fn get_cut_gate(&self, vni: u32) -> Result<Option<CutGate>, Error> {
++        let map = self.open_hash::<u32, CutGate>(names::CUT_GATES)?;
++        Ok(map.get(&vni, 0).ok())
++    }
++
++    pub fn clear_cut_gate(&self, vni: u32) -> Result<(), Error> {
++        let mut map = self.open_hash::<u32, CutGate>(names::CUT_GATES)?;
++        let _ = map.remove(&vni);
++        Ok(())
++    }
++
++    /// Drains all currently queued frames from VIRTAX_CUT_RING without blocking.
++    pub fn drain_ring(&self) -> Result<Vec<CapturedFrame>, Error> {
++        let data =
++            MapData::from_pin(self.pins.join(names::CUT_RING)).map_err(|source| Error::Map {
++                name: names::CUT_RING,
++                source,
++            })?;
++        let mut ring =
++            RingBuf::try_from(Map::RingBuf(data)).map_err(|source| Error::Map {
++                name: names::CUT_RING,
++                source,
++            })?;
++        let mut out = Vec::new();
++        let expected = std::mem::size_of::<CapturedPacket>();
++        while let Some(item) = ring.next() {
++            if item.len() < expected {
++                continue;
++            }
++            // SAFETY: item is a complete CapturedPacket written by worker/ebpf.
++            let pkt: CapturedPacket =
++                unsafe { std::ptr::read_unaligned(item.as_ptr().cast::<CapturedPacket>()) };
++            let len = usize::from(pkt.pkt_len).min(MAX_CAPTURED_FRAME);
++            out.push(CapturedFrame {
++                ts_ns: pkt.ts_ns,
++                vni: pkt.vni,
++                src_ifindex: pkt.src_ifindex,
++                dst_ifindex: pkt.dst_ifindex,
++                src_ip: Ipv4Addr::from(pkt.src_ip),
++                dst_ip: Ipv4Addr::from(pkt.dst_ip),
++                src_port: pkt.src_port,
++                dst_port: pkt.dst_port,
++                tcp_flags: pkt.tcp_flags,
++                triggered: pkt.triggered != 0,
++                payload_offset: usize::from(pkt.payload_offset),
++                payload_len: usize::from(pkt.payload_len),
++                raw_frame: pkt.data[..len].to_vec(),
++            });
++        }
++        Ok(out)
++    }
++
++    /// Resolves the local host tap ifindex for `(vni, dst_ip)` directly from
++    /// Virtax's pinned eBPF routing maps (VIRTAX_SNETS or VIRTAX_NETS).
++    pub fn resolve_tap_ifindex(&self, vni: u32, dst_ip: Ipv4Addr) -> Result<Option<u32>, Error> {
++        let net = if vni == scope::CLUSTER {
++            let map = self.open_hash::<Address, Net>(names::NETS)?;
++            map.get(&dst_ip.octets(), 0).ok()
++        } else {
++            let map = self.open_hash::<Scoped, Net>(names::SCOPED_NETS)?;
++            map.get(
++                &Scoped {
++                    vni,
++                    address: dst_ip.octets(),
++                },
++                0,
++            )
++            .ok()
++        };
++        Ok(net.and_then(|n| (n.kind == place::HERE).then_some(n.place)))
++    }
++
++    /// Injects a captured raw Ethernet frame directly onto the target VM's tap
++    /// interface via AF_PACKET SOCK_RAW, rewriting only L2 dst/src MACs to
++    /// match Virtax's tap expectation while preserving IPv4/TCP headers bit-for-bit.
++    pub fn inject_frame(
++        &self,
++        target_vni: u32,
++        dst_ip: Ipv4Addr,
++        gateway_ip: Ipv4Addr,
++        raw_frame: &[u8],
++    ) -> Result<u32, Error> {
++        if raw_frame.len() < 14 {
++            return Err(Error::Netlink {
++                action: "injecting raw frame: shorter than 14-byte Ethernet header".to_owned(),
++                source: std::io::Error::new(std::io::ErrorKind::InvalidInput, "frame too short"),
++            });
++        }
++        let dst_ifindex = self
++            .resolve_tap_ifindex(target_vni, dst_ip)?
++            .ok_or_else(|| Error::Netlink {
++                action: format!("no local tap found for vni={target_vni} dst={dst_ip}"),
++                source: std::io::Error::new(std::io::ErrorKind::NotFound, "tap not found"),
++            })?;
++        let mut frame = raw_frame.to_vec();
++        frame[0..6].copy_from_slice(&hardware(dst_ip.octets()));
++        frame[6..12].copy_from_slice(&hardware(gateway_ip.octets()));
++        // Finalize IPv4 + TCP/UDP checksums: packets captured at tap TC ingress
++        // from virtio-net often carry CHECKSUM_PARTIAL pseudo-header sums.
++        finalize_ipv4_transport_checksums(&mut frame);
++
++        let fd = unsafe {
++            libc::socket(
++                libc::AF_PACKET,
++                libc::SOCK_RAW,
++                (libc::ETH_P_ALL as u16).to_be() as libc::c_int,
++            )
++        };
++        if fd < 0 {
++            return Err(Error::Netlink {
++                action: "opening AF_PACKET SOCK_RAW for tap frame injection".to_owned(),
++                source: std::io::Error::last_os_error(),
++            });
++        }
++        // SAFETY: fd >= 0 is a freshly created socket owned here.
++        let sock = unsafe { OwnedFd::from_raw_fd(fd) };
++        let mut addr: libc::sockaddr_ll = unsafe { std::mem::zeroed() };
++        addr.sll_family = libc::AF_PACKET as u16;
++        addr.sll_protocol = (libc::ETH_P_ALL as u16).to_be();
++        addr.sll_ifindex = dst_ifindex as libc::c_int;
++        addr.sll_halen = 6;
++        addr.sll_addr[0..6].copy_from_slice(&frame[0..6]);
++
++        let sent = unsafe {
++            libc::sendto(
++                sock.as_raw_fd(),
++                frame.as_ptr().cast(),
++                frame.len(),
++                0,
++                (&raw const addr).cast::<libc::sockaddr>(),
++                std::mem::size_of::<libc::sockaddr_ll>() as libc::socklen_t,
++            )
++        };
++        if sent < 0 {
++            return Err(Error::Netlink {
++                action: format!("sendto AF_PACKET on tap ifindex={dst_ifindex}"),
++                source: std::io::Error::last_os_error(),
++            });
++        }
++        Ok(dst_ifindex)
++    }
++}
++
++fn inet_checksum_sum(bytes: &[u8]) -> u32 {
++    let mut sum: u32 = 0;
++    let mut chunks = bytes.chunks_exact(2);
++    for c in &mut chunks {
++        sum += u32::from(u16::from_be_bytes([c[0], c[1]]));
++    }
++    if let Some(&last) = chunks.remainder().first() {
++        sum += u32::from(last) << 8;
++    }
++    sum
++}
++
++fn inet_checksum_fold(mut sum: u32) -> u16 {
++    while (sum >> 16) != 0 {
++        sum = (sum & 0xffff) + (sum >> 16);
++    }
++    !(sum as u16)
++}
++
++fn finalize_ipv4_transport_checksums(frame: &mut [u8]) {
++    if frame.len() < 14 + 20 || frame[12..14] != [0x08, 0x00] {
++        return;
++    }
++    let ihl = usize::from(frame[14] & 0x0f) * 4;
++    if ihl < 20 || frame.len() < 14 + ihl {
++        return;
++    }
++    let ip_total = usize::from(u16::from_be_bytes([frame[16], frame[17]]));
++    if ip_total < ihl || frame.len() < 14 + ip_total {
++        return;
++    }
++    // 1. IPv4 header checksum
++    frame[14 + 10] = 0;
++    frame[14 + 11] = 0;
++    let ip_csum = inet_checksum_fold(inet_checksum_sum(&frame[14..14 + ihl]));
++    frame[14 + 10..14 + 12].copy_from_slice(&ip_csum.to_be_bytes());
++
++    let proto = frame[14 + 9];
++    let l4_off = 14 + ihl;
++    let l4_len = ip_total - ihl;
++    if proto == 6 && l4_len >= 20 {
++        // 2. TCP checksum (IPv4 pseudo-header + TCP header & payload)
++        frame[l4_off + 16] = 0;
++        frame[l4_off + 17] = 0;
++        let mut sum: u32 = 0;
++        sum += inet_checksum_sum(&frame[14 + 12..14 + 20]); // src + dst IP
++        sum += u32::from(proto);
++        sum += l4_len as u32;
++        sum += inet_checksum_sum(&frame[l4_off..l4_off + l4_len]);
++        let tcp_csum = inet_checksum_fold(sum);
++        frame[l4_off + 16..l4_off + 18].copy_from_slice(&tcp_csum.to_be_bytes());
++    } else if proto == 17 && l4_len >= 8 {
++        frame[l4_off + 6] = 0;
++        frame[l4_off + 7] = 0;
++        let mut sum: u32 = 0;
++        sum += inet_checksum_sum(&frame[14 + 12..14 + 20]);
++        sum += u32::from(proto);
++        sum += l4_len as u32;
++        sum += inet_checksum_sum(&frame[l4_off..l4_off + l4_len]);
++        let udp_csum = inet_checksum_fold(sum);
++        let udp_csum = if udp_csum == 0 { 0xffff } else { udp_csum };
++        frame[l4_off + 6..l4_off + 8].copy_from_slice(&udp_csum.to_be_bytes());
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn finalize_ipv4_transport_checksums_computes_valid_ip_and_tcp_sums() {
++        // Minimal 14-byte Ethernet + 20-byte IPv4 + 20-byte TCP + 6-byte PG ReadyForQuery(T) payload
++        let mut frame = vec![0u8; 14 + 20 + 20 + 6];
++        frame[12..14].copy_from_slice(&[0x08, 0x00]); // IPv4
++        // IPv4 header
++        frame[14] = 0x45; // v4, ihl=5 (20B)
++        let ip_total: u16 = 20 + 20 + 6;
++        frame[16..18].copy_from_slice(&ip_total.to_be_bytes());
++        frame[14 + 8] = 64; // TTL
++        frame[14 + 9] = 6;  // TCP
++        frame[14 + 12..14 + 16].copy_from_slice(&[10, 200, 0, 2]);
++        frame[14 + 16..14 + 20].copy_from_slice(&[10, 200, 0, 3]);
++        // TCP header (port 5432 -> 42972, doff=5, PSH+ACK, bogus partial checksum 0xdead)
++        let t = 14 + 20;
++        frame[t..t + 2].copy_from_slice(&5432u16.to_be_bytes());
++        frame[t + 2..t + 4].copy_from_slice(&42972u16.to_be_bytes());
++        frame[t + 12] = 0x50;
++        frame[t + 13] = 0x18;
++        frame[t + 16..t + 18].copy_from_slice(&[0xde, 0xad]);
++        // PostgreSQL ReadyForQuery('T') payload
++        frame[t + 20..t + 26].copy_from_slice(&[0x5a, 0x00, 0x00, 0x00, 0x05, 0x54]);
++
++        finalize_ipv4_transport_checksums(&mut frame);
++
++        // Verify IPv4 header checksum validates to 0
++        assert_eq!(inet_checksum_fold(inet_checksum_sum(&frame[14..34])), 0);
++        // Verify TCP checksum over pseudo-header + segment validates to 0
++        let mut s = inet_checksum_sum(&frame[14 + 12..14 + 20]);
++        s += 6u32 + 26u32;
++        s += inet_checksum_sum(&frame[34..60]);
++        assert_eq!(inet_checksum_fold(s), 0);
++    }
++}
+diff --git a/worker/network/src/lib.rs b/worker/network/src/lib.rs
+index 17b3231..e601166 100644
+--- a/worker/network/src/lib.rs
++++ b/worker/network/src/lib.rs
+@@ -1,5 +1,6 @@
+ mod boundary;
+ mod conntrack;
++pub mod cut;
+ mod edge;
+ mod entries;
+ mod error;
+diff --git a/worker/network/src/network.rs b/worker/network/src/network.rs
+index df46404..cc57ff2 100644
+--- a/worker/network/src/network.rs
++++ b/worker/network/src/network.rs
+@@ -31,7 +31,7 @@ pub const TUNNEL: &str = "virtax-net-tun";
+ pub const DEVICE: &str = "virtax-net0";
+ pub const FABRIC_TUNNEL: &str = "virtax-net-fab";
+ 
+-const MAPS: [&str; 40] = [
++const MAPS: [&str; 43] = [
+     names::NAMES_DEVICES,
+     names::NAMES_SCOPES,
+     names::NETS,
+@@ -72,6 +72,9 @@ const MAPS: [&str; 40] = [
+     names::ANSWERED_FROM,
+     names::FROM_WORKER,
+     names::SEGMENTS,
++    names::LINK_FAULTS,
++    names::CUT_GATES,
++    names::CUT_RING,
+ ];
+ /// Every map of the worker's programs that keeps a machine's connections,
+ /// by the machine's address in its key: a machine that goes leaves no
+@@ -541,7 +544,7 @@ impl Network {
+         }) {
+             Ok(()) => true,
+             Err(error) => {
+-                error!(error = %error, "the kernel refused a program for nets of connected networks: this worker carries the cluster's own nets and no net of a connected network");
++                error!(error = ?error, "the kernel refused a program for nets of connected networks: this worker carries the cluster's own nets and no net of a connected network");
+                 false
+             }
+         };
+@@ -2168,6 +2171,13 @@ impl Network {
+             .map(|net| net.address)
+             .chain(held.iter().copied())
+             .collect();
++        if matches!(crate::conntrack::unanswered(), Some(crate::conntrack::Unanswered::Refuses(_))) {
++            self.tracking_to_forget.clear();
++            if sweep {
++                self.tracking_swept = true;
++            }
++            return;
++        }
+         let forgotten = crate::conntrack::forget(|address| {
+             to_forget.contains(&address)
+                 || (sweep

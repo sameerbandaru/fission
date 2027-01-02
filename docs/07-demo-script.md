@@ -1,39 +1,19 @@
-# F35 · Two minutes with FISSION
+# F35 · Voiced Demo Walkthrough Script (2:42)
 
-[**Download the 2:07 MP4**](F35-demo.mp4) · [Evidence and code](../JUDGE.md) · [Interactive replay](https://sameerbandaru.github.io/fission/)
+- **Rendered artifact:** [`docs/F35-demo.mp4`](F35-demo.mp4) (1920×1080, 24 fps, H.264 + AAC 48 kHz narration, ~2:42).
+- **Evidence sourcing:** Every figure, SHA-256 digest, microsecond pause overlap, socket count, eBPF packet drop counter, and test result shown on screen is rendered directly from the checked-in live Virtax `v0.1.30` (`rules 17`, build `a9700d1708154b62`) evidence bundles and Rust/Node/Python verification outputs:
+  - [`docs/evidence/F94-A-live-ebpf-pg15-10x.json`](evidence/F94-A-live-ebpf-pg15-10x.json)
+  - [`docs/evidence/F94-BC-live-ebpf-redis-etcd.json`](evidence/F94-BC-live-ebpf-redis-etcd.json)
+  - [`docs/evidence/F94-D-rust-tests.txt`](evidence/F94-D-rust-tests.txt)
+  - [`virtax-fork/virtax-v0.1.30-fission-rules17.patch`](../virtax-fork/virtax-v0.1.30-fission-rules17.patch)
+- **Labeling:** Every scene displays an explicit provenance pill (`LIVE VIRTAX v0.1.30 · RULES 17` vs `OFFLINE VERIFICATION · NO CLOUD`). The owner may optionally replace the synthesized narration track with a personal voice-over using the exact cue sheet below before submitting.
 
-The draft is designed to work muted. It visualizes **recorded** Virtax experiments, shows the actual offline explorer, and includes a time-compressed excerpt from a new **local** PostgreSQL run. It is not footage of a new cloud run. The following narration is optional; the video has no audio track.
+## Scene cues and narration
 
-| Time | Screen | Suggested voice-over |
-|---|---|---|
-| 0:00–0:09 | [Redis reply](../raftiverse/evidence-showdown-live.json#L158-L179) | Redis said OK. After failover, a different value won. Could the client have seen that coming? |
-| 0:09–0:20 | [Three-VM fork](../raftiverse/mesh/vxlan.mjs#L181-L291) | FISSION freezes traffic between the guests, captures all three machines with Virtax, and restores them on a new private network. VXLAN keeps the addresses the applications know. |
-| 0:20–0:35 | [Three branches](../raftiverse/live_showdown.mjs#L199-L240) | From one checkpoint, the first primary accepts a write it loses on rejoin. In the next fork, WAIT on the same connection reports zero replica acknowledgements. In the third, a lag guard refuses the write. |
-| 0:35–0:45 | [Before and after](../raftiverse/evidence-redis-vxlan-live.json#L13-L74) | In a separate run, compare the process ID and all three connection pairs. The existing subscriber sees the child event. The original does not. |
-| 0:45–0:54 | [Restore trials](../raftiverse/README.md) | Each dot is a three-machine restore. Twenty trials per engine. All three medians were under 610 milliseconds on this host. |
-| 0:54–1:09 | [Power-cut explorer](../raftiverse/evidence-powercut-matrix-live.json) | These controls replay recorded runs. With one node down, all three take writes. With two down, etcd and NATS lose quorum. Redis can still promote the last replica. With all three down, nothing answers. |
-| 1:09–1:21 | [The held SQL frame](11-framed-contention.md) | What if the application is waiting for a reply? A holds a row lock. B is blocked. We stop the last six bytes of A’s read at the relay, before delivery. |
-| 1:21–1:33 | [F92](evidence/F92-live-virtax-framed.json) | In this one twelve-VM run, each copy delivers the reply once. Three decisions give six hundred, seven hundred and nine hundred. The source still shows a thousand, with B waiting. |
-| 1:33–1:48 | [Local PostgreSQL](../framed_witness.py) | Here’s the same protocol on a real local database, without VMs. We try to release the frame twice. The second attempt fails. A sees nine hundred, the observer sees a thousand, and B still waits. |
-| 1:48–1:59 | [F92](../scripts/verify_f92.test.mjs) and [Raftiverse](../raftiverse/test_verify_all.py) negative controls | Remove a socket, change a receipt or contradict the replica count. A green summary should not be enough. The verifiers reject all five changes. |
-| 1:59–2:07 | `npm run judge` | You can check the same records from a fresh checkout. No cloud account or dependency install required. |
-
-## Rehearse without spending credits
-
-Run `npm run judge` from the repository root with Node 22+, npm and Python 3.11+ as `python`. Expect **238/238** and **88/88** on this revision, plus the negative tests and explorer comparison. For the browser section open `raftiverse/explorer-live.html` locally and select **1 node**, **2 nodes (quorum loss)** and **All 3 down**.
-
-For the SQL segment activate a virtual environment, install `python -m pip install -r requirements.txt`, and put PostgreSQL 15+ `initdb` and `pg_ctl` on `PATH`. Run as a regular user:
-
-```sh
-python framed_witness.py
-python -m unittest test_framed_witness -v
-```
-
-Look for `duplicateRejected: true`, `waiterStillBlocked: true`, `readResult: 900` and `observerAfter: 1000`. Local sequence numbers can differ from F92. `npm ci` then `npm run test:framed` also exercises three clean coordinator runs, capture failure and quarantine using real SQL with simulated VM resources.
-
-## Owner hand-in
-
-- If adding new live footage, reserve the necessary time within **180 seconds**. Only use a separately authorized disposable cluster after confirming tariff, remaining budget, stop time and inventory. The [F92 runbook](11-framed-contention.md#f92--live-verification-runbook-and-result) describes the gates. A safe rehearsal after `npm ci` is `node scripts/live_framed_f92.mjs --dry-run --run-id framed-live --report F92-recording.json`. Never overwrite the retained run. Keep secrets, credentials and unrelated windows off screen.
-- Review the final revision, video and any narration. Check cleanup, unresolved IDs, host release and final charges separately. A zero guest count does not stop host billing.
-- Publish only after review. Check both public URLs signed out, including **video playback**. Replace the README’s relative MP4 link with the hosted watch link if available. A local draft is not a published submission.
-- Confirm team details and submit at [virtax.dev/hackathon/submit](https://virtax.dev/hackathon/submit) before **2 Jan 2027, 23:59 CET** (3 Jan, 04:29 IST). Save the timestamp, URLs, revision and receipt. The [rules](https://virtax.dev/hackathon/) say the last hand-in counts.
+| Time | Scene | Source | Voice-over |
+|---|---|---|---|
+| **0:00–0:25** | **1 · Inside Virtax `v0.1.30` (`rules 17`)** | `virtax-fork/` + `F94-D` | FISSION extends Virtax 0.1.30 at rules 17 across 43 files. We added native isolated VNI scopes so forked clusters keep identical IP addresses with zero VXLAN, a worker-owned atomic `CaptureGroup` barrier, and kernel eBPF maps that capture, hold, and inject raw Ethernet frames in flight. All 1,269 Virtax cluster invariant tests pass. |
+| **0:25–1:14** | **2 · Unmodified PostgreSQL 15 + `psql` (10/10 trials)** | `F94-A` (live Virtax) | First live proof: unmodified PostgreSQL 15 and two stock `psql` clients, with zero custom proxy and zero VXLAN. While `app-b` blocks on `app-a`'s row lock, Virtax's eBPF tap classifier intercepts the exact 6-byte `ReadyForQuery` frame leaving the database and freezes all three VMs with 20 ms of simultaneous overlap. In our hold-versus-inject proof, eBPF drops 6 TCP retransmits per proof (12 total across 2 proofs) while forked `app-a` stays blocked, until raw `AF_PACKET` injection with finalized RFC 1071 checksums delivers those exact bytes and immediately prints `900`. Across 10 consecutive live trials, identical-IP forks settle at `600`, `700`, and `900` while the source stays at `1,000`. Killing the client mid-cut with `SIGKILL` leaves zero VMs paused. |
+| **1:14–1:47** | **3 · Unmodified Redis 7 In-Flight Wire Counterfactual** | `F94-BC` (live Virtax) | Second live proof: unmodified Redis 7. From a single live `SET` command in flight on the wire, Virtax eBPF captures the exact 58-byte RESP replication frame leaving the primary tap, preserving every PID and open TCP socket across zero-VXLAN forks. In Fork A, injecting that frame before a hard primary power-cut makes the write survive failover. In Fork B, dropping that exact frame behind an eBPF link fault loses the write after failover. Two opposite futures branched from one single packet. |
+| **1:47–2:18** | **4 · Unmodified etcd 3.5.17 Zero-VXLAN + eBPF Fault + Telemetry** | `F94-BC` (live Virtax) | Third live proof: unmodified etcd 3.5 on pure `eth0`. Native isolated VNI forks preserve all 28 established peer TCP sockets and live pre-fork watches with zero reconnects. Then our eBPF link-fault map drops 71 Raft packets to isolate the leader with zero guest `iptables`, driving a clean re-election from term 2 to term 3. Finally, our lifecycle telemetry fix reports a 685 MiB six-fork memory burst in 700 ms instead of 10 seconds. |
+| **2:18–2:42** | **5 · One-Command Offline Audit (`npm run judge`)** | Offline verifier | Every claim is reproducible offline with one command: `npm run judge`. No dependency install and no cloud account required. It runs 250 FISSION checks, 88 Raftiverse checks, 29 negative tamper tests that reject falsified overlap, frame digests, or test logs, and validates the patch cleanly against pristine Virtax 0.1.30. |

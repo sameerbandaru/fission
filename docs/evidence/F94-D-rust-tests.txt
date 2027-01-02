@@ -1,0 +1,47 @@
+
+running 11 tests
+test apply::fission_rules17_tests::capture_group_refuses_under_two_or_duplicate_machines_atomically ... ok
+test apply::fission_rules17_tests::isolated_networks_allow_same_cidr_on_distinct_vnis_without_fabric ... ok
+test apply::fission_rules17_tests::grouped_points_settle_ready_atomically_and_fail_together ... ok
+test state::tests::taken::only_taken_order_walks_an_ordered_kind_for_an_answer_or_a_choice ... ok
+test state::tests::only_the_state_layer_reads_bytes_into_the_generated_agreed_state ... ok
+test apply::points_cost_tests::asking_whether_a_memory_layer_is_referred_to_reads_its_rows_alone_however_many_there_are ... ok
+test apply::points_cost_tests::forgetting_what_was_taken_reads_what_has_no_point_alone_however_many_points_have_it ... ok
+test apply::points_cost_tests::stopping_what_cannot_start_reads_its_points_alone_however_many_are_ready ... ok
+test apply::points_cost_tests::forgetting_who_holds_a_point_reads_those_points_alone_however_many_are_ready ... ok
+test apply::points_cost_tests::failing_points_reads_the_points_not_ready_alone_however_many_are_ready ... ok
+test apply::points_cost_tests::settling_points_reads_the_points_not_ready_alone_however_many_are_ready ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 1270 filtered out; finished in 2.38s
+
+
+running 1 test
+test cut::tests::finalize_ipv4_transport_checksums_computes_valid_ip_and_tcp_sums ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 194 filtered out; finished in 0.00s
+
+
+running 1281 tests
+....................................................................................... 87/1281
+....................................................................................... 174/1281
+............................................i.......................................... 261/1281
+....................................................................................... 348/1281
+....................................................................................... 435/1281
+....................................................................................... 522/1281
+....................................................................................... 609/1281
+....................................................................................... 696/1281
+....................................................................................... 783/1281
+.......i............i......iii......................................................... 870/1281
+....................................................................................... 957/1281
+...............................................................i....................... 1044/1281
+...............................i....................................................... 1131/1281
+.............i........................ii............................................... 1218/1281
+.................................i.......................test apply::change_cost_tests::a_change_in_a_full_cluster_picks_every_waiting_machine_over_one_reckoning has been running for over 60 seconds
+test apply::change_cost_tests::from_the_thirteenth_rules_a_pick_reads_each_machine_counted_on_a_worker_once has been running for over 60 seconds
+test raft::machine::same_tests::a_log_raised_to_the_seventh_rules_in_its_middle_is_held_alike_every_way has been running for over 60 seconds
+test raft::machine::same_tests::a_log_raised_to_the_tenth_rules_in_its_middle_brings_a_learner_sent_either_side_to_the_same_state has been running for over 60 seconds
+test raft::machine::same_tests::a_node_holds_exactly_the_state_built_afresh_after_every_change_of_long_generated_logs has been running for over 60 seconds
+test raft::machine::same_tests::a_state_sent_row_by_row_along_a_generated_log_is_the_learner_s_state has been running for over 60 seconds
+......
+test result: ok. 1269 passed; 0 failed; 12 ignored; 0 measured; 0 filtered out; finished in 111.90s
+

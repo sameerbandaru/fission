@@ -179,6 +179,7 @@ Planned after the F34 v1 baseline (`v1-f34-baseline` tag). Local PostgreSQL, sim
 | Open | Owner | Hours | Needs | PRD | Review | Engineering change | Acceptance evidence |
 |---|---|---:|---|---|---|---|---|
 | ☑ F93 | Codex | 2 | F60, F92 | R9 R10 R22 R23 | VDQ | Verify the recorded multi-VM experiments from a fresh checkout | `npm run judge` works before dependency install, rejects missing or contradictory F92 and Raftiverse evidence, and checks the explorer without rewriting it. Run the local SQL witness and document the reproduction path. |
+| ☑ F94 | Codex | 4 | F93 | R8 R9 R22 R23 | VDQ | Extend Virtax v0.1.30 (rules 17) with native scoped same-IP forks, atomic worker CaptureGroup, kernel eBPF Chandy-Lamport capture/injection, tap link faults and burst telemetry wake | Clean patch against v0.1.30 (`virtax-fork/`), 1,269/1,269 virtax-cluster + cut::tests passing (`docs/evidence/F94-D-rust-tests.txt`), live 10/10 unmodified PG15+psql eBPF ReadyForQuery(T) cuts with 2/2 hold-vs-inject proofs and caller kill -9 resilience (`docs/evidence/F94-A-live-ebpf-pg15-10x.json`), live Redis 7 in-flight RESP wire counterfactual + etcd 3.5.17 zero-VXLAN 28-socket fork + eBPF partition + 700 ms burst telemetry (`docs/evidence/F94-BC-live-ebpf-redis-etcd.json`), verified with negative tests (`scripts/verify_f94.test.mjs`) and empty host cleanup. |
 
 ## Conditional work
 

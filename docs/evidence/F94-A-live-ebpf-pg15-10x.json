@@ -1,0 +1,850 @@
+{
+  "id": "F94-A",
+  "kind": "live-virtax-v0.1.30-fork-ebpf-framed-contention",
+  "generated_at": "2027-01-02T13:53:34Z",
+  "cluster_version": "The cluster runs build a9700d1708154b62.\nIt applies changes by rules 17.",
+  "trial_count": 10,
+  "passed_trials": 10,
+  "summary": {
+    "unmodified_binaries": [
+      "postgres-15",
+      "psql"
+    ],
+    "zero_vxlan": true,
+    "all_strict_overlap": true,
+    "min_overlap_us": 16343,
+    "median_overlap_us": 20308,
+    "max_overlap_us": 34390,
+    "all_triggered_ready_for_query_T": true,
+    "all_divergent_outcomes_exact": true,
+    "hold_vs_inject_proofs_passed": 2,
+    "caller_kill9_resilience_passed": true
+  },
+  "caller_kill9_proof": {
+    "group": "grp_e487b85a0468c472ef9b",
+    "client_sigkill_exit_code": -9,
+    "trigger_timeout_ms": 2500,
+    "machine_phases_after_timeout": {
+      "mch_6dac8e88788d8651d162": "running",
+      "mch_f7d13c097fa40fc533c1": "running",
+      "mch_a6def136c96cde9505dd": "running"
+    },
+    "all_machines_running_and_responsive": true,
+    "point_states_after_timeout": {
+      "pnt_f8eff42935da9bc778c0": {
+        "ready": false,
+        "failed": null
+      },
+      "pnt_7140482a81c5bc3e8a52": {
+        "ready": false,
+        "failed": null
+      },
+      "pnt_b347db10dc3e80e9b4ac": {
+        "ready": false,
+        "failed": null
+      }
+    },
+    "all_points_unready": true,
+    "ebpf_gate_cleared": true,
+    "gate_after": {
+      "held_count": 0,
+      "vni": 11990
+    }
+  },
+  "trials": [
+    {
+      "trial": 1,
+      "elapsed_s": 30.24,
+      "group": "grp_70d17546178e7010ae39",
+      "vni": 11010,
+      "unmodified_binaries": [
+        "postgres-15",
+        "psql"
+      ],
+      "zero_vxlan": true,
+      "source_psql_pids": {
+        "app-a": 6,
+        "app-b": 6
+      },
+      "source_pg_pids": {
+        "app-a": 41,
+        "app-b": 42,
+        "xid_a": 725
+      },
+      "source_observer_before": 1000,
+      "source_observer_after": 1000,
+      "cut_proof": {
+        "strict_overlap": true,
+        "overlap_us": 20020,
+        "members": [
+          {
+            "machine": "mch_f78f55a050cb1e29621e",
+            "point": "pnt_80c85a4e8270ce985c9a",
+            "stilled_at_us": 1798897710347552,
+            "frozen_at_us": 1798897710355687,
+            "resumed_at_us": 1798897710369272
+          },
+          {
+            "machine": "mch_05e2f8be584d5ab8ff0e",
+            "point": "pnt_2fb6a693eca18ff3816f",
+            "stilled_at_us": 1798897710347639,
+            "frozen_at_us": 1798897710360938,
+            "resumed_at_us": 1798897710368722
+          },
+          {
+            "machine": "mch_07a68545be4b7a4d1619",
+            "point": "pnt_2dfb34c99f62f56c52a9",
+            "stilled_at_us": 1798897710347775,
+            "frozen_at_us": 1798897710366213,
+            "resumed_at_us": 1798897710367795
+          }
+        ],
+        "captured_frame_count": 1,
+        "source_reinjected": 1,
+        "triggered_frame": {
+          "src_ip": "10.200.0.2",
+          "dst_ip": "10.200.0.3",
+          "src_port": 5432,
+          "dst_port": 46422,
+          "tcp_seq": 1396115972,
+          "tcp_ack": 1579216119,
+          "pkt_len": 133,
+          "payload_len": 67,
+          "payload_sha256": "afc9de5fb6766e1d5e1c603a2146d27d1a1f9b9d432e313ca6a6e6a71056340c",
+          "payload_tail_hex": "5a0000000554"
+        }
+      },
+      "branches": {
+        "hold_vs_inject": {
+          "before_inject_last_line": "41|725",
+          "after_inject_last_line": "900",
+          "retransmits_dropped_by_ebpf": 6,
+          "injected_frames": 1,
+          "final_observer_balance": 600
+        },
+        "commit_both": {
+          "observer_balance": 600,
+          "same_psql_pid": true,
+          "injected": 1
+        },
+        "rollback_a": {
+          "observer_balance": 700,
+          "injected": 1
+        },
+        "cancel_b_commit_a": {
+          "observer_balance": 900,
+          "injected": 1
+        }
+      }
+    },
+    {
+      "trial": 2,
+      "elapsed_s": 31.78,
+      "group": "grp_8cfd7a8ea0933c86caff",
+      "vni": 11020,
+      "unmodified_binaries": [
+        "postgres-15",
+        "psql"
+      ],
+      "zero_vxlan": true,
+      "source_psql_pids": {
+        "app-a": 6,
+        "app-b": 6
+      },
+      "source_pg_pids": {
+        "app-a": 41,
+        "app-b": 42,
+        "xid_a": 725
+      },
+      "source_observer_before": 1000,
+      "source_observer_after": 1000,
+      "cut_proof": {
+        "strict_overlap": true,
+        "overlap_us": 18122,
+        "members": [
+          {
+            "machine": "mch_9d6a962e19c576536adb",
+            "point": "pnt_bcf45de324ad828badef",
+            "stilled_at_us": 1798897745776926,
+            "frozen_at_us": 1798897745785165,
+            "resumed_at_us": 1798897745795436
+          },
+          {
+            "machine": "mch_7f590cb4b6b1b0436a6d",
+            "point": "pnt_56a2ebe7f2f5b822292c",
+            "stilled_at_us": 1798897745777172,
+            "frozen_at_us": 1798897745790213,
+            "resumed_at_us": 1798897745795303
+          },
+          {
+            "machine": "mch_dfaf29bd48d62a49b025",
+            "point": "pnt_e8094d37cbbe5c9d501e",
+            "stilled_at_us": 1798897745777181,
+            "frozen_at_us": 1798897745793488,
+            "resumed_at_us": 1798897745797616
+          }
+        ],
+        "captured_frame_count": 1,
+        "source_reinjected": 1,
+        "triggered_frame": {
+          "src_ip": "10.200.0.2",
+          "dst_ip": "10.200.0.3",
+          "src_port": 5432,
+          "dst_port": 33502,
+          "tcp_seq": 3054973203,
+          "tcp_ack": 734594998,
+          "pkt_len": 133,
+          "payload_len": 67,
+          "payload_sha256": "afc9de5fb6766e1d5e1c603a2146d27d1a1f9b9d432e313ca6a6e6a71056340c",
+          "payload_tail_hex": "5a0000000554"
+        }
+      },
+      "branches": {
+        "commit_both": {
+          "observer_balance": 600,
+          "same_psql_pid": true,
+          "injected": 1
+        },
+        "rollback_a": {
+          "observer_balance": 700,
+          "injected": 1
+        },
+        "cancel_b_commit_a": {
+          "observer_balance": 900,
+          "injected": 1
+        }
+      }
+    },
+    {
+      "trial": 3,
+      "elapsed_s": 30.6,
+      "group": "grp_07e3359b4d9210bbfa62",
+      "vni": 11030,
+      "unmodified_binaries": [
+        "postgres-15",
+        "psql"
+      ],
+      "zero_vxlan": true,
+      "source_psql_pids": {
+        "app-a": 6,
+        "app-b": 6
+      },
+      "source_pg_pids": {
+        "app-a": 41,
+        "app-b": 42,
+        "xid_a": 725
+      },
+      "source_observer_before": 1000,
+      "source_observer_after": 1000,
+      "cut_proof": {
+        "strict_overlap": true,
+        "overlap_us": 21041,
+        "members": [
+          {
+            "machine": "mch_110bb5d6d54bd9f3ea60",
+            "point": "pnt_ca90bfda1728a3adfbb0",
+            "stilled_at_us": 1798897777707412,
+            "frozen_at_us": 1798897777715877,
+            "resumed_at_us": 1798897777729885
+          },
+          {
+            "machine": "mch_14646166212ac43e0ee5",
+            "point": "pnt_1e9d44a329da36f74ff1",
+            "stilled_at_us": 1798897777707381,
+            "frozen_at_us": 1798897777722800,
+            "resumed_at_us": 1798897777728453
+          },
+          {
+            "machine": "mch_18fdc375e3863263371b",
+            "point": "pnt_d430caafe857677a28ec",
+            "stilled_at_us": 1798897777707271,
+            "frozen_at_us": 1798897777726891,
+            "resumed_at_us": 1798897777729251
+          }
+        ],
+        "captured_frame_count": 1,
+        "source_reinjected": 1,
+        "triggered_frame": {
+          "src_ip": "10.200.0.2",
+          "dst_ip": "10.200.0.3",
+          "src_port": 5432,
+          "dst_port": 51740,
+          "tcp_seq": 227418265,
+          "tcp_ack": 2390914803,
+          "pkt_len": 133,
+          "payload_len": 67,
+          "payload_sha256": "afc9de5fb6766e1d5e1c603a2146d27d1a1f9b9d432e313ca6a6e6a71056340c",
+          "payload_tail_hex": "5a0000000554"
+        }
+      },
+      "branches": {
+        "commit_both": {
+          "observer_balance": 600,
+          "same_psql_pid": true,
+          "injected": 1
+        },
+        "rollback_a": {
+          "observer_balance": 700,
+          "injected": 1
+        },
+        "cancel_b_commit_a": {
+          "observer_balance": 900,
+          "injected": 1
+        }
+      }
+    },
+    {
+      "trial": 4,
+      "elapsed_s": 31.32,
+      "group": "grp_7d368b2030fdb660a5d7",
+      "vni": 11040,
+      "unmodified_binaries": [
+        "postgres-15",
+        "psql"
+      ],
+      "zero_vxlan": true,
+      "source_psql_pids": {
+        "app-a": 6,
+        "app-b": 6
+      },
+      "source_pg_pids": {
+        "app-a": 41,
+        "app-b": 42,
+        "xid_a": 725
+      },
+      "source_observer_before": 1000,
+      "source_observer_after": 1000,
+      "cut_proof": {
+        "strict_overlap": true,
+        "overlap_us": 20749,
+        "members": [
+          {
+            "machine": "mch_aa24ba35360ad731f0a3",
+            "point": "pnt_a0abd7a294ca521ba53c",
+            "stilled_at_us": 1798897809795836,
+            "frozen_at_us": 1798897809804761,
+            "resumed_at_us": 1798897809816988
+          },
+          {
+            "machine": "mch_757ef4cf8b68f6700793",
+            "point": "pnt_6695d657b15f23207449",
+            "stilled_at_us": 1798897809795841,
+            "frozen_at_us": 1798897809808643,
+            "resumed_at_us": 1798897809816590
+          },
+          {
+            "machine": "mch_0b8e74de5fa00de098d9",
+            "point": "pnt_19e7eab54d1938b029f1",
+            "stilled_at_us": 1798897809795841,
+            "frozen_at_us": 1798897809815284,
+            "resumed_at_us": 1798897809817196
+          }
+        ],
+        "captured_frame_count": 1,
+        "source_reinjected": 1,
+        "triggered_frame": {
+          "src_ip": "10.200.0.2",
+          "dst_ip": "10.200.0.3",
+          "src_port": 5432,
+          "dst_port": 58950,
+          "tcp_seq": 3148048023,
+          "tcp_ack": 4222862817,
+          "pkt_len": 133,
+          "payload_len": 67,
+          "payload_sha256": "afc9de5fb6766e1d5e1c603a2146d27d1a1f9b9d432e313ca6a6e6a71056340c",
+          "payload_tail_hex": "5a0000000554"
+        }
+      },
+      "branches": {
+        "commit_both": {
+          "observer_balance": 600,
+          "same_psql_pid": true,
+          "injected": 1
+        },
+        "rollback_a": {
+          "observer_balance": 700,
+          "injected": 1
+        },
+        "cancel_b_commit_a": {
+          "observer_balance": 900,
+          "injected": 1
+        }
+      }
+    },
+    {
+      "trial": 5,
+      "elapsed_s": 28.04,
+      "group": "grp_fbb4a1e960392784164f",
+      "vni": 11050,
+      "unmodified_binaries": [
+        "postgres-15",
+        "psql"
+      ],
+      "zero_vxlan": true,
+      "source_psql_pids": {
+        "app-a": 6,
+        "app-b": 6
+      },
+      "source_pg_pids": {
+        "app-a": 41,
+        "app-b": 42,
+        "xid_a": 725
+      },
+      "source_observer_before": 1000,
+      "source_observer_after": 1000,
+      "cut_proof": {
+        "strict_overlap": true,
+        "overlap_us": 28627,
+        "members": [
+          {
+            "machine": "mch_21d979c71c78da3b48d9",
+            "point": "pnt_2a8345655fc046a4fb4f",
+            "stilled_at_us": 1798897839175467,
+            "frozen_at_us": 1798897839186097,
+            "resumed_at_us": 1798897839205029
+          },
+          {
+            "machine": "mch_4bdd49e380245f694f23",
+            "point": "pnt_4b435f81bbc6127c0f38",
+            "stilled_at_us": 1798897839175387,
+            "frozen_at_us": 1798897839194828,
+            "resumed_at_us": 1798897839204121
+          },
+          {
+            "machine": "mch_fc81c1158e6c0730065f",
+            "point": "pnt_b9cb1168e9492929b956",
+            "stilled_at_us": 1798897839175494,
+            "frozen_at_us": 1798897839202752,
+            "resumed_at_us": 1798897839207720
+          }
+        ],
+        "captured_frame_count": 1,
+        "source_reinjected": 1,
+        "triggered_frame": {
+          "src_ip": "10.200.0.2",
+          "dst_ip": "10.200.0.3",
+          "src_port": 5432,
+          "dst_port": 34834,
+          "tcp_seq": 899639281,
+          "tcp_ack": 4019124415,
+          "pkt_len": 133,
+          "payload_len": 67,
+          "payload_sha256": "afc9de5fb6766e1d5e1c603a2146d27d1a1f9b9d432e313ca6a6e6a71056340c",
+          "payload_tail_hex": "5a0000000554"
+        }
+      },
+      "branches": {
+        "commit_both": {
+          "observer_balance": 600,
+          "same_psql_pid": true,
+          "injected": 1
+        },
+        "rollback_a": {
+          "observer_balance": 700,
+          "injected": 1
+        },
+        "cancel_b_commit_a": {
+          "observer_balance": 900,
+          "injected": 1
+        }
+      }
+    },
+    {
+      "trial": 6,
+      "elapsed_s": 28.29,
+      "group": "grp_3db402721667886e931b",
+      "vni": 11060,
+      "unmodified_binaries": [
+        "postgres-15",
+        "psql"
+      ],
+      "zero_vxlan": true,
+      "source_psql_pids": {
+        "app-a": 6,
+        "app-b": 6
+      },
+      "source_pg_pids": {
+        "app-a": 41,
+        "app-b": 42,
+        "xid_a": 725
+      },
+      "source_observer_before": 1000,
+      "source_observer_after": 1000,
+      "cut_proof": {
+        "strict_overlap": true,
+        "overlap_us": 34390,
+        "members": [
+          {
+            "machine": "mch_be8a27a9a9a7df0b79ab",
+            "point": "pnt_2591b4ba3a76fc9999ce",
+            "stilled_at_us": 1798897868447638,
+            "frozen_at_us": 1798897868460063,
+            "resumed_at_us": 1798897868482028
+          },
+          {
+            "machine": "mch_94a8cf23eb98a02a3d51",
+            "point": "pnt_8632b6b235628e1420a4",
+            "stilled_at_us": 1798897868447578,
+            "frozen_at_us": 1798897868467322,
+            "resumed_at_us": 1798897868489272
+          },
+          {
+            "machine": "mch_55468f62cef1fe29dcd3",
+            "point": "pnt_225014662123dabde329",
+            "stilled_at_us": 1798897868447428,
+            "frozen_at_us": 1798897868477468,
+            "resumed_at_us": 1798897868482925
+          }
+        ],
+        "captured_frame_count": 1,
+        "source_reinjected": 1,
+        "triggered_frame": {
+          "src_ip": "10.200.0.2",
+          "dst_ip": "10.200.0.3",
+          "src_port": 5432,
+          "dst_port": 43894,
+          "tcp_seq": 10845199,
+          "tcp_ack": 64934510,
+          "pkt_len": 133,
+          "payload_len": 67,
+          "payload_sha256": "afc9de5fb6766e1d5e1c603a2146d27d1a1f9b9d432e313ca6a6e6a71056340c",
+          "payload_tail_hex": "5a0000000554"
+        }
+      },
+      "branches": {
+        "commit_both": {
+          "observer_balance": 600,
+          "same_psql_pid": true,
+          "injected": 1
+        },
+        "rollback_a": {
+          "observer_balance": 700,
+          "injected": 1
+        },
+        "cancel_b_commit_a": {
+          "observer_balance": 900,
+          "injected": 1
+        }
+      }
+    },
+    {
+      "trial": 7,
+      "elapsed_s": 27.98,
+      "group": "grp_a657327ab1cfea24d2fd",
+      "vni": 11070,
+      "unmodified_binaries": [
+        "postgres-15",
+        "psql"
+      ],
+      "zero_vxlan": true,
+      "source_psql_pids": {
+        "app-a": 6,
+        "app-b": 6
+      },
+      "source_pg_pids": {
+        "app-a": 41,
+        "app-b": 42,
+        "xid_a": 725
+      },
+      "source_observer_before": 1000,
+      "source_observer_after": 1000,
+      "cut_proof": {
+        "strict_overlap": true,
+        "overlap_us": 20308,
+        "members": [
+          {
+            "machine": "mch_4cc075962ab76ec81be7",
+            "point": "pnt_e481ece3ae5272532be2",
+            "stilled_at_us": 1798897897598052,
+            "frozen_at_us": 1798897897607350,
+            "resumed_at_us": 1798897897622284
+          },
+          {
+            "machine": "mch_9ee804de8de81ac4ef1e",
+            "point": "pnt_9b65e2771fde89b88655",
+            "stilled_at_us": 1798897897597982,
+            "frozen_at_us": 1798897897611833,
+            "resumed_at_us": 1798897897618360
+          },
+          {
+            "machine": "mch_51b5eafdf8ff34a9cbba",
+            "point": "pnt_4702df159d3789e5a7fe",
+            "stilled_at_us": 1798897897597987,
+            "frozen_at_us": 1798897897616574,
+            "resumed_at_us": 1798897897622270
+          }
+        ],
+        "captured_frame_count": 1,
+        "source_reinjected": 1,
+        "triggered_frame": {
+          "src_ip": "10.200.0.2",
+          "dst_ip": "10.200.0.3",
+          "src_port": 5432,
+          "dst_port": 32788,
+          "tcp_seq": 301489226,
+          "tcp_ack": 2908941573,
+          "pkt_len": 133,
+          "payload_len": 67,
+          "payload_sha256": "afc9de5fb6766e1d5e1c603a2146d27d1a1f9b9d432e313ca6a6e6a71056340c",
+          "payload_tail_hex": "5a0000000554"
+        }
+      },
+      "branches": {
+        "commit_both": {
+          "observer_balance": 600,
+          "same_psql_pid": true,
+          "injected": 1
+        },
+        "rollback_a": {
+          "observer_balance": 700,
+          "injected": 1
+        },
+        "cancel_b_commit_a": {
+          "observer_balance": 900,
+          "injected": 1
+        }
+      }
+    },
+    {
+      "trial": 8,
+      "elapsed_s": 27.49,
+      "group": "grp_44ab0383e3391e3453cb",
+      "vni": 11080,
+      "unmodified_binaries": [
+        "postgres-15",
+        "psql"
+      ],
+      "zero_vxlan": true,
+      "source_psql_pids": {
+        "app-a": 6,
+        "app-b": 6
+      },
+      "source_pg_pids": {
+        "app-a": 41,
+        "app-b": 42,
+        "xid_a": 725
+      },
+      "source_observer_before": 1000,
+      "source_observer_after": 1000,
+      "cut_proof": {
+        "strict_overlap": true,
+        "overlap_us": 18525,
+        "members": [
+          {
+            "machine": "mch_bbab73aaf4cacfca8158",
+            "point": "pnt_69a4bbec82933fd8a233",
+            "stilled_at_us": 1798897926318666,
+            "frozen_at_us": 1798897926329015,
+            "resumed_at_us": 1798897926337333
+          },
+          {
+            "machine": "mch_277c82586143cf0d7c9d",
+            "point": "pnt_c41f4f2f2ad044df942b",
+            "stilled_at_us": 1798897926318758,
+            "frozen_at_us": 1798897926332140,
+            "resumed_at_us": 1798897926337349
+          },
+          {
+            "machine": "mch_033949c62a89759cfca9",
+            "point": "pnt_3be7cbf7de65a0d13345",
+            "stilled_at_us": 1798897926318808,
+            "frozen_at_us": 1798897926335655,
+            "resumed_at_us": 1798897926337423
+          }
+        ],
+        "captured_frame_count": 1,
+        "source_reinjected": 1,
+        "triggered_frame": {
+          "src_ip": "10.200.0.2",
+          "dst_ip": "10.200.0.3",
+          "src_port": 5432,
+          "dst_port": 54442,
+          "tcp_seq": 4142117869,
+          "tcp_ack": 3739697331,
+          "pkt_len": 133,
+          "payload_len": 67,
+          "payload_sha256": "afc9de5fb6766e1d5e1c603a2146d27d1a1f9b9d432e313ca6a6e6a71056340c",
+          "payload_tail_hex": "5a0000000554"
+        }
+      },
+      "branches": {
+        "commit_both": {
+          "observer_balance": 600,
+          "same_psql_pid": true,
+          "injected": 1
+        },
+        "rollback_a": {
+          "observer_balance": 700,
+          "injected": 1
+        },
+        "cancel_b_commit_a": {
+          "observer_balance": 900,
+          "injected": 1
+        }
+      }
+    },
+    {
+      "trial": 9,
+      "elapsed_s": 27.34,
+      "group": "grp_18ce8a4ba4e4c85f1dab",
+      "vni": 11090,
+      "unmodified_binaries": [
+        "postgres-15",
+        "psql"
+      ],
+      "zero_vxlan": true,
+      "source_psql_pids": {
+        "app-a": 6,
+        "app-b": 6
+      },
+      "source_pg_pids": {
+        "app-a": 41,
+        "app-b": 42,
+        "xid_a": 725
+      },
+      "source_observer_before": 1000,
+      "source_observer_after": 1000,
+      "cut_proof": {
+        "strict_overlap": true,
+        "overlap_us": 16343,
+        "members": [
+          {
+            "machine": "mch_3ff79e0ddd8c106af891",
+            "point": "pnt_e98b14996508bcc87ee1",
+            "stilled_at_us": 1798897954754846,
+            "frozen_at_us": 1798897954761341,
+            "resumed_at_us": 1798897954771860
+          },
+          {
+            "machine": "mch_020de2c639b5343583fa",
+            "point": "pnt_edf95846c69f4435ef5f",
+            "stilled_at_us": 1798897954754944,
+            "frozen_at_us": 1798897954766883,
+            "resumed_at_us": 1798897954771342
+          },
+          {
+            "machine": "mch_5c5b23893ab6d7a1a1eb",
+            "point": "pnt_f997d6ff91f74fd9282b",
+            "stilled_at_us": 1798897954754999,
+            "frozen_at_us": 1798897954770006,
+            "resumed_at_us": 1798897954771355
+          }
+        ],
+        "captured_frame_count": 1,
+        "source_reinjected": 1,
+        "triggered_frame": {
+          "src_ip": "10.200.0.2",
+          "dst_ip": "10.200.0.3",
+          "src_port": 5432,
+          "dst_port": 46478,
+          "tcp_seq": 3141459239,
+          "tcp_ack": 1632316018,
+          "pkt_len": 133,
+          "payload_len": 67,
+          "payload_sha256": "afc9de5fb6766e1d5e1c603a2146d27d1a1f9b9d432e313ca6a6e6a71056340c",
+          "payload_tail_hex": "5a0000000554"
+        }
+      },
+      "branches": {
+        "commit_both": {
+          "observer_balance": 600,
+          "same_psql_pid": true,
+          "injected": 1
+        },
+        "rollback_a": {
+          "observer_balance": 700,
+          "injected": 1
+        },
+        "cancel_b_commit_a": {
+          "observer_balance": 900,
+          "injected": 1
+        }
+      }
+    },
+    {
+      "trial": 10,
+      "elapsed_s": 29.6,
+      "group": "grp_1fec4c9aef04864b3661",
+      "vni": 11100,
+      "unmodified_binaries": [
+        "postgres-15",
+        "psql"
+      ],
+      "zero_vxlan": true,
+      "source_psql_pids": {
+        "app-a": 6,
+        "app-b": 6
+      },
+      "source_pg_pids": {
+        "app-a": 41,
+        "app-b": 42,
+        "xid_a": 725
+      },
+      "source_observer_before": 1000,
+      "source_observer_after": 1000,
+      "cut_proof": {
+        "strict_overlap": true,
+        "overlap_us": 17830,
+        "members": [
+          {
+            "machine": "mch_9e55a1975558a4359a96",
+            "point": "pnt_b42f53b7903f175243bb",
+            "stilled_at_us": 1798897983078484,
+            "frozen_at_us": 1798897983086678,
+            "resumed_at_us": 1798897983096329
+          },
+          {
+            "machine": "mch_d6262d0fbf2dbb29032f",
+            "point": "pnt_ee1891486b768a371058",
+            "stilled_at_us": 1798897983078481,
+            "frozen_at_us": 1798897983092527,
+            "resumed_at_us": 1798897983096394
+          },
+          {
+            "machine": "mch_76192859caaec542c20d",
+            "point": "pnt_5fce1698d671892d73f3",
+            "stilled_at_us": 1798897983078499,
+            "frozen_at_us": 1798897983095008,
+            "resumed_at_us": 1798897983096430
+          }
+        ],
+        "captured_frame_count": 1,
+        "source_reinjected": 1,
+        "triggered_frame": {
+          "src_ip": "10.200.0.2",
+          "dst_ip": "10.200.0.3",
+          "src_port": 5432,
+          "dst_port": 40330,
+          "tcp_seq": 3896963054,
+          "tcp_ack": 78370055,
+          "pkt_len": 133,
+          "payload_len": 67,
+          "payload_sha256": "afc9de5fb6766e1d5e1c603a2146d27d1a1f9b9d432e313ca6a6e6a71056340c",
+          "payload_tail_hex": "5a0000000554"
+        }
+      },
+      "branches": {
+        "hold_vs_inject": {
+          "before_inject_last_line": "41|725",
+          "after_inject_last_line": "900",
+          "retransmits_dropped_by_ebpf": 6,
+          "injected_frames": 1,
+          "final_observer_balance": 600
+        },
+        "commit_both": {
+          "observer_balance": 600,
+          "same_psql_pid": true,
+          "injected": 1
+        },
+        "rollback_a": {
+          "observer_balance": 700,
+          "injected": 1
+        },
+        "cancel_b_commit_a": {
+          "observer_balance": 900,
+          "injected": 1
+        }
+      }
+    }
+  ]
+}
