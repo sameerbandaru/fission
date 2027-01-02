@@ -1,47 +1,55 @@
-# FISSION
+# FISSION · Fork a running cluster before it fails
+
+**Redis said `OK`. After failover, the write was gone.** Could the client have known? We used Virtax to fork the same running three-VM cluster and try three policies without restarting Redis.
+
+**[2:07 demo (MP4)](docs/F35-demo.mp4)** · [Try the power-cut explorer](https://sameerbandaru.github.io/fission/) · [Check the evidence](JUDGE.md) · [Run locally](#run-locally)
+
+| From one [201.36 ms checkpoint](raftiverse/evidence-showdown-live.json#L158-L179) | What the client saw |
+|---|---|
+| Isolate the primary, write, promote a replica and rejoin | `OK`, then the new primary’s value wins |
+| Ask for a replica ACK on the same connection | `WAIT 1 800` → **0** replicas confirmed in time |
+| Require a healthy replica and let the lag threshold expire | **`NOREPLICAS`** before acknowledging the write |
+
+The [runner](raftiverse/live_showdown.mjs#L199-L240) changes the policy in each fork. `WAIT` exposes risk; it does not undo a write. The explorer replays recorded Virtax runs.
+
+```sh
+npm run judge
+```
+
+Node 22+, npm and Python 3.11+ (`python`). **No install or cloud account.** Check both evidence sets, run negative tests on altered copies, and catch a stale explorer without rewriting it.
 
 [![Raftiverse Verification](https://github.com/sameerbandaru/fission/actions/workflows/raftiverse.yml/badge.svg)](https://github.com/sameerbandaru/fission/actions/workflows/raftiverse.yml)
 [![FISSION Verification](https://github.com/sameerbandaru/fission/actions/workflows/fission.yml/badge.svg)](https://github.com/sameerbandaru/fission/actions/workflows/fission.yml)
 
-**Two layers, one repository.** The original entry, **FISSION**, branches live PostgreSQL transactions across cooperative Virtax microVMs (Phases 1–7, evidence and limits in `docs/`). The current headline layer, **Raftiverse**, applies the same zero-restart capture/fork machinery to consensus and replication systems without PostgreSQL. [JUDGE.md](JUDGE.md) is the two-minute path for both.
+## What a disk snapshot misses
 
-**Headline · Raftiverse (zero PostgreSQL, live on Virtax 0.1.21)** — Reusable zero-restart TCP-preserving multi-VM consensus & replication fault-space explorer ([mesh/vxlan.mjs](raftiverse/mesh/vxlan.mjs), [engines/index.mjs](raftiverse/engines/index.mjs), [runner.mjs](raftiverse/runner.mjs), [cli.mjs](raftiverse/cli.mjs), [config.mjs](raftiverse/config.mjs), [linearizability.py](raftiverse/linearizability.py), [YAML specs](raftiverse/specs/)) running **three unmodified production engines — Kubernetes `etcd` v3.5.17, Redis 7, and NATS JetStream v2.10.22** — over pure Linux kernel **`VXLAN` + `tc netem` + `iptables`**, plus a static Go Raft KV cluster (`fsync` WAL + CRC32 fault switch). Start with [live interactive explorer (GitHub Pages)](https://sameerbandaru.github.io/fission/) · [raftiverse/README.md](raftiverse/README.md) · [offline 8-tab explorer](raftiverse/explorer-live.html) · [Virtax native API audit](docs/virtax-native-audit.md) · [Virtax telemetry finding](docs/virtax-telemetry-finding.md) · [CI](.github/workflows/raftiverse.yml):
-- **11-primitive native Virtax showcase (`docs.virtax.dev`)** — Hypervisor-atomic **`machine.pause()`** (`13.06 ms` across 3 VMs, cut `183.88 ms`, `sameTcp=true`), **3-VM `hibernate` (`434.03 ms`) → `wake` (`217.12 ms`, `samePids=true` + `sameTcp=true`)**, **`machine.tunnel()`** (`egress:false` `etcd:2379`, 0 public ports/exec), **`machine.fs`**, hot-plug **`addBlock` + `disk.copy`**, zero-restart **`addMemory(+128 MiB)`**, **`setEgress`**, **`keep/join`**, **`events.watch()`** (`79` events), **`labels`**, and **`point.pin()`** ([evidence-virtax-native-live.json](raftiverse/evidence-virtax-native-live.json), [virtax-native-audit.md](docs/virtax-native-audit.md)).
-- **21-world interactive `2³ − 1` power-cut matrix** — All 7 non-empty node subsets power-cut live across `etcd`, `Redis 7`, and `NATS JetStream` (`etcdQuorumOk=true`, `redisDataOk=true`, `natsQuorumOk=true`, `poolUsed=0`) ([evidence-powercut-matrix-live.json](raftiverse/evidence-powercut-matrix-live.json)).
-- **Live closed-loop `Find → Shrink → Fix` minimizer** — Delta-debugged live on Virtax (no mocks): `etcd` term churn **`4 → 1` step** → `--pre-vote=true` **`+0` GREEN**; `Redis 7` silent ACK loss **`4 → 1` step** (`failover_and_rejoin` live async race) → `min-replicas-to-write 1` **`NOREPLICAS` GREEN** ([evidence-find-shrink-fix-live.json](raftiverse/evidence-find-shrink-fix-live.json)).
-- **Executable YAML depth-2 runner & asymmetric partitions** — `cli.mjs run --spec` executes `specs/etcd-vxlan.yaml` (**5 branches, depth 2**, `allZeroRestart=true`) and `specs/redis-failover.yaml` (**6 branches, depth 2**, `allZeroRestart=true`) live on Virtax ([evidence-runner-etcd-live.json](raftiverse/evidence-runner-etcd-live.json), [evidence-runner-redis-live.json](raftiverse/evidence-runner-redis-live.json)).
-- **Production config showdown + linearizability checker** — `etcd` `--pre-vote=false` term exploded **`2 → 12` (`+10`)** vs `--pre-vote=true` **`2 → 2` (`+0`)**; [linearizability.py](raftiverse/linearizability.py) proved `--consistency=s` **non-linearizable (`False`)** and `--consistency=l` **linearizable (`True`)**; Redis 3-way proved async silent loss vs `WAIT 1 800` (`0`) vs **`min-replicas-to-write 1`** rejecting **before ACK** (`NOREPLICAS`) ([evidence-showdown-live.json](raftiverse/evidence-showdown-live.json)).
-- **AOF post-ACK power-cut durability matrix + kernel `tc netem` chaos** — `machine.stop(force=true)` across `3 × 40` ACKed keys/policy: **`always`: `0%` loss**, **`everysec`: `66.67%` loss**, **`no`: `100%` loss**; `etcd` survived kernel **`reorder 20%`**, **`duplicate 10%`**, and **`corrupt 2%`** ([evidence-durability-live.json](raftiverse/evidence-durability-live.json)).
-- **3rd unmodified engine — NATS JetStream v2.10.22 (`R3` vs `R1`)** — **`samePids=true` · `sameTcpSockets=true`** (`8/8` route TCP sockets), **`20/20` forks @ `609.51 ms` median**, **R3 quorum survived leader power-cut** vs **R1 lost availability** ([evidence-nats-vxlan-live.json](raftiverse/evidence-nats-vxlan-live.json)).
-- **Zero-restart `etcd` v3.5.17 (`VXLAN` TCP preservation)** — **`samePids=true` · `sameMembers=true` · `sameTcpSockets=true`** (all **11/11** open kernel TCP sockets preserved), parallel 3-VM wire-freeze capture **`340.75 ms`**, **4 clusters (15 VMs) forked in `1.23 s`**, **`20/20` consecutive zero-restart forks at `372.25 ms` median (`p95=396.12 ms`)**, live pre-fork `etcdctl watch` continuity, `--consistency=s` stale-read anomaly caught vs `--consistency=l` reject, `tc netem` (`delay 40ms 10ms loss 5%`), and real `machine.stop(force=true)` leader power-cut ([evidence-etcd-vxlan-live.json](raftiverse/evidence-etcd-vxlan-live.json)).
-- **Zero-restart Redis 7 (`mesh/vxlan.mjs`, TCP + `SUBSCRIBE`)** — **`samePids=true` · `sameTcpSockets=true`** (all **3/3** sockets preserved), capture **`177.55 ms`**, **5 universes (18 VMs) forked in `1.37 s`**, **`20/20` consecutive zero-restart forks at `581.01 ms` median (`p95=661.53 ms`, `18.45×` vs cold `10.72 s`)**; caught real **async-replication ACKed write loss** on failover (`OK` → silently truncated to `"new-primary-wins"`), proved counterfactual **same-connection `SET + WAIT 1 800`** returns **`0`** (plus the separate-connection `WAIT` footgun returning **`2`**), primary power-cut (`160.54 ms`), and `tc netem` convergence (`137.98 ms`) ([evidence-redis-vxlan-live.json](raftiverse/evidence-redis-vxlan-live.json)).
-- **`20/20` consecutive 4-VM Go Raft forks** — median **`1.93 s`**, `p95=2.00 s`, `p99=2.01 s`, **`8.43×` faster than cold boot (`16.29 s`)** ([evidence-mega-live.json](raftiverse/evidence-mega-live.json)).
-- **`60` simultaneous live microVMs (`15 × 4-VM` clusters)** — **`1,632.5 MiB`** real Linux RAM vs `15,360 MiB` logical (**`9.41×` CoW RAM sharing**), teardown **`4.35 s`** to `poolUsed=0` ([scaling.svg](raftiverse/charts/scaling.svg)).
-- **5 formal invariants caught live & across 12,500 explorer schedules** — `election_safety` (live `no-persist-vote` split-brain), `linearizability`, `at_most_once`, `committed_durability` & `state_machine_safety` (Raft §5.4.2 Figure 8 across real power-cuts + depth-2 recovery, **0 unintended `cut_receipt` errors**); `safe` passed **`2,500/2,500`** local schedules and **`6/6`** live storm branches ([evidence-live-virtax.json](raftiverse/evidence-live-virtax.json), [evidence-explore-12500.json](raftiverse/evidence-explore-12500.json), [minimized-counterexamples.json](raftiverse/minimized-counterexamples.json)).
+**Open connections.** [Raftiverse](raftiverse/README.md) freezes traffic on the guest overlay, captures each machine, then [rebinds VXLAN](raftiverse/mesh/vxlan.mjs) on a private network per fork. The engines keep their addresses. Compare the process IDs and TCP endpoints before and after branch A, then check the independent restore trials:
 
-**Earlier phases (retained intact, verified `236/236`)** — **Phase 7 · Framed contention — live** — [F92](docs/evidence/F92-live-virtax-framed.json) passed one authorized 12-VM Virtax run: a genuine PostgreSQL `ReadyForQuery(T)` frame was held on `db → app-a` while app-b waited on a row lock, then three isolated children released it once each and resolved to 600 / 700 / 900 while the source stayed at 1,000 with its wait edge intact. Start with [JUDGE.md](JUDGE.md). Earlier phases remain: [Phase 5 payment discovery](docs/09-phase5.md), [Phase 6 contention](docs/10-contention.md), [Phase 7 framed contention](docs/11-framed-contention.md).
+| Unmodified engine | Live 3-VM restores | Median | Application check |
+|---|---:|---:|---|
+| [etcd 3.5.17](raftiverse/evidence-etcd-vxlan-live.json) | 20/20 | 372.25 ms | A pre-fork watch sees the child write, not the source |
+| [Redis 7](raftiverse/evidence-redis-vxlan-live.json) | 20/20 | 581.01 ms | The child subscription receives a message; the source stays quiet |
+| [NATS JetStream 2.10.22](raftiverse/evidence-nats-vxlan-live.json) | 20/20 | 609.51 ms | Two messages in the child stream, one in the source |
 
-**Counterfactual branching for live multi-VM systems on Virtax.** FISSION cuts a consistent point across cooperating microVMs while a PostgreSQL transaction is open, forks isolated child universes in **~1.5–1.8 s** (**~35–43 MiB real Linux RAM** and **64 MiB CoW disk** per VM), executes divergent endings or failure injections, and leaves every ancestor untouched.
+**Unfinished transactions.** In [one 12-VM PostgreSQL run](docs/evidence/F92-live-virtax-framed.json), a relay held the last six bytes of a reply while a second session waited for a row lock. The source and three forks each delivered the reply once. The children settled at **600 / 700 / 900**. The source observer still saw **1,000** and the original wait. [Run this protocol locally](#run-locally) or inspect the [first failed attempt](docs/evidence/F92-live-virtax-framed-failure.json).
 
-**Integrated scope today** — The two-VM pair has live CLI and console evidence. The [row-lock workload](docs/10-contention.md) also uses the shared coordinator. Run `npm run test:contention` for real local PostgreSQL with simulated VM resources and child identities. [F43–F44](docs/evidence/F43-live-virtax-contention.json) demonstrated contention separately on Virtax. [F85](docs/evidence/F85-live-virtax-coordinator.json) demonstrated the integrated path once on 12 live VMs. The CLI and console resolved three children to 600, 700 and 900 while the source remained blocked at 1,000. Framed streams ([F53](docs/evidence/F53-live-virtax-inflight.json), [F58](docs/evidence/F58-live-virtax-pg-framed.json), [F61](docs/evidence/F61-live-virtax-psql.json)) and recursive checkpoints have separate live experiments. Phase 7 adds an opt-in `transport=framed` contention mode that holds one genuine PostgreSQL response frame; F86–F91 passed locally (`npm run test:framed`) and [F92](docs/evidence/F92-live-virtax-framed.json) passed one authorized live 12-VM run on 2026-12-30 (held frame, 4 releases, 600/700/900, source 1,000, isolation, clean inventory). Repetition is not claimed.
+**Hackathon contribution.** We built the multi-VM coordinator, framed relay, Raftiverse mesh, fault runner, Go Raft lab and evidence checks on stock Virtax 0.1.21. The [21 power cuts](raftiverse/evidence-powercut-matrix-live.json) ran on Virtax. The [12,500 Go Raft schedules](raftiverse/evidence-explore-12500.json) ran locally. Neither experiment establishes safety for arbitrary traffic.
 
-Verified live on **Virtax 0.1.21** across **v1 → Phase 7**:
-- **Core v1 (8 VMs):** cooperative 2-VM barrier, CLI + web console, 18-point capture recovery, restart reconciliation, foreign-resource cleanup, 6 consecutive live trials.
-- **Active contention & deadlocks (12 → 16 VMs):** preserved `pg_blocking_pids` lock graphs (`600` / `700` / `900`), depth-2 recursive contention branching (`cp-1 → universe-A → cp-2 → A1/A2`), and 4-VM multi-row counterfactuals (`40P01` deadlock vs `600/800` vs `600/1000`).
-- **In-flight framed PostgreSQL & failure lab:** real `psycopg` wire protocol over CRC32-checksummed, ACK-tracked frames with stale-epoch rejection and duplicate suppression; 5-branch failure explorer catching a naive lost-ACK double-debit (`800`) vs idempotent recovery (`900`); live uncoordinated failure + tampered-receipt rejection.
-- **Framed contention (Phase 7 · F92, 12 VMs):** one genuine held `ReadyForQuery(T)` frame on `db → app-a` while app-b waited; source + three children released exactly once; observers **600 / 700 / 900**; source **1,000** with edge intact; isolation controls passed; clean inventory.
-- **Virtax internals & performance (18 VMs):** flat **1.50–1.83 s** restore latency (vs **26.37 s** cold), **4.53×** faster parallel capture (`167 ms`), **2.44×** faster 4-pair fork storm, dirty 73 MiB write isolation, and documented `cluster.totals.memoryUsed` telemetry finding.
-
-**Start here:** [JUDGE.md — 2-minute path](JUDGE.md) · [F92 live framed-contention evidence](docs/evidence/F92-live-virtax-framed.json) · [Interactive offline explorer](docs/evidence/explorer.html) · [Virtax 0.1.21 observations](docs/virtax-observations.md) · [Post-hackathon roadmap](docs/PRODUCT-ROADMAP.md) · [Draft `fission.yaml`](examples/fission.yaml) · `npm run verify:evidence` (**236/236 checks**)
+[Native Virtax API audit](docs/virtax-native-audit.md) · [Fault specifications](raftiverse/specs/) · [Offline replay](raftiverse/explorer-live.html) · [Architecture](#architecture) · [Setup](#pinned-setup) · [Limits](#limits-and-contract)
 
 ## Status
+
+[Payment discovery](docs/09-phase5.md) · [Row-lock contention](docs/10-contention.md) · [Framed contention](docs/11-framed-contention.md) · [Roadmap](docs/PRODUCT-ROADMAP.md)
+
+<details>
+<summary>PostgreSQL evidence by experiment, including failures and local controls</summary>
 
 Live results were achieved on **Virtax 0.1.21 (2026-12-26 through 2026-12-30)** on one boxd cloud host. Local PostgreSQL probes, Docker guest-image checks and SDK-simulated tests are kept separate from live evidence.
 
 | Source | What it proves | Where |
 |---|---|---|
 | **Live Virtax (Phase 7 · F92)** | **Framed contention:** one genuine held `ReadyForQuery(T)` frame on `db → app-a` (seq 40, length 6, digest `312937e6…`) matched the sender-retained copy; 12 running VMs, 4 networks, 3 ready points; source and 3 children released once; observers **600 / 700 / 900**, source **1,000** with edge intact; 8 isolation probes (own answered, cross rejected); public ports/hosts 0; baseline cleanup. | [`F92-live-virtax-framed.json`](docs/evidence/F92-live-virtax-framed.json), [`F92-live-virtax-framed-failure.json`](docs/evidence/F92-live-virtax-framed-failure.json) |
-| **Live Virtax** | Four-VM probe: forked app + PostgreSQL resumed the same open transaction and committed independently while the source stayed open. Full three-branch run gave 900 / 1000 / 700. | [`docs/evidence/F10-live-probe-2026-12-26.json`](docs/evidence/F10-live-probe-2026-12-26.json), [`F10-live-three-branch-2026-12-26.log`](docs/evidence/F10-live-three-branch-2026-12-26.log) |
+| **Live Virtax** | Four-VM probe: forked app + PostgreSQL resumed the same open transaction and committed independently while the source stayed open. Full three-branch run gave 900 / 1000 / 700. | [`docs/evidence/F10-live-probe-2026-12-26.json`](docs/evidence/F10-live-probe-2026-12-26.json), [full-run inventory check](docs/evidence/F10-after-full-inventory-check-2026-12-26.json) |
 | **Live Virtax** | Acceptance through both clients: debit 100 via CLI and debit 125 via the web console (Playwright), 8 guests per trial, all proofs matched before decisions, no public ports, networks or hosts left. | [`F29-live-cli-debit100-report.json`](docs/evidence/F29-live-cli-debit100-report.json), [`F29-live-web-debit125-report.json`](docs/evidence/F29-live-web-debit125-report.json), [`F29-after-100-inventory-check.json`](docs/evidence/F29-after-100-inventory-check.json), [`F29-after-125-inventory-check.json`](docs/evidence/F29-after-125-inventory-check.json) |
 | **Live Virtax** | Failure drills: partial capture after the DB point aborted with the orphan removed; coordinator killed mid-capture reconciled; duplicate decision after restart rejected with no second intent; foreign network survived cleanup and appeared in the inventory diff. | [`F30-drill-partial-capture-report.json`](docs/evidence/F30-drill-partial-capture-report.json), [`F30-drill-restart-reconcile-report.json`](docs/evidence/F30-drill-restart-reconcile-report.json), [`F30-drill-duplicate-decision-report.json`](docs/evidence/F30-drill-duplicate-decision-report.json), [`F30-drill-foreign-inventory-diff.json`](docs/evidence/F30-drill-foreign-inventory-diff.json), [`F30-drill-foreign-cleaned-inventory.json`](docs/evidence/F30-drill-foreign-cleaned-inventory.json) |
 | **Live Virtax** | Repeatability: 6 consecutive live successes (3 × debit 100, 3 × debit 125) on the same host and image, with pause, cold-query, restored-query and branch timings and clean inventory. | [`F31-summary.json`](docs/evidence/F31-summary.json), [`F31-trial-payments-debit100-report.json`](docs/evidence/F31-trial-payments-debit100-report.json), [`F31-trial-payments125-debit125-report.json`](docs/evidence/F31-trial-payments125-debit125-report.json) |
@@ -58,13 +66,15 @@ Live results were achieved on **Virtax 0.1.21 (2026-12-26 through 2026-12-30)** 
 | **Live Virtax (Phase 5 · F61)** | **Transparent PostgreSQL v3 wire-protocol proxy (zero app changes):** forked an **unmodified `psql` binary** (`psqlPid=9`, `backendPid=40`, `txState='T'`) across CRC32 framed channel into commit (**`900`**) and rollback (**`1000`**), stale `epoch=1` rejected, duplicate suppressed, source stayed open (**`1000`**). | [`F61-live-virtax-psql.json`](docs/evidence/F61-live-virtax-psql.json), [`pg_v3_protocol.py`](pg_v3_protocol.py), [`pg_v3_proxy.py`](pg_v3_proxy.py), [`live_pg_v3_f61.mjs`](scripts/live_pg_v3_f61.mjs) |
 | **Live Virtax (Phase 5 · F62)** | **Executable `examples/fission.yaml` runner (21 simultaneous VMs):** booted `db`+`api`+`worker` straight from YAML, captured in parallel, forked all 6 scenarios via `Promise.all`; caught `lost-commit-ack-naive` (**`800`**, `debit_applied_at_most_once`), passed the other 5 (`900`/`1000`/`1000`/`900`/`600`). | [`F62-live-virtax-spec-run.json`](docs/evidence/F62-live-virtax-spec-run.json), [`server/runner/cli.mjs`](server/runner/cli.mjs), [`live_spec_f62.mjs`](scripts/live_spec_f62.mjs) |
 | **Live Virtax (Phase 5 · F63)** | **High-density stress test (65 live forked PostgreSQL 15 microVMs):** 64/64 restored & verified `balance=1000` (`n=64`: `p50=4.09 s`, `p95=5.53 s`, `p99=5.99 s`), **3.90 GiB real RAM vs 16.25 GiB logical (`4.2×` shared)**, linear **`+64 MiB/disk`**, Wave-7 inflection at `25→29` VMs, full teardown in **`9.46 s`** (`poolUsed=0`). | [`F63-live-virtax-density.json`](docs/evidence/F63-live-virtax-density.json), [`F63-density-stress.svg`](docs/evidence/F63-density-stress.svg), [`live_density_f63.mjs`](scripts/live_density_f63.mjs) |
-| **Evidence verifier & offline explorer (F60)** | One-command check (`npm run verify:evidence`) validates all evidence JSONs (schema, balances, cleanup, zero secrets); offline interactive explorer bundles all live proofs + SVG charts. | [`explorer.html`](docs/evidence/explorer.html), [`verify_evidence.mjs`](scripts/verify_evidence.mjs), [`virtax-observations.md`](docs/virtax-observations.md) |
+| **Evidence verifier & offline explorer (F60)** | `npm run verify:evidence` parses the evidence JSONs, scans for known secret patterns and checks selected invariants. The offline explorer bundles earlier experiments and charts. | [`explorer.html`](docs/evidence/explorer.html), [`verify_evidence.mjs`](scripts/verify_evidence.mjs), [`virtax-observations.md`](docs/virtax-observations.md) |
 | **Phase 2 (Local / Research · F46–F52)** | Recursive SQLite execution tree & refcounted GC (`server/phase2/tree.mjs`), invariant & failure scenario explorer catching naive lost-ACK double-debit (`800`) vs idempotent recovery (`900`), and framed in-flight relay protocol (`framed_relay.py`). | [`F48-local-pg-exploration.json`](docs/evidence/F48-local-pg-exploration.json), [`F48-simulated-exploration.json`](docs/evidence/F48-simulated-exploration.json), `python -m unittest test_framed_relay` |
 | **Local PostgreSQL** | Transport continuity across three separate transactions on one real PostgreSQL session, with link replacement. | `python probe.py`, `python smoke.py` |
 | **Local Docker** | Guest image packaging: both roles start, replace the relay link mid-transaction, commit and check the observer without VM snapshots. | `python scripts/check_image.py <tag>` |
 | **Simulated (SDK test server)** | Control-plane contracts, store, operations, API, CLI and report logic with synthetic guest replies. Cannot demonstrate transaction continuity. | `npm test` |
 
 Setup details, host identity, cost ledger and remaining risks are in [docs/handoff.md](docs/handoff.md). Sanitized reports in `docs/evidence/` contain resource IDs, redacted proofs and timings only — no API keys, session secrets, relay tickets or registry credentials.
+
+</details>
 
 ## What is new
 
@@ -82,11 +92,13 @@ The upstream [Virtax fork example](https://github.com/boxd-sh/virtax/blob/main/s
 - **Multi-participant contention workload:** three VMs (`db`, `app-a`, `app-b`) with two registered sessions, exact lock-graph/wait-edge admission, ordered multi-session endings, branch-wide ambiguity blocking and restart reconciliation.
 - **Framed contention transport:** opt-in `transport=framed` holds one genuine PostgreSQL `ReadyForQuery(T)` frame before local delivery, with exact `K ≤ D ≤ S` receipt rules, one retained sender frame, staged receiver copy, duplicate suppression, resume-before-DATA and exactly-once release per universe.
 - **Framed restore and recovery:** staged-witness verification, release-ACK quarantine, source-first verification, failed-resume blocking and reverse-dependency cleanup.
-- **Shared clients and evidence:** CLI/API/console/report support `--transport relay|framed`, an authorized live runner with dry-run and cleanup guards, and a 236-check evidence verifier including negative fixtures.
+- **Shared clients and evidence:** CLI/API/console/report support `--transport relay|framed`, an authorized live runner with dry-run and cleanup guards, and an [offline verifier](scripts/verify_f92.mjs) with [negative tests](scripts/verify_f92.test.mjs).
 - **Redacted report** with monotonic timing samples, evidence-source tagging, VM lineage, receipts, proofs, outcomes, failures, unknowns and inventory diff.
 - **Three clients on one coordinator:** CLI, loopback HTTP API with authenticated mutations and resumable SSE, and a same-origin web console that shares the same run, revision and event history.
 
 ## Architecture
+
+The diagram shows the original PostgreSQL pair, which reconnects a replaceable relay link. [Framed contention](docs/11-framed-contention.md) adds a second app and a held reply. [Raftiverse](raftiverse/README.md#architecture) uses VXLAN instead of relays for the three unmodified engines.
 
 ```mermaid
 flowchart LR
@@ -152,6 +164,21 @@ Run Python probes as a regular user. They create and remove a temporary PostgreS
 
 ## Run locally
 
+For the recorded experiments alone, run `npm run judge` from the repository root. This uses only Node, npm and Python. It does not rerun the cloud workloads. See the [judge guide](JUDGE.md) for expected results and failure cases.
+
+For a **real PostgreSQL** demonstration, use a virtual environment and the PostgreSQL prerequisites above:
+
+```sh
+python -m pip install -r requirements.txt
+python framed_witness.py
+```
+
+Look for `duplicateRejected: true`, `waiterStillBlocked: true`, `readResult: 900` and `observerAfter: 1000`. This exercises a relay and two sessions locally, not VM restore. To try the full coordinator with simulated VM resources, run `npm ci` and `npm run test:framed`.
+
+<details>
+<summary>All local checks, including optional Docker and browser prerequisites</summary>
+
+
 ```sh
 npm ci
 npm test
@@ -200,9 +227,11 @@ node server/phase2/cli.mjs benchmark --branches 1,2,4,8 --depth 3 --workload pos
 | `python -m unittest test_framed_relay -v` | Research framed relay: CRC32 integrity, monotonic seq + cumulative ACKs, bounded retransmission buffer + backpressure, duplicate suppression, stale-epoch rejection and ordered replay across TCP cutover |
 | `node server/phase2/cli.mjs ...` | Recursive SQLite execution tree (`tree`, `capture`, `fork`, `gc`), YAML/JSON failure explorer (`explore`) and resource benchmark sweep (`benchmark`) |
 
+</details>
+
 ## Run live
 
-Use a **disposable, authorized** Virtax installation and synthetic data only. Allow capacity for eight 1-vCPU, 512 MiB guests plus the host, boot disks and two points. Keep credentials outside the repository.
+Use a **disposable, authorized** Virtax installation and synthetic data only. The instructions below are for the original two-VM pair. For cluster workloads see [Raftiverse](raftiverse/README.md#reproduce-locally-zero-cloud-spend); for the three-VM framed workload see the [F92 runbook](docs/11-framed-contention.md#f92--live-verification-runbook-and-result). Allow capacity for eight 1-vCPU, 512 MiB guests plus the host, boot disks and two points. Keep credentials outside the repository.
 
 ### 1. Install Virtax on one server
 
@@ -335,7 +364,7 @@ All figures below are from the sanitized evidence in `docs/evidence/` and the en
 - Identical proof at source before capture, child before commit and source after commit: `appPid 1`, nonce `2be4d9829ce9c9096b92b6de8208896f`, `backendPid 45`, `xid 727`, tempUuid `f6ff6e01-15c8-4e4c-a3b5-3c0a97739f9a`, balance 900.
 - Source observer 1000; child observer 900 after commit.
 - Source resumed in 3318 ms. Cleanup `{"ok":true,"errors":[]}`; inventory check vs baseline `match: true`.
-- Full three-branch run (8 guests, same day): commit 900, rollback 1000, extra 700; source resumed 2802 ms; inventory check `match: true`.
+- The separate eight-guest run has a [retained inventory check](docs/evidence/F10-after-full-inventory-check-2026-12-26.json), not a retained console log. For the three balances (900 / 1000 / 700), inspect the [F29 CLI report](docs/evidence/F29-live-cli-debit100-report.json).
 
 ### F29 · End-to-end acceptance through both clients
 
@@ -387,6 +416,7 @@ All figures below are from the sanitized evidence in `docs/evidence/` and the en
 
 - **Virtax** — [boxd-sh/virtax](https://github.com/boxd-sh/virtax), Apache-2.0, and its TypeScript SDK (`virtax` npm package 0.1.21), used for machine lifecycle, networking, point capture, boot-disk copies and guest exec.
 - **PostgreSQL** — the database guest runs PostgreSQL 15 (Debian `postgresql-15` package in the guest image).
+- **Raftiverse engines** — [etcd](https://github.com/etcd-io/etcd), [Redis](https://github.com/redis/redis) and [NATS JetStream](https://github.com/nats-io/nats-server) are unmodified third-party software under their own licenses.
 - **Psycopg** — `psycopg[binary]==3.3.10` (pinned in `requirements.txt`) for the app and observer.
 - **boxd cloud** — host provider for the live Virtax server.
 - **Python Playwright + Chromium** — browser tests for the web console.
@@ -396,8 +426,10 @@ All figures below are from the sanitized evidence in `docs/evidence/` and the en
 
 ## How to verify the evidence
 
+Start with `npm run judge`. It compares the checked-in Raftiverse dashboard and companion JSON with an in-memory rebuild. If intentionally refreshing them after reviewing new evidence, run `python raftiverse/build_explorer.py` separately.
+
 1. Read [docs/handoff.md](docs/handoff.md) for the live environment, host identity, spend and remaining risks.
-2. Open the sanitized reports in [`docs/evidence/`](docs/evidence/): F10 probe and three-branch logs, F29 CLI and web reports with inventory checks, F30 drill reports and inventory diffs, and `F31-summary.json` with per-trial reports.
+2. Open the sanitized reports in [`docs/evidence/`](docs/evidence/): F10 probe and inventory checks, F29 CLI and web reports with inventory checks, F30 drill reports and inventory diffs, and `F31-summary.json` with per-trial reports.
 3. Each report records its `evidenceSource` (`simulated`, `local-postgresql`, `live-virtax` or `unknown`), revision, VM lineage (source VM → point → child boot disk → child VM → network), receipts, proofs, observed outcomes, failures, unknowns, timing samples and inventory baseline/after diff. Missing values are listed under `unknowns`, never filled in.
 4. Reproduce locally with the commands above, then reproduce live on a disposable cluster and compare your sanitized report with the recorded fields.
 

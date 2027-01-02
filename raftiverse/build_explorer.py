@@ -3,6 +3,7 @@
 import json
 import os
 import sys
+from pathlib import Path
 
 from verify import verify_universe
 
@@ -17,7 +18,8 @@ def load_json(path):
 
 
 def main():
-    src = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "evidence-live-virtax.json")
+    check = sys.argv[1:] == ['--check']
+    src = sys.argv[1] if len(sys.argv) > 1 and not check else os.path.join(HERE, "evidence-live-virtax.json")
     out_html = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, "explorer-live.html")
     data = load_json(src)
     if not data:
@@ -52,8 +54,7 @@ def main():
     data["minimized"] = load_json(os.path.join(HERE, "minimized-counterexamples.json"))
 
     verified_json = os.path.splitext(src)[0] + "-verified.json"
-    with open(verified_json, "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=2)
+    verified = json.dumps(data, indent=2)
 
     tmpl_path = os.path.join(HERE, "explorer.html")
     with open(tmpl_path, "r", encoding="utf-8") as f:
@@ -64,9 +65,14 @@ def main():
     s_idx = html.index(marker_start) + len(marker_start)
     e_idx = html.index(marker_end, s_idx)
     safe_json = json.dumps(data).replace("</", "<\\/")
-    with open(out_html, "w", encoding="utf-8") as f:
-        f.write(html[:s_idx] + safe_json + html[e_idx:])
-    print(f"Wrote {verified_json} and {out_html} (all_expected={all_expected})")
+    rendered = html[:s_idx] + safe_json + html[e_idx:]
+    for target, content in [(Path(verified_json), verified), (Path(out_html), rendered)]:
+        if check:
+            if not target.is_file() or target.read_text(encoding='utf-8') != content:
+                raise SystemExit(f'Stale or missing {target.name}; run python raftiverse/build_explorer.py')
+        else:
+            target.write_text(content, encoding='utf-8')
+    print(f"{'Checked' if check else 'Wrote'} {verified_json} and {out_html} (all_expected={all_expected})")
     sys.exit(0 if all_expected else 1)
 
 

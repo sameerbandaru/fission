@@ -174,6 +174,12 @@ Planned after the F34 v1 baseline (`v1-f34-baseline` tag). Local PostgreSQL, sim
 | ☑ F91 | Codex | 2 | F90 | R22 R23 R9 | Q | Run end-to-end local framed regression | Three consecutive clean coordinator runs with real PostgreSQL and simulated resources, plus negative cases. Retain every attempt and investigate any quarantine. No leaked clusters. |
 | ☑ F92 | Codex | 2 | F91 | R22 R23 R9 | VDQ | Verify the framed contention run on live Virtax | With separate owner authorization, verify one live 12-VM run with three verified children, four independent releases including source, expected endings, network controls and baseline cleanup. Save sanitized evidence. |
 
+## 2 Jan · Offline release checks
+
+| Open | Owner | Hours | Needs | PRD | Review | Engineering change | Acceptance evidence |
+|---|---|---:|---|---|---|---|---|
+| ☑ F93 | Codex | 2 | F60, F92 | R9 R10 R22 R23 | VDQ | Verify the recorded multi-VM experiments from a fresh checkout | `npm run judge` works before dependency install, rejects missing or contradictory F92 and Raftiverse evidence, and checks the explorer without rewriting it. Run the local SQL witness and document the reproduction path. |
+
 ## Conditional work
 
 - If F07–F10 fails, mark F11 as a scope decision with the failure evidence, record the highest verified capability and re-scope dependent tasks before continuing. A fallback does not satisfy the original distributed release criteria.

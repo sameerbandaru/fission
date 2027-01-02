@@ -527,3 +527,19 @@ def run_framed_witness(port, params, *, hold=True, timeout=8.0):
         except Exception:
             pass
         pool.shutdown(wait=False)
+
+
+if __name__ == "__main__":
+    # A small, reproducible demonstration, not a VM continuity test.
+    import json
+    from probe import cluster
+
+    print("Local PostgreSQL | two sessions, one observer | no VMs", flush=True)
+    with cluster() as (port, params):
+        result = run_framed_witness(port, params)
+    if not result["ok"]:
+        raise SystemExit(result.get("reason", "release or wait-edge check failed"))
+    print(json.dumps({key: result[key] for key in (
+        "evidenceSource", "heldFrame", "frameMatches", "unchangedWhileHeld",
+        "release", "readResult", "waiterStillBlocked", "observerAfter", "alignedAfter",
+    )}, indent=2))

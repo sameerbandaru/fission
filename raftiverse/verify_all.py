@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Standalone zero-dependency verifier checking EVERY required Raftiverse live & local artifact."""
 import json
+import math
+import statistics
 import os
 import re
 import sys
@@ -26,6 +28,83 @@ def check_file_no_secrets(path):
     return SECRET_RE.search(raw) is None, json.loads(raw)
 
 
+def continuity(proof, engine):
+    """Check the actual per-node observations, not just sameTcpSockets."""
+    before = proof.get('before') or {}
+    after = proof.get('afterBranchA') or {}
+    nodes = {f'{engine}-{i}' for i in range(1, 4)}
+    if set(before) != nodes or set(after) != nodes:
+        return False
+    key = 'tcpPeerSockets' if engine == 'etcd' else 'tcpSockets'
+    endpoints = set()
+    for node in nodes:
+        a, b = before[node], after[node]
+        if a.get('alive') is not True or b.get('alive') is not True or not a.get('pid') or a['pid'] != b.get('pid'):
+            return False
+        if engine == 'etcd' and (not a.get('memberId') or a['memberId'] != b.get('memberId')):
+            return False
+        sockets = a.get(key)
+        if not sockets or not isinstance(sockets, list) or not isinstance(b.get(key), list) or sorted(sockets) != sorted(b[key]):
+            return False
+        for entry in sockets:
+            local, sep, peer = entry.partition('->')
+            if not sep or not peer or local == peer or (local, peer) in endpoints:
+                return False
+            endpoints.add((local, peer))
+    return (proof.get('samePids') is True and proof.get('sameTcpSockets') is True and
+            (engine != 'etcd' or proof.get('sameMembers') is True) and
+            all((peer, local) in endpoints for local, peer in endpoints))
+
+
+def restore_trials(series, proof, engine):
+    """The 20 trials sample one node, unlike the full branch-A comparison."""
+    trials = series.get('trials') or []
+    if series.get('passed') != 20 or series.get('total') != 20 or len(trials) != 20:
+        return False
+    pids = {node.get('pid') for node in (proof.get('before') or {}).values()}
+    count_key = 'routeSockets' if engine == 'nats' else 'sockets'
+    times = []
+    for i, t in enumerate(trials, start=1):
+        ms, count = t.get('restoreMs'), t.get(count_key)
+        if (t.get('trial') != i or t.get('ok') is not True or not t.get('pid') or t['pid'] not in pids or
+                type(count) is not int or count <= 0 or type(ms) not in (float, int) or not math.isfinite(ms) or ms <= 0):
+            return False
+        times.append(ms)
+    times.sort()
+    # Match the runner's nearest-rank percentiles and two-decimal median.
+    return series.get('restoreStats') == dict(n=20, minMs=times[0], medianMs=round(statistics.median(times), 2),
+                                              p95Ms=times[18], p99Ms=times[19], maxMs=times[-1])
+
+
+def redis_showdown(result):
+    bare = result.get('bareAsync') or {}
+    wait = result.get('waitSameConn') or {}
+    guard = result.get('minReplicasToWrite') or {}
+    return (bare.get('writeAck') == 'OK' and bare.get('afterRejoin') == 'new-primary-wins' and
+            bare.get('silentLoss') is True and wait.get('protected') is True and
+            type(wait.get('replicasAcked')) is int and wait['replicasAcked'] == 0 and
+            guard.get('serverRejectedBeforeAck') is True and (guard.get('response') or '').startswith('NOREPLICAS '))
+
+
+def power_cut_cases(engines):
+    masks = {'1', '2', '3', '12', '13', '23', '123'}
+    for engine in ('etcd', 'redis', 'nats'):
+        group = engines.get(engine) or {}
+        cases = group.get('cases') or []
+        nodes = [f'{engine}-{i}' for i in range(1, 4)]
+        if group.get('nodeNames') != nodes or len(cases) != 7 or {c.get('cutMask') for c in cases} != masks:
+            return False
+        for case in cases:
+            killed = [f'{engine}-{i}' for i in case['cutMask']]
+            survivors = [n for n in nodes if n not in killed]
+            available = len(survivors) >= (1 if engine == 'redis' else 2)
+            if (case.get('killed') != killed or case.get('survivors') != survivors or
+                    case.get('available') is not available or case.get('writeOk') is not available or
+                    (available and case.get('dataIntact') is not True)):
+                return False
+    return True
+
+
 def run_checks(base_dir=HERE):
     checks = []
 
@@ -37,7 +116,22 @@ def run_checks(base_dir=HERE):
         if not os.path.exists(path):
             ok(f"{label}:exists", False, f"missing required evidence file {fname}")
             return None
-        clean, data = check_file_no_secrets(path)
+        try:
+            clean, data = check_file_no_secrets(path)
+        except (ValueError, OSError):
+            ok(f'{label}:readable-json', False)
+            return None
+        if label == 'minimize':
+            valid = isinstance(data, list)
+        elif label == 'explore':
+            valid = isinstance(data, dict) and data.get('evidenceSource') == 'local-go-raft-exhaustive-explorer'
+        else:
+            valid = (isinstance(data, dict) and data.get('evidenceSource') == 'live-virtax' and
+                     (label == 'live-raft' or data.get('ok') is True) and
+                     (data.get('cleanup') or {}).get('errors') == [])
+        if not valid:
+            ok(f'{label}:source-or-status', False)
+            return None
         ok(f"{label}:no-secrets", clean)
         return data
 
@@ -51,12 +145,12 @@ def run_checks(base_dir=HERE):
         pc = d.get("powerCutLeader") or {}
         r20 = d.get("reliability20x3VMs") or {}
         cl = d.get("cleanup") or {}
-        ok("etcd-vxlan:same-pids-members-tcp", zr.get("samePids") and zr.get("sameMembers") and zr.get("sameTcpSockets"))
+        ok("etcd-vxlan:same-pids-members-tcp", continuity(zr, 'etcd'))
         ok("etcd-vxlan:watch-continuity", wc.get("branchAWatchCaughtNewEvent") and wc.get("sourceWatchUntouched"))
         ok("etcd-vxlan:serializable-stale-read", sr.get("serializableReturnedStale") and sr.get("linearizableRejected") and sr.get("healedLinearizableValue") == "v2-majority-committed")
         ok("etcd-vxlan:kernel-netem", nm.get("value") == "survived-5pct-loss")
         ok("etcd-vxlan:leader-power-cut", pc.get("killedLeader") != pc.get("newLeader") and pc.get("durableKeySurvived"))
-        ok("etcd-vxlan:20x3-zero-restart", r20.get("passed") == 20 and r20.get("total") == 20, f"{r20.get('passed')}/{r20.get('total')}")
+        ok("etcd-vxlan:20x3-zero-restart", restore_trials(r20, zr, 'etcd'))
         ok("etcd-vxlan:cleanup", cl.get("match") is True and cl.get("poolUsedAfter") == 0 and len(cl.get("errors") or []) == 0)
 
     # 1b. Zero-restart VXLAN Redis 7 proof
@@ -68,13 +162,13 @@ def run_checks(base_dir=HERE):
         rw = rd.get("waitMitigation") or {}
         r20 = rd.get("reliability20x3VMs") or {}
         rcl = rd.get("cleanup") or {}
-        ok("redis-vxlan:same-pids-tcp", rzr.get("samePids") and rzr.get("sameTcpSockets"))
+        ok("redis-vxlan:same-pids-tcp", continuity(rzr, 'redis'))
         ok("redis-vxlan:pubsub-continuity", rps.get("branchAReceived") and rps.get("sourceClean"))
         ok("redis-vxlan:async-data-loss-caught", rdl.get("dataLossCaught") is True)
         ok("redis-vxlan:wait-mitigation", rw.get("protected") is True and rw.get("replicasAckedUnderPartition") == 0)
         ok("redis-vxlan:power-cut-primary", (rd.get("powerCutPrimary") or {}).get("promotedValue") == "power-cut-ok")
         ok("redis-vxlan:kernel-netem", (rd.get("kernelNetem") or {}).get("value") == "converged-under-loss")
-        ok("redis-vxlan:20x3-zero-restart", r20.get("passed") == 20 and r20.get("total") == 20, f"{r20.get('passed')}/{r20.get('total')}")
+        ok("redis-vxlan:20x3-zero-restart", restore_trials(r20, rzr, 'redis'))
         ok("redis-vxlan:cleanup", rcl.get("match") is True and rcl.get("poolUsedAfter") == 0 and len(rcl.get("errors") or []) == 0)
 
     # 1c. Executable YAML fault-tree runner (depth-2 recursive + asymmetric partitions)
@@ -103,7 +197,7 @@ def run_checks(base_dir=HERE):
         on_lin = check_linearizability(pv_on.get("historyLinearizable") or [], pv_on.get("initial"))
         ok("showdown:etcd-prevote-stops-term-churn", pv_off.get("termDelta", 0) > pv_on.get("termDelta", 0), f"off=+{pv_off.get('termDelta')} on=+{pv_on.get('termDelta')}")
         ok("showdown:linearizability-checker-verdicts", off_ser["status"] == "non_linearizable" and off_lin["status"] == "linearizable" and on_ser["status"] == "non_linearizable" and on_lin["status"] == "linearizable")
-        ok("showdown:redis-3way", (rd3.get("bareAsync") or {}).get("silentLoss") is True and (rd3.get("waitSameConn") or {}).get("protected") is True and (rd3.get("minReplicasToWrite") or {}).get("serverRejectedBeforeAck") is True)
+        ok("showdown:redis-3way", redis_showdown(rd3))
         ok("showdown:cleanup", scl.get("match") is True and scl.get("poolUsedAfter") == 0 and len(scl.get("errors") or []) == 0)
 
     # 1e. Kernel netem chaos + Redis 7 AOF post-ACK power-cut durability matrix (strict non-tautological!)
@@ -127,12 +221,12 @@ def run_checks(base_dir=HERE):
         nzr = nd.get("zeroRestartProof") or {}
         n20 = nd.get("reliability20x3VMs") or {}
         ncl = nd.get("cleanup") or {}
-        ok("nats-vxlan:same-pids-tcp", nzr.get("samePids") is True and nzr.get("sameTcpSockets") is True)
+        ok("nats-vxlan:same-pids-tcp", continuity(nzr, 'nats'))
         ok("nats-vxlan:stream-isolation", (nd.get("streamIsolation") or {}).get("branchAMessages") == 2 and (nd.get("streamIsolation") or {}).get("sourceMessages") == 1)
         ok("nats-vxlan:r3-survives-power-cut", (nd.get("r3QuorumPowerCut") or {}).get("survived") is True)
         ok("nats-vxlan:r1-loses-on-power-cut", (nd.get("r1FragilePowerCut") or {}).get("lostOrUnavailable") is True)
         ok("nats-vxlan:kernel-netem", (nd.get("kernelNetem") or {}).get("ok") is True)
-        ok("nats-vxlan:20x3-zero-restart", n20.get("passed") == 20 and n20.get("total") == 20, f"{n20.get('passed')}/{n20.get('total')}")
+        ok("nats-vxlan:20x3-zero-restart", restore_trials(n20, nzr, 'nats'))
         ok("nats-vxlan:cleanup", ncl.get("match") is True and ncl.get("poolUsedAfter") == 0 and len(ncl.get("errors") or []) == 0)
 
     # 1g. 21-world 2^3-1 power-cut combination matrix across all 3 engines
@@ -140,8 +234,8 @@ def run_checks(base_dir=HERE):
     if pm is not None:
         engs = pm.get("engines") or {}
         pcl = pm.get("cleanup") or {}
-        ok("powercut-matrix:21-cases", all(len((engs.get(e) or {}).get("cases") or []) == 7 for e in ("etcd", "redis", "nats")))
-        ok("powercut-matrix:all-assertions-ok", pm.get("ok") is True and all((pm.get("assertions") or {}).values()))
+        ok("powercut-matrix:21-cases", pm.get('totalCases') == 21 and power_cut_cases(engs))
+        ok("powercut-matrix:all-assertions-ok", all((pm.get('assertions') or {}).get(key) is True for key in ('etcdQuorumOk', 'redisDataOk', 'natsQuorumOk')))
         ok("powercut-matrix:cleanup", pcl.get("match") is True and pcl.get("poolUsedAfter") == 0 and len(pcl.get("errors") or []) == 0)
 
     # 1h. Live closed-loop Find -> Shrink -> Fix delta-debugging proof

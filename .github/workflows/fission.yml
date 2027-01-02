@@ -15,14 +15,18 @@ jobs:
         with:
           node-version: '22'
 
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Verify the offline judge path before installing dependencies
+        run: npm run judge
+
       - name: Install dependencies
         run: npm ci
 
       - name: Coordinator, client and Raftiverse node tests
         run: npm test
-
-      - name: Sanitized evidence verifier
-        run: npm run verify:evidence
 
       - name: Raftiverse CLI verification
         run: node raftiverse/cli.mjs verify

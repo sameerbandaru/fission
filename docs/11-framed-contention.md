@@ -96,18 +96,20 @@ One authorized 12-VM run passed on Virtax 0.1.21 build `8c7846ee18fee6db` with i
 After separate owner authorization, confirm tariff, remaining balance, stop time, host capacity, cluster identity and baseline inventory first. Use only synthetic data and the private Phase 7 image built from this revision.
 
 ```sh
+# Configure the authorized host environment off camera before running this block.
+: "${VIRTAX_API:?missing endpoint}" "${VIRTAX_API_KEY:?missing API key}"
+: "${FISSION_PHASE7_IMAGE:?missing image tag}" "${FISSION_REGISTRY_CREDENTIAL:?missing credential ID}"
+# Only if separately authorized to publish a new image:
 docker build -f Dockerfile.phase7 -t "$FISSION_PHASE7_IMAGE" .
 docker push "$FISSION_PHASE7_IMAGE"
-export VIRTAX_API=<virtax-api-host>
-export VIRTAX_API_KEY=<operator-key>
-export FISSION_PHASE7_IMAGE="<registry>/<repo>:<tag>"
-export FISSION_REGISTRY_CREDENTIAL=<credential-id-or-name>
 export FISSION_F92_AUTHORIZED=1
-node scripts/live_framed_f92.mjs --dry-run --run-id framed-live
-node scripts/live_framed_f92.mjs --run-id framed-live --confirm-live framed-live
+# Set a new output path for every authorized run; never reuse the retained report.
+report="F92-recording-$(date -u +%Y%m%dT%H%M%SZ).json"
+node scripts/live_framed_f92.mjs --dry-run --run-id framed-live --report "$report"
+node scripts/live_framed_f92.mjs --run-id framed-live --confirm-live framed-live --report "$report"
 ```
 
-The runner requires `FISSION_F92_AUTHORIZED=1`, `--run-id`, matching `--confirm-live`, `VIRTAX_API`, `VIRTAX_API_KEY` and `FISSION_PHASE7_IMAGE`. It refuses a non-empty baseline or existing evidence path, never prints credentials, exercises the shared coordinator/API/CLI, records baseline/active/inventory evidence, four endpoint receipts, source and child releases, isolation positive/negative controls, outcomes 600/700/900, cleanup and public exposure counts, and writes `docs/evidence/F92-live-virtax-framed.json` only on success (failure diagnostics go to a new `-failure.json` path). Optional `FISSION_F92_HOST_STATUS` and `FISSION_F92_USD` record host billing context.
+The runner requires `FISSION_F92_AUTHORIZED=1`, `--run-id`, matching `--confirm-live`, `VIRTAX_API`, `VIRTAX_API_KEY` and `FISSION_PHASE7_IMAGE`. It refuses a non-empty baseline or existing evidence path, never prints credentials, exercises the shared coordinator/API/CLI, records baseline/active/inventory evidence, four endpoint receipts, source and child releases, isolation positive/negative controls, outcomes 600/700/900, cleanup and public exposure counts, and writes the selected `--report` path only on success (failure diagnostics go to a new `-failure.json` path). Optional `FISSION_F92_HOST_STATUS` and `FISSION_F92_USD` record host billing context.
 
 The equivalent manual service/CLI sequence remains:
 

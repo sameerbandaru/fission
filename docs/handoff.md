@@ -1,5 +1,13 @@
 # FISSION · Engineering handoff
 
+## 2027-01-02 · F93 offline release checks
+
+The [judge path](../JUDGE.md) starts with `npm run judge` from the repository root (Node 22+, npm, Python 3.11+ as `python`). Verified in a temporary copy without `node_modules`. The original verifiers accepted five altered copies: missing F92, changed staged digest, missing Redis socket, failed etcd trial and a contradictory Redis `WAIT` count. The updated verifiers rejected **5/5**, each with a nonzero exit. The [F92 tests](../scripts/verify_f92.test.mjs) and [Raftiverse tests](../raftiverse/test_verify_all.py) exercise these and additional negative controls. Original evidence was not modified. A stale explorer also failed instead of being overwritten.
+
+- Recorded artifacts: **238/238** FISSION and **88/88** Raftiverse checks. `npm test`: **367/367**. `python -m unittest discover -s raftiverse`: **24** tests. The checks validate consistency, not independent cloud provenance.
+- Real local PostgreSQL: `python framed_witness.py` released one six-byte frame, rejected a second release, kept the waiter blocked, and returned 900 inside / 1,000 outside. Both `test_framed_witness` cases, `python probe.py` and `python smoke.py` passed. `npm run test:framed` passed three clean runs plus capture fault and quarantine with simulated VM resources.
+- **F35 and F36 remain owner-only.** The [F35 silent MP4 draft](F35-demo.mp4) is 127 s (H.264, 1920×1080, 24 fps, 3,048 frames decoded). [Recording notes and optional narration](07-demo-script.md) distinguish replay from local execution. No new Virtax session, publication, host/billing check or submission was performed. The historical counts below refer to earlier revisions.
+
 ## 2027-01-02 · Final verification and handoff
 
 **State.** All Codex engineering, evidence and verification work is closed. F35 (record the <=3-minute video, publish and confirm the repository/video URLs, release the host) and F36 (submit through the official form) remain owner-only and are the only open tasks.
