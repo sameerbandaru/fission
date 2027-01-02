@@ -38,5 +38,5 @@ cargo build --release --locked -p virtax-control -p virtax-worker -p virtax-ingr
 
 - [`virtax-v0.1.30-fission-rules17.patch`](virtax-v0.1.30-fission-rules17.patch) — Unified git diff cleanly applicable to `boxd-sh/virtax` tag `v0.1.30`.
 - [`diffstat.txt`](diffstat.txt) — Per-file diff summary (`43 files changed, 2752 insertions(+), 39 deletions(-)`).
-- [`run_f94a_pg.py`](run_f94a_pg.py) — Live harness for the 10x unmodified PostgreSQL 15 + `psql` eBPF `ReadyForQuery('T')` capture, hold-vs-inject proof, and 4-way same-IP fork.
-- [`run_f94bc.py`](run_f94bc.py) — Live harness for the unmodified Redis 7 wire-frame counterfactual, unmodified etcd v3.5.17 zero-VXLAN + eBPF partition proof, and 700 ms burst telemetry test.
+- [`run_f94a_pg.py`](harness/run_f94a_pg.py) — Live harness for the 10x unmodified PostgreSQL 15 + `psql` eBPF `ReadyForQuery('T')` capture, hold-vs-inject proof, and 4-way same-IP fork.
+- [`run_f94bc.py`](harness/run_f94bc.py) — Live harness for the unmodified Redis 7 wire-frame counterfactual, unmodified etcd v3.5.17 zero-VXLAN + eBPF partition proof, and 700 ms burst telemetry test.
